@@ -51,6 +51,9 @@ func arguments(items: Array) -> void:
 		"""first
 second"""
 	)  # Behind a multiline string.
+	var needs_parentheses_because_it_does_not_fit_on_a_line = (
+		first_operand_of_the_sum + second_operand_of_the_sum
+	)  # Right behind it.
 	var values := {
 		"key":  # Behind a key.
 		# Above a value.

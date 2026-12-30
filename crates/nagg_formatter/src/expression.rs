@@ -439,7 +439,8 @@ impl Formatter<'_> {
             }
         }
         if !is_enclosed {
-            self.token(range.end(), ")");
+            // A comment can start right at the end.
+            self.token(last_character(range), ")");
         }
     }
 
