@@ -6,7 +6,7 @@ use nagg_source_file::{LineIndex, SourceFile};
 use similar::TextDiff;
 
 use super::Failure;
-use crate::files::portable_path;
+use crate::files::{link_target, portable_path};
 use crate::output::{BOLD, CYAN, GREEN, Location, Problem, RED, display_path, paint};
 
 /// Appends that a script was reformatted, or would be.
@@ -32,7 +32,10 @@ pub(super) fn write_diff(
     has_color: bool,
     output: &mut String,
 ) {
-    let path = portable_path(path);
+    // A patch can't change the target of a link through the link.
+    let target = link_target(path);
+    let is_outside = target.is_absolute();
+    let path = portable_path(if is_outside { path } else { &target });
     let original = source.original();
     let formatted = source.encode(formatted);
     // A carriage return in a string isn't the end of a line.

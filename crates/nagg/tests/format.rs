@@ -124,6 +124,79 @@ fn diff_has_slashes_in_paths() {
 }
 
 #[test]
+fn repeated_paths_are_formatted_once() {
+    let directory = TempDir::new().unwrap();
+    fs::write(directory.path().join("script.gd"), "var x=1\n").unwrap();
+
+    let output = format(
+        directory.path(),
+        &["--check", "script.gd", "./script.gd", "."],
+    );
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    Would reformat: script.gd
+    1 file would be reformatted
+    ");
+}
+
+#[cfg(unix)]
+#[test]
+fn diff_has_the_target_of_a_linked_directory() {
+    let directory = TempDir::new().unwrap();
+    fs::create_dir(directory.path().join("target")).unwrap();
+    fs::write(directory.path().join("target/script.gd"), "var x=1\n").unwrap();
+    std::os::unix::fs::symlink("target", directory.path().join("link")).unwrap();
+
+    let output = format(directory.path(), &["--diff", "link", "target"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    --- target/script.gd
+    +++ target/script.gd
+    @@ -1 +1 @@
+    -var x=1
+    +var x = 1
+    ");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_outside_of_the_current_directory_is_the_same_script() {
+    let directory = TempDir::new().unwrap();
+    fs::create_dir(directory.path().join("current")).unwrap();
+    fs::write(directory.path().join("target.gd"), "var x = 1\n").unwrap();
+    std::os::unix::fs::symlink("target.gd", directory.path().join("link.gd")).unwrap();
+
+    let output = format(
+        &directory.path().join("current"),
+        &["--check", "../link.gd", "../target.gd"],
+    );
+
+    assert!(output.status.success());
+    insta::assert_snapshot!(stdout(&output), @"1 file already formatted");
+}
+
+#[cfg(unix)]
+#[test]
+fn diff_has_the_target_of_a_link() {
+    let directory = TempDir::new().unwrap();
+    fs::write(directory.path().join("target.gd"), "var x=1\n").unwrap();
+    std::os::unix::fs::symlink("target.gd", directory.path().join("link.gd")).unwrap();
+
+    let output = format(directory.path(), &["--diff", "."]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    --- target.gd
+    +++ target.gd
+    @@ -1 +1 @@
+    -var x=1
+    +var x = 1
+    ");
+}
+
+#[test]
 fn diff_implies_check() {
     let directory = TempDir::new().unwrap();
     fs::write(

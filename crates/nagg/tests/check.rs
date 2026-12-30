@@ -290,7 +290,7 @@ fn directories_are_searched_except_excluded_ones() {
     )
     .unwrap();
 
-    let output = check(directory.path(), &[".", "addons/script.gd"]);
+    let output = check(directory.path(), &[".", "addons", "addons/script.gd"]);
 
     insta::assert_snapshot!(stdout(&output), @"
     class-variable-name: Class-scope variable name `Xx` is not valid
@@ -298,6 +298,31 @@ fn directories_are_searched_except_excluded_ones() {
       |
     1 | var Xx = 1
       |     ^^
+
+    Found 1 problem.
+    ");
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_directories_are_problems() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let directory = TempDir::new().unwrap();
+    let private = directory.path().join("private");
+    fs::create_dir(&private).unwrap();
+    fs::set_permissions(&private, fs::Permissions::from_mode(0o000)).unwrap();
+    // The root user can read it anyway.
+    if fs::read_dir(&private).is_ok() {
+        return;
+    }
+
+    let output = check(directory.path(), &["."]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    io-error: Permission denied
+     --> private
 
     Found 1 problem.
     ");
