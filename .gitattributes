@@ -1,0 +1,2 @@
+# Line endings and whitespace matter in the test scripts.
+tests/fixtures/** -text

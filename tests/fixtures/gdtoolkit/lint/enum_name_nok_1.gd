@@ -1,0 +1,2 @@
+
+enum some_name {}

@@ -1,0 +1,2 @@
+
+signal some_signal

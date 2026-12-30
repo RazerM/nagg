@@ -1,0 +1,2 @@
+
+enum PascalCase_ { XXX }

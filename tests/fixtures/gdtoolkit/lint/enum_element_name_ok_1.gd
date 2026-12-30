@@ -1,0 +1,2 @@
+
+enum Name { XXX }

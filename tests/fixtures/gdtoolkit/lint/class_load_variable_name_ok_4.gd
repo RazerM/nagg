@@ -1,0 +1,2 @@
+
+var XxYy := load()

@@ -1,0 +1,2 @@
+
+enum camelCase { XXX }

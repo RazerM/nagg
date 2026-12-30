@@ -1,0 +1,3 @@
+
+func _foo():
+    pass

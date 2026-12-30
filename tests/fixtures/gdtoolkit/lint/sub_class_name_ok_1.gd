@@ -1,0 +1,3 @@
+
+class _SubClassName:
+    pass

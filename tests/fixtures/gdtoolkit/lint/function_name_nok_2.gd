@@ -1,0 +1,3 @@
+
+func SomeName():
+    pass
