@@ -117,12 +117,10 @@ impl Parser<'_> {
             }
             // Standalone strings are allowed as docstrings.
             TokenKind::String if self.at_plain_string() => {
-                let value = self.parse_expression("a string")?;
+                let range = self.advance().range;
+                let value = Expr::String(self.string(range));
                 self.end_statement("string")?;
-                Ok(Stmt::Expr(StmtExpr {
-                    range: value.range(),
-                    value,
-                }))
+                Ok(Stmt::Expr(StmtExpr { range, value }))
             }
             TokenKind::Indent => Err(self.error("Unexpected indentation")),
             _ => Err(self.unexpected("a declaration in the class body")),
@@ -664,6 +662,12 @@ impl Parser<'_> {
                     }
                     return Err(self.unexpected("a statement"));
                 };
+                if let Expr::Lambda(lambda) = value.without_parentheses() {
+                    return Err(Box::new(ParseError::syntax(
+                        "A lambda that isn't assigned or passed on can't be called",
+                        lambda.range,
+                    )));
+                }
                 self.end_statement("expression")?;
                 Stmt::Expr(StmtExpr {
                     range: value.range(),

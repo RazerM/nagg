@@ -1,0 +1,2 @@
+func ready():
+	(func(): pass)
