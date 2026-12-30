@@ -192,6 +192,8 @@ pub(crate) fn portable_path(path: &Path) -> String {
 pub(crate) fn write_atomically(path: &Path, contents: &[u8]) -> io::Result<()> {
     // The target of a link is replaced, not the link.
     let path = path.canonicalize()?;
+    // Read-only files could be replaced as well, but shouldn't.
+    std::fs::OpenOptions::new().write(true).open(&path)?;
     let directory = path.parent().unwrap_or(Path::new("."));
     let mut file = tempfile::NamedTempFile::new_in(directory)?;
     file.write_all(contents)?;

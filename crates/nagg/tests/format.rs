@@ -47,10 +47,13 @@ fn stderr(output: &Output) -> String {
 fn with_unix_wording(output: &[u8]) -> String {
     let output = std::str::from_utf8(output).unwrap();
     if cfg!(windows) {
-        output.replace('\\', "/").replace(
-            "The system cannot find the file specified.",
-            "No such file or directory",
-        )
+        output
+            .replace('\\', "/")
+            .replace(
+                "The system cannot find the file specified.",
+                "No such file or directory",
+            )
+            .replace("Access is denied.", "Permission denied")
     } else {
         output.to_string()
     }
@@ -72,6 +75,25 @@ fn files_are_rewritten() {
     assert_eq!(stderr(&output), "");
     let first = fs::read_to_string(directory.path().join("first.gd")).unwrap();
     assert_eq!(first, "var x = 1\n");
+}
+
+#[test]
+fn read_only_files_are_left_alone() {
+    let directory = TempDir::new().unwrap();
+    let path = directory.path().join("script.gd");
+    fs::write(&path, "var x=1").unwrap();
+    let mut permissions = fs::metadata(&path).unwrap().permissions();
+    permissions.set_readonly(true);
+    fs::set_permissions(&path, permissions).unwrap();
+
+    let output = format(directory.path(), &["script.gd"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stderr(&output), @"
+    io-error: Permission denied
+     --> script.gd
+    ");
+    assert_eq!(fs::read_to_string(&path).unwrap(), "var x=1");
 }
 
 #[test]
