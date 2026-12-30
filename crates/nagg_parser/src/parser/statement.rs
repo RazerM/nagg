@@ -326,7 +326,8 @@ impl Parser<'_> {
                 end = parsed.end();
                 value = Some(parsed);
             }
-            if allows_property && !self.lambda_ended && self.eat(TokenKind::Colon) {
+            if allows_property && self.eat(TokenKind::Colon) {
+                self.lambda_ended = false;
                 is_property = true;
             }
         }
