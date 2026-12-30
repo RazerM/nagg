@@ -1,7 +1,7 @@
 use nagg_ast::{
     AccessorKind, Expr, IfBranch, MatchBranch, MatchItem, Module, Property, PropertyAccessor,
     PropertyKind, Ranged, Stmt, StmtClass, StmtEnum, StmtFunction, StmtMatch, StmtSignal, StmtVar,
-    Suite, Superclass, TextSize, TypeAnnotation,
+    Suite, Superclass, TextRange, TextSize, TypeAnnotation,
 };
 
 use crate::block::{BlockItem, BlockScope};
@@ -207,8 +207,14 @@ impl Formatter<'_> {
             self.write(" ");
         }
 
-        let brackets = Brackets::braces(enumeration.body_range, enumeration.has_trailing_comma);
-        let has_padding = !enumeration.elements.is_empty() && !enumeration.has_trailing_comma;
+        let mut brackets = Brackets::braces(enumeration.body_range, enumeration.has_trailing_comma);
+        // Godot shows these comments in the documentation of the element on
+        // their line.
+        brackets.is_split |= enumeration.elements.first().is_some_and(|first| {
+            let elements = TextRange::new(first.start(), enumeration.body_range.end());
+            self.comments.has_documentation_in(elements)
+        });
+        let has_padding = !enumeration.elements.is_empty() && !brackets.is_split;
         let fits_with_padding = has_padding
             && self.try_flat(enumeration.body_range, 0, |formatter| {
                 formatter.token(enumeration.body_range.start(), "{ ");

@@ -65,6 +65,12 @@ impl<'src> Comments<'src> {
             .partition_point(|comment| comment.start() < position)
     }
 
+    /// Whether a documentation comment follows code on its line.
+    pub(crate) fn has_documentation_in(&self, range: TextRange) -> bool {
+        (self.first_after(range.start())..self.first_after(range.end()))
+            .any(|comment| !self.is_own_line(comment) && self.text(comment).starts_with("##"))
+    }
+
     pub(crate) fn has_own_line_in(&self, range: TextRange) -> bool {
         let index = self
             .own_line_starts

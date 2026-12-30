@@ -9,6 +9,8 @@ pub(crate) struct Brackets {
     /// From the opening to the closing bracket.
     pub(crate) range: TextRange,
     pub(crate) has_trailing_comma: bool,
+    /// Whether every element has to be on a line of its own.
+    pub(crate) is_split: bool,
 }
 
 impl Brackets {
@@ -23,6 +25,7 @@ impl Brackets {
             close,
             range,
             has_trailing_comma,
+            is_split: has_trailing_comma,
         }
     }
 
@@ -56,7 +59,7 @@ impl Formatter<'_> {
         write_element: impl Fn(&mut Self, &T, Suffix),
     ) {
         let write_flat = |formatter: &mut Self| {
-            if brackets.has_trailing_comma && !formatter.is_forced_flat() {
+            if brackets.is_split && !formatter.is_forced_flat() {
                 formatter.fail();
             }
             formatter.token(brackets.range.start(), brackets.open);
@@ -88,7 +91,7 @@ impl Formatter<'_> {
 
         self.indented(|formatter| {
             formatter.break_line();
-            let fits_on_one_line = !brackets.has_trailing_comma
+            let fits_on_one_line = !brackets.is_split
                 && formatter.try_flat(brackets.range, 0, |formatter| {
                     formatter.flat_elements(elements, &write_element);
                 });
