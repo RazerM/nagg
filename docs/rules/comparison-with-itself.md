@@ -6,7 +6,7 @@ Checks for comparisons where both sides are the same expression.
 
 ## Why is this bad?
 
-The result is always the same, so one side is probably a mistake.
+The result is almost always the same, so one side is probably a mistake.
 
 ## Example
 
