@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use saphyr::{LoadableYamlNode, Yaml};
+use saphyr::{LoadableYamlNode, MarkedYaml, YamlData};
 
 pub(crate) const FILE_NAME: &str = "nagg.toml";
 
@@ -116,12 +116,12 @@ enum Value {
 }
 
 impl Value {
-    fn from_yaml(value: &Yaml) -> Self {
-        match value {
-            Yaml::Tagged(_, value) => Self::from_yaml(value),
-            Yaml::Sequence(sequence) => Self::List(sequence.iter().map(Self::from_yaml).collect()),
-            Yaml::Mapping(mapping) => Self::List(mapping.keys().map(Self::from_yaml).collect()),
-            _ => {
+    fn from_yaml(value: &MarkedYaml) -> Self {
+        match &value.data {
+            YamlData::Tagged(_, value) => Self::from_yaml(value),
+            YamlData::Sequence(values) => Self::List(values.iter().map(Self::from_yaml).collect()),
+            YamlData::Mapping(mapping) => Self::List(mapping.keys().map(Self::from_yaml).collect()),
+            value => {
                 if value.is_null() {
                     Self::Null
                 } else if let Some(boolean) = value.as_bool() {
@@ -175,11 +175,25 @@ impl ConfigFile {
     }
 
     fn parse(text: &str) -> Result<Self> {
-        let entries = match Yaml::load_from_str(text)?.first() {
-            Some(Yaml::Mapping(mapping)) => mapping
+        let documents = MarkedYaml::load_from_str(text)?;
+        let entries = match documents.first().map(|document| &document.data) {
+            Some(YamlData::Mapping(mapping)) => mapping
                 .iter()
-                .filter_map(|(key, value)| {
-                    Some((key.as_str()?.to_string(), Value::from_yaml(value)))
+                .filter_map(|(key, node)| {
+                    let mut value = Value::from_yaml(node);
+                    let first_character = text.chars().nth(node.span.start.index());
+                    let is_quoted = matches!(first_character, Some('"' | '\''));
+                    // gdtoolkit reads these like `true` and `false`.
+                    if let Value::String(string) = &value
+                        && !is_quoted
+                    {
+                        match string.to_ascii_lowercase().as_str() {
+                            "yes" | "on" => value = Value::Boolean(true),
+                            "no" | "off" => value = Value::Boolean(false),
+                            _ => {}
+                        }
+                    }
+                    Some((key.data.as_str()?.to_string(), value))
                 })
                 .collect(),
             Some(document) if !document.is_null() => bail!("Expected a mapping of options"),
@@ -295,6 +309,21 @@ mod tests {
     fn empty_files_use_defaults() {
         let config = ConfigFile::parse("# Nothing here\n").unwrap();
         assert_eq!(config.number("line_length").unwrap(), None);
+    }
+
+    #[test]
+    fn yes_and_no_are_booleans() {
+        let config = ConfigFile::parse(
+            "use_tabs: yes\nsafety_checks: Off\nexcluded_directories: ['on']\nclass-name: 'on'\n",
+        )
+        .unwrap();
+        assert_eq!(config.boolean("use_tabs").unwrap(), Some(true));
+        assert_eq!(config.boolean("safety_checks").unwrap(), Some(false));
+        assert_eq!(
+            config.strings("excluded_directories").unwrap(),
+            Some(vec!["on".to_string()])
+        );
+        assert_eq!(config.string("class-name").unwrap(), Some("on"));
     }
 
     #[test]
