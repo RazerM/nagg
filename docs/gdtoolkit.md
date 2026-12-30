@@ -107,5 +107,9 @@ when it reports a parse error.
 
 Godot rejects some scripts that `nagg check` accepts. Nagg doesn't resolve types
 or other files, and doesn't check inherited names, annotation argument types,
-export/type compatibility, or unbalanced `@warning_ignore_start` and
-`@warning_ignore_restore` pairs.
+export/type compatibility, names of built-in types and classes, abstract
+functions in a class that isn't `@abstract`, or unbalanced
+`@warning_ignore_start` and `@warning_ignore_restore` pairs.
+
+Nagg rejects a block without a statement in a lambda, such as
+`[func(): if true:]`, and a parameter with `=` but no value. Godot accepts both.

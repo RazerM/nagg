@@ -1,2 +1,2 @@
 
-var xx_yy = preload()
+var xx_yy = preload("a.tscn")

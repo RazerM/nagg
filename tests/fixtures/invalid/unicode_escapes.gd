@@ -1,0 +1,5 @@
+var missing_digits = "\u12zz"
+var long_escape = "\U1f60"
+var lead_surrogate = "\ud83d"
+var trail_surrogate = "\ude00 \ud83d\ude00"
+var direction = "user‮"

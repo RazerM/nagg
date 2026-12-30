@@ -28,6 +28,8 @@ macro_rules! token_kinds {
 token_kinds! {
     Annotation => "annotation",
     Identifier => "identifier",
+    /// `true`, `false` or `null`
+    Literal => "literal",
     Number => "number",
     String => "string",
 
@@ -153,6 +155,7 @@ impl TokenKind {
             "else" => Self::Else,
             "enum" => Self::Enum,
             "extends" => Self::Extends,
+            "false" | "null" | "true" => Self::Literal,
             "for" => Self::For,
             "func" => Self::Func,
             "if" => Self::If,

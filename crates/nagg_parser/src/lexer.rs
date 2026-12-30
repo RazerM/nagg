@@ -523,15 +523,30 @@ impl<'src> Lexer<'src> {
         }
     }
 
-    fn skip_digits(&mut self, is_digit: fn(&u8) -> bool) -> usize {
-        let length = self.source.as_bytes()[self.offset..]
+    /// Skips digits, which single underscores can separate or follow. Returns
+    /// whether there are any.
+    fn skip_digits(&mut self, is_digit: fn(&u8) -> bool) -> bool {
+        let start = self.offset;
+        let bytes = self.source.as_bytes();
+        let length = bytes[start..]
             .iter()
             .take_while(|byte| is_digit(byte) || **byte == b'_')
             .count();
-        if length > 0 {
-            self.advance(length);
+        if length == 0 {
+            return false;
         }
-        length
+        self.advance(length);
+        let digits = &bytes[start..self.offset];
+        if digits[0] == b'_' {
+            self.push_error("Expected a digit before `_`", range(start, start + 1));
+        } else if let Some(position) = memchr::memmem::find(digits, b"__") {
+            let position = start + position + 1;
+            self.push_error(
+                "A number can't have several underscores in a row",
+                range(position, position + 1),
+            );
+        }
+        true
     }
 
     fn number(&mut self) -> TokenKind {
@@ -543,8 +558,14 @@ impl<'src> Lexer<'src> {
         };
         if let Some(is_digit) = radix_digit {
             self.advance(2);
-            if self.skip_digits(is_digit) == 0 {
+            if !self.skip_digits(is_digit) {
                 self.push_error("Expected digits after the base prefix", self.range(start));
+            }
+            if self.peek() == Some(b'.') && self.peek_nth(1) != Some(b'.') {
+                self.push_error(
+                    "Only decimal numbers can have a decimal point",
+                    range(self.offset, self.offset + 1),
+                );
             }
         } else {
             self.skip_digits(u8::is_ascii_digit);
@@ -558,7 +579,7 @@ impl<'src> Lexer<'src> {
                 if matches!(self.peek(), Some(b'+' | b'-')) {
                     self.advance(1);
                 }
-                if self.skip_digits(u8::is_ascii_digit) == 0 {
+                if !self.skip_digits(u8::is_ascii_digit) {
                     self.push_error("Expected digits in exponent", self.range(start));
                 }
             }
@@ -579,6 +600,7 @@ impl<'src> Lexer<'src> {
         if is_long {
             end += 2;
         }
+        let mut has_unicode_escape = false;
         let is_terminated = loop {
             let Some(skipped) = memchr::memchr2(quote, b'\\', &bytes[end..]) else {
                 break false;
@@ -594,6 +616,7 @@ impl<'src> Lexer<'src> {
                         range(end, end + 1 + escaped.map_or(0, char::len_utf8)),
                     ));
                 }
+                has_unicode_escape |= matches!(escaped, Some('u' | 'U'));
                 end += 1 + escaped.map_or(0, char::len_utf8);
                 if end >= bytes.len() {
                     break false;
@@ -612,12 +635,93 @@ impl<'src> Lexer<'src> {
             let first_line = memchr::memchr(b'\n', &bytes[start..]).unwrap_or(bytes.len() - start);
             self.push_error("Unterminated string", range(start, start + first_line));
             end = bytes.len();
+        } else if has_unicode_escape && !is_raw {
+            self.check_unicode_escapes(start, end);
         }
+        self.check_direction_characters(start, end);
         if let Some(last_newline) = memchr::memrchr(b'\n', &bytes[start..end]) {
             self.line_start = start + last_newline + 1;
         }
         self.advance(end - start);
         TokenKind::String
+    }
+
+    /// Reports `\u` and `\U` escapes with missing digits, and halves of UTF-16
+    /// surrogate pairs without the other half.
+    fn check_unicode_escapes(&mut self, start: usize, end: usize) {
+        let bytes = self.source.as_bytes();
+        let mut lead_surrogate = None;
+        let mut offset = start;
+        while offset < end {
+            let escape_start = offset;
+            let mut code = None;
+            if bytes[offset] == b'\\' {
+                let digit_count = match bytes[offset + 1] {
+                    b'u' => 4,
+                    b'U' => 6,
+                    _ => 0,
+                };
+                offset += 2;
+                if digit_count > 0 {
+                    let found = bytes[offset..end]
+                        .iter()
+                        .take(digit_count)
+                        .take_while(|byte| byte.is_ascii_hexdigit())
+                        .count();
+                    let digits = &self.source[offset..offset + found];
+                    offset += found;
+                    if found < digit_count {
+                        self.push_error(
+                            format!(
+                                "Expected {digit_count} hexadecimal digits after `\\{}`",
+                                if digit_count == 4 { 'u' } else { 'U' }
+                            ),
+                            range(escape_start, offset),
+                        );
+                    } else {
+                        code = u32::from_str_radix(digits, 16).ok();
+                    }
+                }
+            } else {
+                offset += 1;
+            }
+            let is_trail = matches!(code, Some(0xdc00..=0xdfff));
+            let unpaired = match lead_surrogate.take() {
+                Some(_) if is_trail => None,
+                None if is_trail => Some(range(escape_start, offset)),
+                lead => lead,
+            };
+            if let Some(unpaired) = unpaired {
+                self.push_error("Incomplete UTF-16 surrogate pair", unpaired);
+            }
+            if matches!(code, Some(0xd800..=0xdbff)) {
+                lead_surrogate = Some(range(escape_start, offset));
+            }
+        }
+    }
+
+    /// Reports invisible characters that change the direction of the text, which
+    /// can make a string look like something else.
+    fn check_direction_characters(&mut self, start: usize, end: usize) {
+        // All of them start with this byte in UTF-8.
+        for position in memchr::memchr_iter(0xe2, &self.source.as_bytes()[start..end]) {
+            let position = start + position;
+            let Some(character) = self.source[position..].chars().next() else {
+                continue;
+            };
+            if matches!(
+                character,
+                '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+            ) {
+                self.push_error(
+                    format!(
+                        "Invisible text direction character in a string, write it as `\\u{:04x}`",
+                        u32::from(character)
+                    ),
+                    range(position, position + character.len_utf8()),
+                );
+            }
+        }
     }
 }
 
@@ -636,23 +740,11 @@ fn is_escape(character: char) -> bool {
     )
 }
 
-/// Characters that Godot accepts in addition to the Unicode identifier
-/// properties, because its tables predate normalisation adjustments.
-fn is_godot_identifier_start(character: char) -> bool {
-    matches!(
-        character,
-        '\u{37a}'..='\u{37d}'
-            | '\u{309b}'..='\u{309f}'
-            | '\u{fe70}'..='\u{fe74}'
-            | '\u{fe76}'..='\u{fefc}'
-    )
-}
-
 fn is_identifier_start(character: char) -> bool {
     if character.is_ascii() {
         character.is_ascii_alphabetic() || character == '_'
     } else {
-        unicode_ident::is_xid_start(character) || is_godot_identifier_start(character)
+        unicode_ident::is_xid_start(character)
     }
 }
 
@@ -660,6 +752,6 @@ fn is_identifier_continue(character: char) -> bool {
     if character.is_ascii() {
         character.is_ascii_alphanumeric() || character == '_'
     } else {
-        unicode_ident::is_xid_continue(character) || is_godot_identifier_start(character)
+        unicode_ident::is_xid_continue(character)
     }
 }

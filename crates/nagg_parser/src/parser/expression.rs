@@ -97,14 +97,16 @@ impl Parser<'_> {
                 self.advance();
                 Expr::String(self.string(token.range))
             }
-            TokenKind::SelfKeyword => {
+            TokenKind::SelfKeyword | TokenKind::Literal => {
                 self.advance();
                 Expr::Name(Identifier { range: token.range })
             }
             TokenKind::Preload => {
                 self.advance();
                 let callee = Expr::Name(Identifier { range: token.range });
-                self.parse_keyword_call(callee)?
+                let call = self.parse_keyword_call(callee)?;
+                check_argument_count(&call, 1..=1, "`preload` takes one argument")?;
+                call
             }
             TokenKind::Super => {
                 self.advance();
@@ -157,6 +159,11 @@ impl Parser<'_> {
         ExprString { range, kind }
     }
 
+    /// Whether the name is one that can't be called or assigned to.
+    fn is_value_keyword(&self, name: Identifier) -> bool {
+        matches!(name.text(self.source), "self" | "true" | "false" | "null")
+    }
+
     fn parse_unary(&mut self, precedence: Precedence) -> Result<Expr> {
         let token = self.advance();
         let operand = self.parse_operand(precedence, token.kind.name())?;
@@ -179,10 +186,12 @@ impl Parser<'_> {
         let token = self.advance();
         match token.kind {
             TokenKind::ParenOpen => {
-                if !matches!(
-                    left.without_parentheses(),
-                    Expr::Name(_) | Expr::Attribute(_)
-                ) {
+                let is_callee = match left.without_parentheses() {
+                    Expr::Name(name) => !self.is_value_keyword(*name),
+                    Expr::Attribute(_) => true,
+                    _ => false,
+                };
+                if !is_callee {
                     return Err(Box::new(ParseError::syntax(
                         "Cannot call an expression, use `.call()` if it's a Callable",
                         token.range,
@@ -266,10 +275,12 @@ impl Parser<'_> {
                         token.range,
                     )));
                 }
-                if !matches!(
-                    left.without_parentheses(),
-                    Expr::Name(_) | Expr::Attribute(_) | Expr::Subscript(_)
-                ) {
+                let is_target = match left.without_parentheses() {
+                    Expr::Name(name) => !self.is_value_keyword(*name),
+                    Expr::Attribute(_) | Expr::Subscript(_) => true,
+                    _ => false,
+                };
+                if !is_target {
                     return Err(Box::new(ParseError::syntax(
                         "Only a name, an attribute or a subscript can be assigned to",
                         left.range(),
@@ -408,16 +419,14 @@ impl Parser<'_> {
             if *style.get_or_insert(entry_style) != entry_style {
                 return Err(parser.error("A dictionary cannot mix `:` and `=`"));
             }
-            if entry_style == DictionaryStyle::Equal
-                && !matches!(
-                    key,
-                    Expr::Name(_)
-                        | Expr::String(ExprString {
-                            kind: StringKind::Regular | StringKind::Raw,
-                            ..
-                        })
-                )
-            {
+            let is_equal_key = match key.without_parentheses() {
+                Expr::Name(name) => !parser.is_value_keyword(*name),
+                Expr::String(string) => {
+                    matches!(string.kind, StringKind::Regular | StringKind::Raw)
+                }
+                _ => false,
+            };
+            if entry_style == DictionaryStyle::Equal && !is_equal_key {
                 return Err(Box::new(ParseError::syntax(
                     "Expected a name or a string as the key before `=`",
                     key.range(),
@@ -517,9 +526,6 @@ impl Parser<'_> {
 
         let was_in_lambda = std::mem::replace(&mut self.in_lambda, true);
         let body = self.parse_suite("the lambda", true)?;
-        if body.body.is_empty() {
-            return Err(self.unexpected("a statement in the lambda"));
-        }
         self.pop_multiline();
         if is_inside_brackets {
             self.skip_layout_tokens();
@@ -562,6 +568,7 @@ impl Parser<'_> {
                     parser.advance();
                     let (elements, has_trailing_comma) =
                         parser.parse_list(TokenKind::BracketClose, Self::parse_pattern)?;
+                    check_rest(elements.iter().map(|element| (element, true)))?;
                     parser.pop_multiline();
                     let close =
                         parser.expect(TokenKind::BracketClose, "or `,` after the pattern")?;
@@ -576,6 +583,10 @@ impl Parser<'_> {
                     parser.advance();
                     let (entries, has_trailing_comma) =
                         parser.parse_list(TokenKind::BraceClose, Self::parse_pattern_entry)?;
+                    check_rest(entries.iter().map(|entry| {
+                        let is_rest = matches!(entry.key, Expr::PatternRest(_));
+                        (&entry.key, is_rest || entry.value.is_some())
+                    }))?;
                     parser.pop_multiline();
                     let close = parser.expect(TokenKind::BraceClose, "or `,` after the pattern")?;
                     Ok(Expr::Dictionary(Box::new(ExprDictionary {
@@ -604,9 +615,63 @@ impl Parser<'_> {
         let mut value = None;
         if self.eat(TokenKind::Colon) {
             let pattern = self.parse_pattern()?;
+            if let Expr::PatternRest(range) = pattern {
+                return Err(Box::new(ParseError::syntax(
+                    "`..` cannot be a value in a pattern",
+                    range,
+                )));
+            }
             range = range.cover(pattern.range());
             value = Some(pattern);
         }
         Ok(DictionaryEntry { range, key, value })
+    }
+}
+
+/// Checks that nothing follows `..` in an array or dictionary pattern. Godot
+/// makes an exception for dictionary keys without a value, so every pattern
+/// comes with whether it's not allowed.
+fn check_rest<'a>(patterns: impl Iterator<Item = (&'a Expr, bool)>) -> Result<()> {
+    let mut rest = None;
+    for (pattern, is_forbidden_after_rest) in patterns {
+        if let Some(range) = rest
+            && is_forbidden_after_rest
+        {
+            return Err(Box::new(ParseError::syntax(
+                "`..` can only be the last pattern in an array or dictionary",
+                range,
+            )));
+        }
+        if let Expr::PatternRest(range) = pattern {
+            rest = Some(*range);
+        }
+    }
+    Ok(())
+}
+
+/// Whether a pattern has a `var name`.
+pub(super) fn has_binding(pattern: &Expr) -> bool {
+    match pattern {
+        Expr::PatternBinding(_) => true,
+        Expr::Array(node) => node.elements.iter().any(has_binding),
+        Expr::Dictionary(node) => node
+            .entries
+            .iter()
+            .filter_map(|entry| entry.value.as_ref())
+            .any(has_binding),
+        _ => false,
+    }
+}
+
+pub(super) fn check_argument_count(
+    call: &Expr,
+    expected: std::ops::RangeInclusive<usize>,
+    message: &'static str,
+) -> Result<()> {
+    match call {
+        Expr::Call(call) if !expected.contains(&call.arguments.arguments.len()) => {
+            Err(Box::new(ParseError::syntax(message, call.range)))
+        }
+        _ => Ok(()),
     }
 }

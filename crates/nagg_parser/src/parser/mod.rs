@@ -269,8 +269,21 @@ impl<'src> Parser<'src> {
     fn parse_type(&mut self, description: &str) -> Result<TypeHint> {
         let start = self.expect_identifier(description)?.start();
         self.parse_type_names()?;
+        let name = &self.source[TextRange::new(start, self.previous.range.end())];
         if self.eat(TokenKind::BracketOpen) {
+            let expected_count = match name {
+                "Array" => 1,
+                "Dictionary" => 2,
+                _ => {
+                    return Err(Box::new(ParseError::syntax(
+                        "Only `Array` and `Dictionary` have element types",
+                        self.previous.range,
+                    )));
+                }
+            };
+            let mut count = 0;
             loop {
+                count += 1;
                 self.expect_identifier("an element type")?;
                 self.parse_type_names()?;
                 if self.at(TokenKind::BracketOpen) {
@@ -281,6 +294,16 @@ impl<'src> Parser<'src> {
                 }
             }
             self.expect(TokenKind::BracketClose, "after the element type")?;
+            if count != expected_count {
+                return Err(Box::new(ParseError::syntax(
+                    if expected_count == 1 {
+                        "`Array` has exactly one element type"
+                    } else {
+                        "`Dictionary` has exactly two element types"
+                    },
+                    TextRange::new(start, self.previous.range.end()),
+                )));
+            }
         }
         Ok(TypeHint {
             range: TextRange::new(start, self.previous.range.end()),

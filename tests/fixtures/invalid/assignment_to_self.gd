@@ -1,0 +1,2 @@
+func reset():
+	self = null

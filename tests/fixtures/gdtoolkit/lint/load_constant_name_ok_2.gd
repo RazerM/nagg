@@ -1,2 +1,2 @@
 
-const XxYy = preload()
+const XxYy = preload("a.tscn")

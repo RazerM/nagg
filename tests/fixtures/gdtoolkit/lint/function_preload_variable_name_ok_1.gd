@@ -1,3 +1,3 @@
 
 func foo():
-    var XxxYyy = preload()
+    var XxxYyy = preload("a.tscn")

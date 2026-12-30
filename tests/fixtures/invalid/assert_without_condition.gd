@@ -1,0 +1,2 @@
+func check():
+	assert()

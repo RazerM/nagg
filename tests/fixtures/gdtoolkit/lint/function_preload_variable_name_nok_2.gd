@@ -1,2 +1,2 @@
 func foo():
-    var X_Y = preload()
+    var X_Y = preload("a.tscn")

@@ -6,6 +6,7 @@ use nagg_ast::{
     TextSize, TokenKind,
 };
 
+use super::expression::{check_argument_count, has_binding};
 use super::{Parser, Result};
 use crate::error::ParseError;
 
@@ -23,9 +24,36 @@ impl Parser<'_> {
     /// body is on the line of its header isn't multiline.
     pub(super) fn parse_class_body(&mut self, is_multiline: bool) -> Result<Vec<Stmt>> {
         let mut body = Vec::new();
+        let mut is_abstract = false;
         while !self.is_at_end() && !self.at(TokenKind::Dedent) {
             let member = self.nested(Self::parse_class_member)?;
             let is_annotation = matches!(member, Stmt::Annotation(_));
+            match &member {
+                Stmt::Annotation(annotation) => {
+                    match annotation.name.text(self.source) {
+                        "abstract" => is_abstract = true,
+                        // `@abstract` before these is for the script.
+                        "tool" | "icon" | "static_unload" => is_abstract = false,
+                        _ => {}
+                    }
+                }
+                // These don't take annotations.
+                Stmt::Pass(_) | Stmt::Expr(_) => {}
+                Stmt::Function(function) => {
+                    let message = match function.body {
+                        Some(_) if is_abstract => "An abstract function cannot have a body",
+                        None if !is_abstract => {
+                            "Expected `:` and a body, or `@abstract` before the function"
+                        }
+                        _ => "",
+                    };
+                    if !message.is_empty() {
+                        return Err(Box::new(ParseError::syntax(message, function.name.range)));
+                    }
+                    is_abstract = false;
+                }
+                _ => is_abstract = false,
+            }
             body.push(member);
             let continues_on_line = match self.previous.kind {
                 TokenKind::Semicolon => !self.at(TokenKind::Newline),
@@ -221,7 +249,7 @@ impl Parser<'_> {
                 if has_rest {
                     return Err(parser.error("Cannot have parameters after the rest parameter"));
                 }
-                let is_rest = parser.eat(TokenKind::Ellipsis);
+                let is_rest = allows_defaults && parser.eat(TokenKind::Ellipsis);
                 let name = if parser.at(TokenKind::Underscore) {
                     return Err(parser.error("`_` cannot be used as a parameter name"));
                 } else {
@@ -551,6 +579,10 @@ impl Parser<'_> {
         } else if self.previous.kind == TokenKind::Semicolon {
             self.expect(TokenKind::Newline, "after `;`")?;
         }
+        // Only possible in a lambda, where a bracket or comma can follow.
+        if body.is_empty() {
+            return Err(self.unexpected(&format!("a statement after {header}")));
+        }
         if is_lambda {
             self.lambda_ended = true;
         }
@@ -606,6 +638,11 @@ impl Parser<'_> {
                     range: self.advance().range,
                 });
                 let value = self.parse_keyword_call(callee)?;
+                check_argument_count(
+                    &value,
+                    1..=2,
+                    "`assert` takes a condition and an optional message",
+                )?;
                 self.end_statement("`assert` statement")?;
                 Stmt::Expr(StmtExpr {
                     range: value.range(),
@@ -749,6 +786,16 @@ impl Parser<'_> {
             if !self.eat(TokenKind::Comma) {
                 break;
             }
+        }
+        for pattern in &patterns {
+            let message = match pattern {
+                Expr::PatternRest(_) => "`..` can only be in an array or dictionary pattern",
+                _ if patterns.len() > 1 && has_binding(pattern) => {
+                    "`var` cannot be used with several patterns"
+                }
+                _ => continue,
+            };
+            return Err(Box::new(ParseError::syntax(message, pattern.range())));
         }
         let start = patterns[0].start();
         let guard = if self.eat(TokenKind::When) {
