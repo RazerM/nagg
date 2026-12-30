@@ -5,10 +5,12 @@ mod format;
 mod output;
 mod threads;
 
-use std::io;
+use std::io::{self, stderr};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
+
+use crate::output::{RED, escape_control_characters, has_color, paint, write_errors};
 
 /// A linter and formatter for GDScript.
 ///
@@ -40,7 +42,14 @@ fn main() -> ExitCode {
             // Whoever reads the output has seen enough of it.
             return ExitCode::SUCCESS;
         }
-        eprintln!("{error:#}");
+        let prefix = paint("error:", RED.bold(), has_color(&stderr()));
+        let mut message = format!("{prefix} ");
+        // Errors about invalid TOML have several lines.
+        for line in format!("{error:#}").lines() {
+            message.push_str(&escape_control_characters(line));
+            message.push('\n');
+        }
+        let _ = write_errors(&message);
         ExitCode::from(2)
     })
 }

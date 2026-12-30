@@ -416,6 +416,23 @@ fn unknown_rule_in_nagg_config() {
 }
 
 #[test]
+fn control_characters_in_nagg_config() {
+    let directory = TempDir::new().unwrap();
+    fs::write(directory.path().join("nagg.toml"), "\"\\u001b[31m\" = 1\n").unwrap();
+
+    let output = check(directory.path(), &[]);
+
+    assert_eq!(output.status.code(), Some(2));
+    // Not `stderr`, which replaces backslashes on Windows.
+    assert!(
+        std::str::from_utf8(&output.stderr)
+            .unwrap()
+            .trim_end()
+            .ends_with(r"nagg.toml': Unknown option '\u{1b}[31m'")
+    );
+}
+
+#[test]
 fn fix() {
     let directory = TempDir::new().unwrap();
     let fixable = directory.path().join("fixable.gd");

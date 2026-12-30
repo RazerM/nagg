@@ -197,7 +197,7 @@ impl<'a> Location<'a> {
 }
 
 /// Keeps text on one line, and from controlling the terminal.
-fn escape_control_characters(text: &str) -> Cow<'_, str> {
+pub(crate) fn escape_control_characters(text: &str) -> Cow<'_, str> {
     // The other ones change the direction of text.
     let is_control = |character: char| {
         character.is_control()
