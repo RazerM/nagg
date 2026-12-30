@@ -152,6 +152,8 @@ fn check_comments(
             None => merged.push(text),
         }
     }
+    // A short comment can be part of a longer one.
+    merged.sort_by_key(|text| std::cmp::Reverse(text.len()));
     for text in merged {
         let Some((index, start)) = remaining
             .iter()
@@ -160,7 +162,9 @@ fn check_comments(
         else {
             return Err(FormatError::MissingComment(text.to_owned()));
         };
-        remaining[index] = &remaining[index][start + text.len()..];
+        let comment = remaining[index];
+        remaining[index] = &comment[start + text.len()..];
+        remaining.push(&comment[..start]);
     }
     Ok(())
 }
