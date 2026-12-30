@@ -92,10 +92,12 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     let writes_files = !arguments.check && !arguments.diff;
     let scripts = find_scripts(&arguments.paths, &excluded_directories);
     initialize_thread_pool(scripts.len());
-    let outcomes: Vec<Outcome> = scripts
-        .par_iter()
-        .map(|path| format_file(path, &settings, writes_files, arguments.diff))
-        .collect();
+    let outcomes: Vec<Outcome> = rayon::scope(|_| {
+        scripts
+            .par_iter()
+            .map(|path| format_file(path, &settings, writes_files, arguments.diff))
+            .collect()
+    });
 
     let has_colored_errors = has_color(&stderr());
     let has_colored_output = has_color(&stdout());

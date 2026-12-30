@@ -94,13 +94,15 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
 
     let scripts = find_scripts(&arguments.paths, &excluded_directories);
     initialize_thread_pool(scripts.len());
-    let outcomes: Vec<Outcome> = scripts
-        .into_par_iter()
-        .map(|path| Outcome {
-            result: check_file(&path, &settings, arguments.fix),
-            path,
-        })
-        .collect();
+    let outcomes: Vec<Outcome> = rayon::scope(|_| {
+        scripts
+            .into_par_iter()
+            .map(|path| Outcome {
+                result: check_file(&path, &settings, arguments.fix),
+                path,
+            })
+            .collect()
+    });
 
     let checked = || {
         outcomes
