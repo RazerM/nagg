@@ -1,0 +1,81 @@
+//! Checks the documentation of the rules in `docs` against the linter.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+use nagg_linter::{Rule, Settings, lint};
+use nagg_source_file::LineIndex;
+
+fn docs_directory() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs")
+}
+
+fn read_page(rule: Rule) -> String {
+    let path = docs_directory().join(format!("rules/{}.md", rule.name()));
+    std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+        .replace("\r\n", "\n")
+}
+
+/// The scripts in a page: the example, and what to use instead.
+fn examples(page: &str) -> Vec<&str> {
+    page.split("```gdscript\n")
+        .skip(1)
+        .map(|rest| rest.split_once("```").unwrap().0)
+        .collect()
+}
+
+fn problems(source: &str) -> Vec<&'static str> {
+    let line_index = LineIndex::from_source_text(source);
+    lint(source, &line_index, &Settings::default())
+        .iter()
+        .map(|diagnostic| diagnostic.kind.name())
+        .collect()
+}
+
+#[test]
+fn every_rule_has_a_page() {
+    let pages: BTreeSet<String> = std::fs::read_dir(docs_directory().join("rules"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    let expected: BTreeSet<String> = Rule::ALL
+        .iter()
+        .map(|rule| format!("{}.md", rule.name()))
+        .collect();
+    assert_eq!(pages, expected);
+
+    for rule in Rule::ALL {
+        let title = format!("# {}\n", rule.name());
+        assert!(read_page(*rule).starts_with(&title), "{}", rule.name());
+    }
+}
+
+#[test]
+fn list_has_every_rule() {
+    let list = std::fs::read_to_string(docs_directory().join("rules.md")).unwrap();
+    for rule in Rule::ALL {
+        let name = rule.name();
+        let link = format!("| [`{name}`](rules/{name}.md) ");
+        let rows: Vec<&str> = list
+            .lines()
+            .filter(|line| line.starts_with(&link))
+            .collect();
+        assert_eq!(rows.len(), 1, "{name}");
+    }
+}
+
+#[test]
+fn examples_have_the_problem() {
+    for rule in Rule::ALL {
+        let page = read_page(*rule);
+        let (example, instead) = match examples(&page)[..] {
+            [] => continue,
+            [example, instead] => (example, instead),
+            _ => panic!("{} needs two examples", rule.name()),
+        };
+        let found = problems(example);
+        assert!(found.contains(&rule.name()), "{}: {found:?}", rule.name());
+        assert_eq!(problems(instead), [""; 0], "{}", rule.name());
+    }
+}

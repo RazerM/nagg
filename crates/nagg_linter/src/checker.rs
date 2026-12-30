@@ -1,0 +1,175 @@
+use std::cell::OnceCell;
+
+use nagg_ast::visitor::{Visitor, string_ranges, walk_expression, walk_parameters, walk_statement};
+use nagg_ast::{Expr, Module, Parameters, PropertyKind, Ranged, Stmt, Suite, TextRange, TextSize};
+use nagg_source_file::LineIndex;
+
+use crate::diagnostic::{Diagnostic, DiagnosticKind};
+use crate::rules;
+use crate::rules::names_in_scope::NameOccurrences;
+use crate::{Rule, Settings};
+
+pub(crate) struct Checker<'a> {
+    pub(crate) source: &'a str,
+    pub(crate) settings: &'a Settings,
+    module: &'a Module,
+    line_index: &'a LineIndex,
+    /// Every name in the script, for rules that look for uses.
+    pub(crate) names: NameOccurrences<'a>,
+    /// Whether the visitor is in a function, lambda or accessor.
+    is_in_function: bool,
+    /// Strings that can span several lines, once a rule needs them.
+    strings: OnceCell<Vec<TextRange>>,
+    diagnostics: Vec<Diagnostic>,
+}
+
+impl<'a> Checker<'a> {
+    pub(crate) fn new(
+        source: &'a str,
+        module: &'a Module,
+        line_index: &'a LineIndex,
+        settings: &'a Settings,
+    ) -> Self {
+        Self {
+            source,
+            settings,
+            module,
+            line_index,
+            names: NameOccurrences::default(),
+            is_in_function: false,
+            strings: OnceCell::new(),
+            diagnostics: Vec::new(),
+        }
+    }
+
+    pub(crate) fn into_diagnostics(self) -> Vec<Diagnostic> {
+        self.diagnostics
+    }
+
+    pub(crate) fn is_enabled(&self, rule: Rule) -> bool {
+        self.settings.is_enabled(rule)
+    }
+
+    pub(crate) fn report(&mut self, rule: Rule, message: impl Into<String>, range: TextRange) {
+        self.diagnostics.push(Diagnostic {
+            kind: DiagnosticKind::Rule(rule),
+            message: message.into(),
+            range,
+            line: self.line_index.line(range.start()),
+        });
+    }
+
+    pub(crate) fn line_index(&self) -> &'a LineIndex {
+        self.line_index
+    }
+
+    /// Whether a string continues from before `offset` to after it.
+    pub(crate) fn is_in_string(&self, offset: TextSize) -> bool {
+        self.strings
+            .get_or_init(|| string_ranges(self.module))
+            .iter()
+            .any(|string| string.start() < offset && offset < string.end())
+    }
+
+    pub(crate) fn check_module(&mut self) {
+        let module = self.module;
+        if self.is_enabled(Rule::UnusedArgument) || self.is_enabled(Rule::UnusedVariable) {
+            self.names = NameOccurrences::from_module(module, self.source);
+        }
+        rules::duplicated_load::duplicated_load(self, module);
+        rules::max_public_methods::max_public_methods(self, None, &module.body);
+        rules::class_definitions_order::class_definitions_order(self, None, &module.body);
+        self.check_body(&module.body);
+        for statement in &module.body {
+            self.visit_statement(statement);
+        }
+    }
+
+    /// Rules for a list of statements, whether they belong to a class, a
+    /// function or a block.
+    fn check_body(&mut self, body: &'a [Stmt]) {
+        rules::unnecessary_pass::unnecessary_pass(self, body);
+        rules::no_else_return::no_else_return(self, body);
+    }
+
+    /// Visits the body of something that has its own variables.
+    fn visit_scope(&mut self, range: TextRange, body: &'a Suite) {
+        rules::unused_variable::unused_variable(self, range, body);
+        let was_in_function = std::mem::replace(&mut self.is_in_function, true);
+        self.visit_suite(body);
+        self.is_in_function = was_in_function;
+    }
+}
+
+impl<'a> Visitor<'a> for Checker<'a> {
+    fn visit_suite(&mut self, suite: &'a Suite) {
+        self.check_body(&suite.body);
+        for statement in &suite.body {
+            self.visit_statement(statement);
+        }
+    }
+
+    fn visit_statement(&mut self, statement: &'a Stmt) {
+        rules::names::statement_names(self, statement, self.is_in_function);
+        match statement {
+            Stmt::Expr(node) if self.is_in_function => {
+                rules::expression_not_assigned::expression_not_assigned(self, &node.value);
+            }
+            Stmt::If(node) => rules::no_elif_return::no_elif_return(self, node),
+            Stmt::Class(node) => {
+                let name = Some(node.name);
+                rules::max_public_methods::max_public_methods(self, name, &node.body.body);
+                rules::class_definitions_order::class_definitions_order(
+                    self,
+                    name,
+                    &node.body.body,
+                );
+            }
+            Stmt::Var(node) => {
+                if let Some(value) = &node.value {
+                    self.visit_expression(value);
+                }
+                if let Some(property) = &node.property
+                    && let PropertyKind::Accessors(accessors) = &property.kind
+                {
+                    for accessor in accessors {
+                        self.visit_scope(accessor.range, &accessor.body);
+                    }
+                }
+                return;
+            }
+            Stmt::Function(node) => {
+                rules::function_arguments_number::function_arguments_number(self, node);
+                rules::max_returns::max_returns(self, node);
+                rules::unused_argument::unused_argument(self, node);
+                self.visit_parameters(&node.parameters);
+                if let Some(body) = &node.body {
+                    self.visit_scope(node.range, body);
+                }
+                return;
+            }
+            _ => {}
+        }
+        walk_statement(self, statement);
+    }
+
+    fn visit_parameters(&mut self, parameters: &'a Parameters) {
+        rules::names::parameter_names(self, parameters);
+        walk_parameters(self, parameters);
+    }
+
+    fn visit_expression(&mut self, expression: &'a Expr) {
+        match expression {
+            Expr::Binary(node) => {
+                rules::comparison_with_itself::comparison_with_itself(self, node);
+            }
+            Expr::Lambda(node) => {
+                self.visit_parameters(&node.parameters);
+                self.visit_scope(node.range(), &node.body);
+                return;
+            }
+            _ => {}
+        }
+        walk_expression(self, expression);
+    }
+}

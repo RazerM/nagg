@@ -1,0 +1,57 @@
+# Rules
+
+All rules are on by default. Disable rules with
+[`disable`](configuration.md#disable) in `nagg.toml`.
+
+## Likely mistakes
+
+| Rule                                                          | Finds                                     |
+| ------------------------------------------------------------- | ----------------------------------------- |
+| [`comparison-with-itself`](rules/comparison-with-itself.md)   | Comparisons where both sides are the same |
+| [`duplicated-load`](rules/duplicated-load.md)                 | Paths that are loaded more than once      |
+| [`expression-not-assigned`](rules/expression-not-assigned.md) | Expressions without an effect             |
+| [`unused-argument`](rules/unused-argument.md)                 | Function parameters that aren't used      |
+| [`unused-variable`](rules/unused-variable.md)                 | Local variables that aren't used          |
+
+## Style
+
+| Rule                                                          | Finds                                             |
+| ------------------------------------------------------------- | ------------------------------------------------- |
+| [`class-definitions-order`](rules/class-definitions-order.md) | Class members that aren't in the configured order |
+| [`max-line-length`](rules/max-line-length.md)                 | Lines that are too long                           |
+| [`mixed-tabs-and-spaces`](rules/mixed-tabs-and-spaces.md)     | Lines indented with both tabs and spaces          |
+| [`no-elif-return`](rules/no-elif-return.md)                   | `elif` after branches that return                 |
+| [`no-else-return`](rules/no-else-return.md)                   | `else` after branches that return                 |
+| [`trailing-whitespace`](rules/trailing-whitespace.md)         | Whitespace at the end of a line                   |
+| [`unnecessary-pass`](rules/unnecessary-pass.md)               | `pass` in a block with other statements           |
+
+## Size
+
+| Rule                                                              | Finds                                       |
+| ----------------------------------------------------------------- | ------------------------------------------- |
+| [`function-arguments-number`](rules/function-arguments-number.md) | Functions with too many parameters          |
+| [`max-file-lines`](rules/max-file-lines.md)                       | Scripts with too many lines                 |
+| [`max-public-methods`](rules/max-public-methods.md)               | Classes with too many public functions      |
+| [`max-returns`](rules/max-returns.md)                             | Functions with too many `return` statements |
+
+## Names
+
+Each of these checks one kind of name against a
+[pattern](configuration.md#names).
+
+| Rule                                                                        | Checks                                                |
+| --------------------------------------------------------------------------- | ----------------------------------------------------- |
+| [`class-load-variable-name`](rules/class-load-variable-name.md)             | Variables in a class that hold a loaded resource      |
+| [`class-name`](rules/class-name.md)                                         | Scripts with a `class_name`                           |
+| [`class-variable-name`](rules/class-variable-name.md)                       | Other variables in a class                            |
+| [`constant-name`](rules/constant-name.md)                                   | Constants                                             |
+| [`enum-element-name`](rules/enum-element-name.md)                           | Values in enums                                       |
+| [`enum-name`](rules/enum-name.md)                                           | Enums                                                 |
+| [`function-argument-name`](rules/function-argument-name.md)                 | Function parameters                                   |
+| [`function-name`](rules/function-name.md)                                   | Functions                                             |
+| [`function-preload-variable-name`](rules/function-preload-variable-name.md) | Variables in functions that hold a preloaded resource |
+| [`function-variable-name`](rules/function-variable-name.md)                 | Other variables in functions                          |
+| [`load-constant-name`](rules/load-constant-name.md)                         | Constants that hold a loaded resource                 |
+| [`loop-variable-name`](rules/loop-variable-name.md)                         | Variables of `for` loops                              |
+| [`signal-name`](rules/signal-name.md)                                       | Signals                                               |
+| [`sub-class-name`](rules/sub-class-name.md)                                 | Inner classes                                         |

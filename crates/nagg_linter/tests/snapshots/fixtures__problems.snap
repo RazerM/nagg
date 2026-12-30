@@ -1,0 +1,22 @@
+---
+source: crates/nagg_linter/tests/fixtures.rs
+expression: "render_problems(\"lint\")"
+---
+comparison_with_itself.gd:6: Redundant comparison (comparison-with-itself)
+comparison_with_itself.gd:8: Redundant comparison (comparison-with-itself)
+comparison_with_itself.gd:10: Redundant comparison (comparison-with-itself)
+directives.gd:5: Class-scope variable name "Reported" is not valid (class-variable-name)
+directives.gd:14: Class-scope variable name "ReportedAgain" is not valid (class-variable-name)
+directives.gd:15: Class-scope variable name "DisabledFromNextLine" is not valid (class-variable-name)
+directives.gd:17: Definition out of order (class-definitions-order)
+names_in_lambdas.gd:3: Function argument name "BadArgument" is not valid (function-argument-name)
+names_in_lambdas.gd:4: Function-scope variable name "BadVariable" is not valid (function-variable-name)
+names_in_lambdas.gd:5: Unused variable "unused" (unused-variable)
+names_in_lambdas.gd:7: Loop variable name "BadLoop" is not valid (loop-variable-name)
+names_in_lambdas.gd:12: Function-scope variable name "BadVariable" is not valid (function-variable-name)
+names_in_lambdas.gd:15: Unused variable "unused" (unused-variable)
+no_else_return.gd:24: Unnecessary "else" after "return" (no-else-return)
+no_else_return.gd:31: Unnecessary "elif" after "return" (no-elif-return)
+no_else_return.gd:33: Unnecessary "elif" after "return" (no-elif-return)
+unnecessary_pass.gd:10: Unnecessary "pass" statement (unnecessary-pass)
+unnecessary_pass.gd:15: Unnecessary "pass" statement (unnecessary-pass)

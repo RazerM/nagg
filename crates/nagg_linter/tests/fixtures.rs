@@ -1,0 +1,54 @@
+//! Lints the scripts in `tests/fixtures` with the default settings.
+
+use std::fmt::Write;
+use std::path::{Path, PathBuf};
+
+use nagg_linter::{Settings, lint};
+use nagg_source_file::{LineIndex, SourceFile};
+
+fn render_problems(directory: &str) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(root.join(directory))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    paths.sort();
+
+    let settings = Settings::default();
+    let mut output = String::new();
+    for path in paths {
+        let name = path.file_name().unwrap().to_str().unwrap();
+        let source = SourceFile::from_bytes(std::fs::read(&path).unwrap()).unwrap();
+        let line_index = LineIndex::from_source_text(source.text());
+        let diagnostics = lint(source.text(), &line_index, &settings);
+        if diagnostics.is_empty() {
+            writeln!(output, "{name}: no problems").unwrap();
+        }
+        for diagnostic in diagnostics {
+            writeln!(
+                output,
+                "{name}:{}: {} ({})",
+                diagnostic.line,
+                diagnostic.message,
+                diagnostic.kind.name()
+            )
+            .unwrap();
+        }
+    }
+    output
+}
+
+#[test]
+fn problems() {
+    insta::assert_snapshot!(render_problems("lint"));
+}
+
+#[test]
+fn gdtoolkit_problems() {
+    insta::assert_snapshot!(render_problems("gdtoolkit/lint"));
+}
+
+#[test]
+fn invalid_scripts_only_report_parse_errors() {
+    insta::assert_snapshot!(render_problems("invalid"));
+}

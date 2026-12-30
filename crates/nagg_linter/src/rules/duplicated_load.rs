@@ -1,0 +1,53 @@
+use std::collections::HashSet;
+
+use nagg_ast::visitor::{Visitor, walk_expression, walk_module};
+use nagg_ast::{Expr, ExprString, Module, StringKind};
+
+use crate::Rule;
+use crate::checker::Checker;
+
+pub(crate) fn duplicated_load(checker: &mut Checker, module: &Module) {
+    if !checker.is_enabled(Rule::DuplicatedLoad) {
+        return;
+    }
+    let mut loads = Loads {
+        source: checker.source,
+        paths: Vec::new(),
+    };
+    walk_module(&mut loads, module);
+    let mut paths = loads.paths;
+    // The callee and its arguments are visited before what follows them, so
+    // only calls inside arguments can be out of order.
+    paths.sort_by_key(|path| path.range.start());
+
+    let mut seen = HashSet::new();
+    for path in paths {
+        let text = &checker.source[path.range];
+        if !seen.insert(text.trim_matches(['"', '\''])) {
+            checker.report(
+                Rule::DuplicatedLoad,
+                format!("Duplicate load of {text}"),
+                path.range,
+            );
+        }
+    }
+}
+
+struct Loads<'a> {
+    source: &'a str,
+    paths: Vec<ExprString>,
+}
+
+impl<'a> Visitor<'a> for Loads<'_> {
+    fn visit_expression(&mut self, expression: &'a Expr) {
+        if let Expr::Call(call) = expression
+            && let Expr::Name(callee) = &call.callee
+            && matches!(callee.text(self.source), "load" | "preload")
+            && let Some(Expr::String(path)) = call.arguments.arguments.first()
+            && path.kind == StringKind::Regular
+        {
+            self.paths.push(*path);
+        }
+        walk_expression(self, expression);
+    }
+}

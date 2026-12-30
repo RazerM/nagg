@@ -1,0 +1,301 @@
+---
+source: crates/nagg_linter/tests/fixtures.rs
+expression: "render_problems(\"gdtoolkit/lint\")"
+---
+class_definitions_order_nok_1.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_nok_10.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_nok_11.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_nok_12.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_nok_2.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_nok_3.gd:2: Definition out of order in class "X" (class-definitions-order)
+class_definitions_order_nok_4.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_nok_5.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_nok_6.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_nok_7.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_nok_8.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_nok_9.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_ok_1.gd:2: Unnecessary "pass" statement (unnecessary-pass)
+class_definitions_order_ok_1.gd:17: Unnecessary "pass" statement (unnecessary-pass)
+class_load_variable_name_nok_1.gd:2: Class-scope load/preload variable name "X_Y" is not valid (class-load-variable-name)
+class_load_variable_name_nok_2.gd:2: Class-scope load/preload variable name "x_" is not valid (class-load-variable-name)
+class_load_variable_name_nok_3.gd:2: Class-scope load/preload variable name "XY_Z" is not valid (class-load-variable-name)
+class_load_variable_name_ok_1.gd: no problems
+class_load_variable_name_ok_2.gd: no problems
+class_load_variable_name_ok_3.gd: no problems
+class_load_variable_name_ok_4.gd: no problems
+class_name_nok_1.gd:2: Class name "some_class_name" is not valid (class-name)
+class_name_nok_2.gd:2: Class name "_Some" is not valid (class-name)
+class_name_ok_1.gd: no problems
+class_name_ok_2.gd: no problems
+class_variable_name_nok_1.gd:2: Class-scope variable name "X_Y" is not valid (class-variable-name)
+class_variable_name_nok_2.gd:2: Class-scope variable name "x_" is not valid (class-variable-name)
+class_variable_name_nok_3.gd:2: Class-scope variable name "Xx" is not valid (class-variable-name)
+class_variable_name_nok_4.gd:2: Class-scope variable name "XY_Z" is not valid (class-variable-name)
+class_variable_name_ok_1.gd: no problems
+class_variable_name_ok_2.gd: no problems
+class_variable_name_ok_3.gd: no problems
+comparison_with_itself_nok_1.gd:2: Redundant comparison (comparison-with-itself)
+comparison_with_itself_nok_2.gd:2: Redundant comparison (comparison-with-itself)
+comparison_with_itself_nok_3.gd:2: Redundant comparison (comparison-with-itself)
+comparison_with_itself_nok_4.gd:2: Redundant comparison (comparison-with-itself)
+comparison_with_itself_ok_1.gd: no problems
+constant_name_nok_1.gd:2: Constant name "Xx" is not valid (constant-name)
+constant_name_nok_2.gd:2: Constant name "x_x" is not valid (constant-name)
+constant_name_ok_1.gd: no problems
+constant_name_ok_2.gd: no problems
+constant_name_ok_3.gd: no problems
+doesnt_allow_elif_ok_1.gd: no problems
+duplicated_load_nok_1.gd:5: Duplicate load of 'a' (duplicated-load)
+duplicated_load_nok_2.gd:5: Duplicate load of 'a' (duplicated-load)
+duplicated_load_ok_1.gd: no problems
+elif_branch_doesnt_return_nok_1.gd:5: Unnecessary "elif" after "return" (no-elif-return)
+else_branch_doesnt_returns_nok_1.gd:5: Unnecessary "else" after "return" (no-else-return)
+else_branch_with_nested_if_nok_1.gd:5: Unnecessary "else" after "return" (no-else-return)
+enum_element_name_nok_1.gd:2: Enum element name "X_" is not valid (enum-element-name)
+enum_element_name_nok_2.gd:2: Enum element name "_XXX" is not valid (enum-element-name)
+enum_element_name_nok_3.gd:2: Enum element name "xx_xx" is not valid (enum-element-name)
+enum_element_name_nok_4.gd:2: Enum element name "SomeStuff" is not valid (enum-element-name)
+enum_element_name_ok_1.gd: no problems
+enum_element_name_ok_2.gd: no problems
+enum_name_nok_1.gd:2: Enum name "some_name" is not valid (enum-name)
+enum_name_nok_2.gd:2: Enum name "camelCase" is not valid (enum-name)
+enum_name_nok_3.gd:2: Enum name "PascalCase_" is not valid (enum-name)
+enum_name_ok_1.gd: no problems
+enum_name_ok_2.gd: no problems
+enum_name_ok_3.gd: no problems
+expression_not_assigned_nok_1.gd:2: Expression has no effect (expression-not-assigned)
+expression_not_assigned_nok_2.gd:2: Expression has no effect (expression-not-assigned)
+expression_not_assigned_nok_3.gd:2: Expression has no effect (expression-not-assigned)
+expression_not_assigned_ok_1.gd: no problems
+expression_not_assigned_ok_2.gd: no problems
+expression_not_assigned_ok_3.gd: no problems
+expression_not_assigned_ok_4.gd: no problems
+expression_not_assigned_ok_5.gd: no problems
+expression_not_assigned_ok_6.gd: no problems
+expression_not_assigned_ok_7.gd: no problems
+expression_not_assigned_ok_8.gd: no problems
+expression_not_assigned_ok_9.gd: no problems
+function_args_nok_1.gd:2: Function "foo" has more than 10 arguments (function-arguments-number)
+function_args_nok_1.gd:2: Unused function argument "a1" (unused-argument)
+function_args_nok_1.gd:2: Unused function argument "a2" (unused-argument)
+function_args_nok_1.gd:2: Unused function argument "a3" (unused-argument)
+function_args_nok_1.gd:2: Unused function argument "a4" (unused-argument)
+function_args_nok_1.gd:2: Unused function argument "a5" (unused-argument)
+function_args_nok_1.gd:2: Unused function argument "a6" (unused-argument)
+function_args_nok_1.gd:2: Unused function argument "a7" (unused-argument)
+function_args_nok_1.gd:2: Unused function argument "a8" (unused-argument)
+function_args_nok_1.gd:2: Unused function argument "a9" (unused-argument)
+function_args_nok_1.gd:2: Unused function argument "a10" (unused-argument)
+function_args_nok_1.gd:2: Unused function argument "a11" (unused-argument)
+function_args_nok_2.gd:2: Function "foo" has more than 10 arguments (function-arguments-number)
+function_args_nok_2.gd:2: Unused function argument "a1" (unused-argument)
+function_args_nok_2.gd:2: Unused function argument "a2" (unused-argument)
+function_args_nok_2.gd:2: Unused function argument "a3" (unused-argument)
+function_args_nok_2.gd:2: Unused function argument "a4" (unused-argument)
+function_args_nok_2.gd:2: Unused function argument "a5" (unused-argument)
+function_args_nok_2.gd:2: Unused function argument "a6" (unused-argument)
+function_args_nok_2.gd:2: Unused function argument "a7" (unused-argument)
+function_args_nok_2.gd:2: Unused function argument "a8" (unused-argument)
+function_args_nok_2.gd:2: Unused function argument "a9" (unused-argument)
+function_args_nok_2.gd:2: Unused function argument "a10" (unused-argument)
+function_args_nok_2.gd:2: Unused function argument "a11" (unused-argument)
+function_args_nok_3.gd:2: Function "foo" has more than 10 arguments (function-arguments-number)
+function_args_nok_3.gd:2: Unused function argument "a1" (unused-argument)
+function_args_nok_3.gd:2: Unused function argument "a2" (unused-argument)
+function_args_nok_3.gd:2: Unused function argument "a3" (unused-argument)
+function_args_nok_3.gd:2: Unused function argument "a4" (unused-argument)
+function_args_nok_3.gd:2: Unused function argument "a5" (unused-argument)
+function_args_nok_3.gd:2: Unused function argument "a6" (unused-argument)
+function_args_nok_3.gd:2: Unused function argument "a7" (unused-argument)
+function_args_nok_3.gd:2: Unused function argument "a8" (unused-argument)
+function_args_nok_3.gd:2: Unused function argument "a9" (unused-argument)
+function_args_nok_3.gd:2: Unused function argument "a10" (unused-argument)
+function_args_nok_3.gd:2: Unused function argument "a11" (unused-argument)
+function_args_nok_4.gd:2: Function "foo" has more than 10 arguments (function-arguments-number)
+function_args_nok_4.gd:2: Unused function argument "a1" (unused-argument)
+function_args_nok_4.gd:2: Unused function argument "a2" (unused-argument)
+function_args_nok_4.gd:2: Unused function argument "a3" (unused-argument)
+function_args_nok_4.gd:2: Unused function argument "a4" (unused-argument)
+function_args_nok_4.gd:2: Unused function argument "a5" (unused-argument)
+function_args_nok_4.gd:2: Unused function argument "a6" (unused-argument)
+function_args_nok_4.gd:2: Unused function argument "a7" (unused-argument)
+function_args_nok_4.gd:2: Unused function argument "a8" (unused-argument)
+function_args_nok_4.gd:2: Unused function argument "a9" (unused-argument)
+function_args_nok_4.gd:2: Unused function argument "a10" (unused-argument)
+function_args_nok_4.gd:2: Unused function argument "a11" (unused-argument)
+function_args_ok_1.gd:2: Unused function argument "a1" (unused-argument)
+function_args_ok_1.gd:2: Unused function argument "a2" (unused-argument)
+function_args_ok_2.gd:2: Unused function argument "a1" (unused-argument)
+function_args_ok_2.gd:2: Unused function argument "a2" (unused-argument)
+function_args_ok_3.gd: no problems
+function_args_ok_4.gd:2: Unused function argument "a1" (unused-argument)
+function_args_ok_4.gd:2: Unused function argument "a2" (unused-argument)
+function_args_ok_5.gd: no problems
+function_argument_name_nok_1.gd:2: Unused function argument "a_" (unused-argument)
+function_argument_name_nok_1.gd:2: Function argument name "a_" is not valid (function-argument-name)
+function_argument_name_nok_2.gd:2: Unused function argument "xX" (unused-argument)
+function_argument_name_nok_2.gd:2: Function argument name "xX" is not valid (function-argument-name)
+function_argument_name_nok_3.gd:2: Unused function argument "X_X" (unused-argument)
+function_argument_name_nok_3.gd:2: Function argument name "X_X" is not valid (function-argument-name)
+function_argument_name_ok_1.gd:2: Cannot have mandatory parameters after optional parameters (syntax-error)
+function_name_nok_1.gd:2: Function name "some_Button_pressed" is not valid (function-name)
+function_name_nok_2.gd:2: Function name "SomeName" is not valid (function-name)
+function_name_ok_1.gd: no problems
+function_name_ok_2.gd: no problems
+function_name_ok_3.gd: no problems
+function_name_ok_4.gd: no problems
+function_preload_variable_name_nok_1.gd:2: Unused variable "xY" (unused-variable)
+function_preload_variable_name_nok_1.gd:2: Function-scope preload variable name "xY" is not valid (function-preload-variable-name)
+function_preload_variable_name_nok_2.gd:2: Unused variable "X_Y" (unused-variable)
+function_preload_variable_name_nok_2.gd:2: Function-scope preload variable name "X_Y" is not valid (function-preload-variable-name)
+function_preload_variable_name_ok_1.gd:3: Unused variable "XxxYyy" (unused-variable)
+function_preload_variable_name_ok_2.gd:3: Unused variable "visual_scene" (unused-variable)
+function_preload_variable_name_ok_3.gd: no problems
+function_variable_name_nok_1.gd:2: Unused variable "xxx_" (unused-variable)
+function_variable_name_nok_1.gd:2: Function-scope variable name "xxx_" is not valid (function-variable-name)
+function_variable_name_nok_2.gd:2: Unused variable "X" (unused-variable)
+function_variable_name_nok_2.gd:2: Function-scope variable name "X" is not valid (function-variable-name)
+function_variable_name_nok_3.gd:2: Unused variable "yY" (unused-variable)
+function_variable_name_nok_3.gd:2: Function-scope variable name "yY" is not valid (function-variable-name)
+function_variable_name_ok_1.gd:3: Unused variable "xxx" (unused-variable)
+function_variable_name_ok_2.gd:3: Unused variable "x_y" (unused-variable)
+function_variable_name_ok_3.gd:3: Unused variable "y" (unused-variable)
+function_variable_name_ok_4.gd:3: Unused variable "y" (unused-variable)
+function_variable_name_ok_5.gd:3: Unused variable "y" (unused-variable)
+function_variable_name_ok_6.gd: no problems
+function_variable_name_ok_7.gd:3: Unused variable "y" (unused-variable)
+if_branch_returns_nok_1.gd:5: Unnecessary "else" after "return" (no-else-return)
+if_branch_returns_ok_1.gd: no problems
+linting_nok_when_problem_disabled_more_than_once_1.gd:10: Function name "some_Button_pressed" is not valid (function-name)
+linting_nok_when_problem_disabled_more_than_once_2.gd:6: Function name "some_Button_pressed" is not valid (function-name)
+linting_nok_when_problem_enabled_again_1.gd:6: Function name "some_Button_pressed" is not valid (function-name)
+linting_ok_when_problem_disabled_1.gd: no problems
+linting_ok_when_problem_disabled_2.gd: no problems
+linting_ok_when_problem_ignored_1.gd: no problems
+linting_ok_when_problem_ignored_2.gd: no problems
+linting_ok_when_problem_ignored_3.gd: no problems
+linting_ok_when_problem_ignored_4.gd: no problems
+linting_ok_when_problem_ignored_5.gd: no problems
+load_constant_name_nok_1.gd:2: Constant (load/preload) name "_Xx" is not valid (load-constant-name)
+load_constant_name_nok_2.gd:2: Constant (load/preload) name "x_x" is not valid (load-constant-name)
+load_constant_name_ok_1.gd: no problems
+load_constant_name_ok_2.gd: no problems
+load_constant_name_ok_3.gd: no problems
+load_constant_name_ok_4.gd: no problems
+loop_variable_name_nok_1.gd:2: Loop variable name "x_" is not valid (loop-variable-name)
+loop_variable_name_nok_2.gd:2: Loop variable name "xX" is not valid (loop-variable-name)
+loop_variable_name_nok_3.gd:2: Loop variable name "X_X" is not valid (loop-variable-name)
+loop_variable_name_nok_4.gd:2: Loop variable name "x_" is not valid (loop-variable-name)
+loop_variable_name_nok_5.gd:2: Loop variable name "xX" is not valid (loop-variable-name)
+loop_variable_name_nok_6.gd:2: Loop variable name "X_X" is not valid (loop-variable-name)
+loop_variable_name_ok_1.gd: no problems
+loop_variable_name_ok_2.gd: no problems
+loop_variable_name_ok_3.gd: no problems
+loop_variable_name_ok_4.gd: no problems
+loop_variable_name_ok_5.gd: no problems
+loop_variable_name_ok_6.gd: no problems
+max_file_lines_nok_1.gd:1001: File has more than 1000 lines (max-file-lines)
+max_file_lines_ok_1.gd: no problems
+max_line_length_nok_1.gd:2: Line is longer than 100 characters (max-line-length)
+max_line_length_ok_1.gd: no problems
+max_line_length_ok_2.gd: no problems
+max_public_methods_nok_1.gd:1: Script has more than 20 public functions (max-public-methods)
+max_public_methods_nok_2.gd:1: Script has more than 20 public functions (max-public-methods)
+max_public_methods_nok_3.gd:1: Script has more than 20 public functions (max-public-methods)
+max_public_methods_ok_1.gd: no problems
+max_public_methods_ok_2.gd: no problems
+max_returns_nok_1.gd:5: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_nok_1.gd:7: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_nok_1.gd:9: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_nok_1.gd:11: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_nok_1.gd:13: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_nok_1.gd:15: Function "foo" has more than 6 return statements (max-returns)
+max_returns_nok_2.gd:10: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_nok_2.gd:15: Function "foo" has more than 6 return statements (max-returns)
+max_returns_nok_3.gd:5: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_nok_3.gd:7: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_nok_3.gd:9: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_nok_3.gd:11: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_nok_3.gd:13: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_nok_3.gd:15: Function "foo" has more than 6 return statements (max-returns)
+max_returns_ok_1.gd:5: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_ok_1.gd:7: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_ok_1.gd:9: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_ok_1.gd:11: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_ok_1.gd:13: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_ok_2.gd:10: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_ok_3.gd:5: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_ok_3.gd:7: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_ok_3.gd:9: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_ok_3.gd:11: Unnecessary "elif" after "return" (no-elif-return)
+max_returns_ok_3.gd:13: Unnecessary "elif" after "return" (no-elif-return)
+mixed_tabs_and_spaces_nok_1.gd:4: Mixed tabs and spaces (mixed-tabs-and-spaces)
+mixed_tabs_and_spaces_nok_2.gd:4: Mixed tabs and spaces (mixed-tabs-and-spaces)
+mixed_tabs_and_spaces_ok_1.gd: no problems
+mixed_tabs_and_spaces_ok_2.gd: no problems
+mixed_tabs_and_spaces_ok_3.gd: no problems
+mixed_tabs_and_spaces_ok_4.gd: no problems
+nested_if_doesnt_always_returns_ok_1.gd: no problems
+nested_match_nok_1.gd:9: Unnecessary "else" after "return" (no-else-return)
+nested_match_ok_1.gd: no problems
+signal_name_nok_1.gd:2: Signal name "someSignal" is not valid (signal-name)
+signal_name_nok_2.gd:2: Signal name "Signal" is not valid (signal-name)
+signal_name_ok_1.gd: no problems
+signal_name_ok_2.gd:2: Expected a name after `signal`, found `signal` (syntax-error)
+static_func_design_checks_in_inner_class_1.gd:2: Function "too_many_args" has more than 10 arguments (function-arguments-number)
+static_func_design_checks_in_inner_class_1.gd:2: Unused function argument "a1" (unused-argument)
+static_func_design_checks_in_inner_class_1.gd:2: Unused function argument "a2" (unused-argument)
+static_func_design_checks_in_inner_class_1.gd:2: Unused function argument "a3" (unused-argument)
+static_func_design_checks_in_inner_class_1.gd:2: Unused function argument "a4" (unused-argument)
+static_func_design_checks_in_inner_class_1.gd:2: Unused function argument "a5" (unused-argument)
+static_func_design_checks_in_inner_class_1.gd:2: Unused function argument "a6" (unused-argument)
+static_func_design_checks_in_inner_class_1.gd:2: Unused function argument "a7" (unused-argument)
+static_func_design_checks_in_inner_class_1.gd:2: Unused function argument "a8" (unused-argument)
+static_func_design_checks_in_inner_class_1.gd:2: Unused function argument "a9" (unused-argument)
+static_func_design_checks_in_inner_class_1.gd:2: Unused function argument "a10" (unused-argument)
+static_func_design_checks_in_inner_class_1.gd:2: Unused function argument "a11" (unused-argument)
+static_func_design_checks_in_inner_class_2.gd:5: Unnecessary "elif" after "return" (no-elif-return)
+static_func_design_checks_in_inner_class_2.gd:7: Unnecessary "elif" after "return" (no-elif-return)
+static_func_design_checks_in_inner_class_2.gd:9: Unnecessary "elif" after "return" (no-elif-return)
+static_func_design_checks_in_inner_class_2.gd:11: Unnecessary "elif" after "return" (no-elif-return)
+static_func_design_checks_in_inner_class_2.gd:13: Unnecessary "elif" after "return" (no-elif-return)
+static_func_design_checks_in_inner_class_2.gd:15: Function "too_many_returns" has more than 6 return statements (max-returns)
+static_func_design_checks_in_inner_class_3.gd:1: Class "Inner" has more than 20 public functions (max-public-methods)
+sub_class_name_nok_1.gd:2: Class name "SubClassName_" is not valid (sub-class-name)
+sub_class_name_nok_2.gd:2: Class name "sub_class_name" is not valid (sub-class-name)
+sub_class_name_ok_1.gd: no problems
+sub_class_name_ok_2.gd: no problems
+trailing_ws_nok_1.gd:2: Trailing whitespace (trailing-whitespace)
+trailing_ws_nok_2.gd:2: Trailing whitespace (trailing-whitespace)
+trailing_ws_nok_3.gd:2: Trailing whitespace (trailing-whitespace)
+trailing_ws_nok_4.gd:2: Trailing whitespace (trailing-whitespace)
+trailing_ws_ok_1.gd: no problems
+trailing_ws_ok_2.gd: no problems
+unnecessary_pass_nok_1.gd:2: Unnecessary "pass" statement (unnecessary-pass)
+unnecessary_pass_nok_1.gd:3: Expression has no effect (expression-not-assigned)
+unnecessary_pass_nok_2.gd:2: Unnecessary "pass" statement (unnecessary-pass)
+unnecessary_pass_nok_2.gd:2: Expression has no effect (expression-not-assigned)
+unnecessary_pass_ok_1.gd: no problems
+unnecessary_pass_ok_2.gd: no problems
+unused_argument_nok_1.gd:2: Unused function argument "x" (unused-argument)
+unused_argument_ok_1.gd: no problems
+unused_argument_ok_2.gd: no problems
+unused_variable_nok_1.gd:3: Unused variable "x" (unused-variable)
+unused_variable_nok_10.gd:4: Unused variable "y" (unused-variable)
+unused_variable_nok_11.gd:4: Unused variable "y" (unused-variable)
+unused_variable_nok_2.gd:3: Unused variable "x" (unused-variable)
+unused_variable_nok_3.gd:3: Unused variable "x" (unused-variable)
+unused_variable_nok_4.gd:3: Unused variable "x" (unused-variable)
+unused_variable_nok_5.gd:3: Unused variable "x" (unused-variable)
+unused_variable_nok_6.gd:3: Unused variable "x" (unused-variable)
+unused_variable_nok_7.gd:4: Unused variable "x" (unused-variable)
+unused_variable_nok_8.gd:4: Unused variable "y" (unused-variable)
+unused_variable_nok_9.gd:3: Unused variable "y" (unused-variable)
+unused_variable_ok_1.gd: no problems
+unused_variable_ok_2.gd: no problems
+unused_variable_ok_3.gd: no problems
+unused_variable_ok_4.gd: no problems
+unused_variable_ok_5.gd: no problems
+unused_variable_ok_6.gd: no problems
+unused_variable_with_underscore_ok_1.gd: no problems
+var_avoids_error_ok_1.gd: no problems

@@ -1,0 +1,57 @@
+//! Lint rules for GDScript, compatible with gdtoolkit's `gdlint`.
+//!
+//! [`lint`] parses a script, visits the syntax tree once and calls the
+//! enabled rules for each node. Rules that only need the text run on its
+//! lines. Every rule lives in a module of its own in [`rules`] and is listed
+//! in [`registry`].
+
+mod checker;
+mod diagnostic;
+mod directives;
+mod registry;
+mod rules;
+pub mod settings;
+
+pub use diagnostic::{Diagnostic, DiagnosticKind};
+pub use registry::{Rule, RuleSet};
+pub use settings::Settings;
+
+use nagg_parser::ParseError;
+use nagg_source_file::LineIndex;
+
+use crate::checker::Checker;
+use crate::directives::Directives;
+
+/// Lints a script. The text has to use `\n` line endings.
+///
+/// Diagnostics are sorted by position. A script that doesn't parse only
+/// reports its parse errors.
+pub fn lint(source: &str, line_index: &LineIndex, settings: &Settings) -> Vec<Diagnostic> {
+    let parsed = match nagg_parser::parse(source) {
+        Ok(parsed) => parsed,
+        Err(errors) => {
+            return errors
+                .into_iter()
+                .map(|error: ParseError| Diagnostic {
+                    message: error.to_string(),
+                    range: error.range,
+                    line: line_index.line(error.range.start()),
+                    kind: DiagnosticKind::ParseError(error),
+                })
+                .collect();
+        }
+    };
+    let mut checker = Checker::new(source, &parsed.module, line_index, settings);
+    checker.check_module();
+    rules::check_lines(&mut checker);
+
+    let mut diagnostics = checker.into_diagnostics();
+    if !diagnostics.is_empty() {
+        let directives = Directives::from_source(source);
+        diagnostics.retain(|diagnostic| {
+            !directives.is_suppressed(diagnostic.kind.name(), diagnostic.line)
+        });
+    }
+    diagnostics.sort_by_key(|diagnostic| (diagnostic.line, diagnostic.range.start()));
+    diagnostics
+}
