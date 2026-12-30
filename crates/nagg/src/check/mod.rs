@@ -1,18 +1,19 @@
 mod options;
 mod printer;
 
+use std::fmt::Write as _;
 use std::io::{Write, stderr, stdout};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result};
 use clap::{Args, ValueEnum};
-use nagg_linter::{Diagnostic, Settings, lint};
+use nagg_linter::{Diagnostic, FixResult, Settings, lint, lint_and_fix};
 use nagg_source_file::{LineIndex, SourceFile};
 use rayon::prelude::*;
 
 use crate::config::{ConfigFile, ConfigSource, NaggConfig, default_excluded_directories};
-use crate::files::{describe_io_error, find_scripts};
+use crate::files::{describe_io_error, find_scripts, write_atomically};
 use crate::threads::initialize_thread_pool;
 
 /// Check scripts for problems.
@@ -21,6 +22,9 @@ pub(crate) struct Arguments {
     /// Scripts and directories to check.
     #[arg(default_value = ".", value_name = "path")]
     paths: Vec<PathBuf>,
+    /// Fix problems where possible and only report the rest.
+    #[arg(long)]
+    fix: bool,
     /// Show the config file and loaded settings.
     #[arg(short, long)]
     verbose: bool,
@@ -43,8 +47,10 @@ struct Outcome {
 }
 
 struct Checked {
+    /// After applying the fixes.
     source: SourceFile,
     diagnostics: Vec<Diagnostic>,
+    fixed_count: usize,
 }
 
 pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
@@ -83,7 +89,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     let outcomes: Vec<Outcome> = find_scripts(&arguments.paths, &excluded_directories)
         .into_par_iter()
         .map(|path| Outcome {
-            result: check_file(&path, &settings),
+            result: check_file(&path, &settings, arguments.fix),
             path,
         })
         .collect();
@@ -101,12 +107,28 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     for outcome in &outcomes {
         printer::write_messages(outcome, is_gitlab, &mut messages);
     }
+    let checked = || {
+        outcomes
+            .iter()
+            .filter_map(|outcome| outcome.result.as_ref().ok())
+    };
+    let fixed_count: usize = checked().map(|checked| checked.fixed_count).sum();
+    if fixed_count > 0 {
+        let _ = writeln!(messages, "Fixed {}", count_problems(fixed_count));
+    }
     stderr().lock().write_all(messages.as_bytes())?;
     if is_gitlab {
         let report = serde_json::to_string_pretty(&printer::gitlab_issues(&outcomes))?;
         writeln!(stdout(), "{report}")?;
     } else if problem_count > 0 {
+        let fixable_count = checked()
+            .flat_map(|checked| &checked.diagnostics)
+            .filter(|diagnostic| diagnostic.fix.is_some())
+            .count();
         eprintln!("Failure: {} found", count_problems(problem_count));
+        if fixable_count > 0 && !arguments.fix {
+            eprintln!("{} can be fixed with --fix", count_problems(fixable_count));
+        }
     } else {
         writeln!(stdout(), "Success: no problems found")?;
     }
@@ -117,13 +139,35 @@ fn count_problems(count: usize) -> String {
     format!("{count} problem{}", if count == 1 { "" } else { "s" })
 }
 
-fn check_file(path: &Path, settings: &Settings) -> Result<Checked, String> {
+fn check_file(path: &Path, settings: &Settings, applies_fixes: bool) -> Result<Checked, String> {
     let bytes = std::fs::read(path).map_err(|error| describe_io_error(&error))?;
     let source = SourceFile::from_bytes(bytes).map_err(|error| error.to_string())?;
-    let line_index = LineIndex::from_source_text(source.text());
-    let diagnostics = lint(source.text(), &line_index, settings);
-    Ok(Checked {
-        source,
+    if !applies_fixes {
+        let line_index = LineIndex::from_source_text(source.text());
+        let diagnostics = lint(source.text(), &line_index, settings);
+        return Ok(Checked {
+            source,
+            diagnostics,
+            fixed_count: 0,
+        });
+    }
+    let FixResult {
+        text,
+        fixed_count,
         diagnostics,
+    } = lint_and_fix(source.text(), settings);
+    if fixed_count == 0 {
+        return Ok(Checked {
+            source,
+            diagnostics,
+            fixed_count,
+        });
+    }
+    write_atomically(path, source.encode(&text).as_bytes())
+        .map_err(|error| describe_io_error(&error))?;
+    Ok(Checked {
+        source: SourceFile::new(text),
+        diagnostics,
+        fixed_count,
     })
 }

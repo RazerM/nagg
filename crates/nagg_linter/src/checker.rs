@@ -7,7 +7,7 @@ use nagg_source_file::LineIndex;
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
 use crate::rules;
 use crate::rules::names_in_scope::NameOccurrences;
-use crate::{Rule, Settings};
+use crate::{Fix, Rule, Settings};
 
 pub(crate) struct Checker<'a> {
     pub(crate) source: &'a str,
@@ -54,11 +54,22 @@ impl<'a> Checker<'a> {
     }
 
     pub(crate) fn report(&mut self, rule: Rule, message: impl Into<String>, range: TextRange) {
+        self.report_with_fix(rule, message, range, None);
+    }
+
+    pub(crate) fn report_with_fix(
+        &mut self,
+        rule: Rule,
+        message: impl Into<String>,
+        range: TextRange,
+        fix: Option<Fix>,
+    ) {
         self.diagnostics.push(Diagnostic {
             kind: DiagnosticKind::Rule(rule),
             message: message.into(),
             range,
             line: self.line_index.line(range.start()),
+            fix,
         });
     }
 

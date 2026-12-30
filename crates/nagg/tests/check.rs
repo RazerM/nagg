@@ -212,6 +212,65 @@ fn unknown_rule_in_nagg_config() {
 }
 
 #[test]
+fn fix() {
+    let directory = TempDir::new().unwrap();
+    let fixable = directory.path().join("fixable.gd");
+    fs::write(&fixable, "func jump():\r\n\tpass\r\n\tprint(1) \r\n").unwrap();
+    let invalid = directory.path().join("invalid.gd");
+    fs::write(&invalid, "var Value = 1 \nvar = 2\n").unwrap();
+    let partly_fixable = directory.path().join("partly_fixable.gd");
+    fs::write(&partly_fixable, "\n \nvar Value = 1\n").unwrap();
+    let arguments = ["fixable.gd", "invalid.gd", "partly_fixable.gd"];
+
+    let output = check(directory.path(), &arguments);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stderr(&output), @r#"
+    fixable.gd:2: Error: Unnecessary "pass" statement (unnecessary-pass)
+    fixable.gd:3: Error: Trailing whitespace (trailing-whitespace)
+    invalid.gd:2: Error: Expected a name after `var`, found `=` (syntax-error)
+       |
+     2 | var = 2
+       |     ^
+    partly_fixable.gd:2: Error: Trailing whitespace (trailing-whitespace)
+    partly_fixable.gd:3: Error: Class-scope variable name "Value" is not valid (class-variable-name)
+    Failure: 5 problems found
+    3 problems can be fixed with --fix
+    "#);
+
+    let output = check(directory.path(), &[&["--fix"], &arguments[..]].concat());
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stderr(&output), @r#"
+    invalid.gd:2: Error: Expected a name after `var`, found `=` (syntax-error)
+       |
+     2 | var = 2
+       |     ^
+    partly_fixable.gd:3: Error: Class-scope variable name "Value" is not valid (class-variable-name)
+    Fixed 3 problems
+    Failure: 2 problems found
+    "#);
+    assert_eq!(
+        fs::read_to_string(&fixable).unwrap(),
+        "func jump():\r\n\tprint(1)\r\n"
+    );
+    assert_eq!(
+        fs::read_to_string(&invalid).unwrap(),
+        "var Value = 1 \nvar = 2\n"
+    );
+    assert_eq!(
+        fs::read_to_string(&partly_fixable).unwrap(),
+        "\n\nvar Value = 1\n"
+    );
+
+    let output = check(directory.path(), &["--fix", "fixable.gd"]);
+
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(stdout(&output), "Success: no problems found\n");
+    assert_eq!(stderr(&output), "");
+}
+
+#[test]
 fn gitlab_report() {
     let directory = TempDir::new().unwrap();
     fs::write(

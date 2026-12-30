@@ -8,11 +8,13 @@
 mod checker;
 mod diagnostic;
 mod directives;
+mod fix;
 mod registry;
 mod rules;
 pub mod settings;
 
 pub use diagnostic::{Diagnostic, DiagnosticKind};
+pub use fix::{Edit, Fix, FixResult, lint_and_fix};
 pub use registry::{Rule, RuleSet};
 pub use settings::Settings;
 
@@ -37,6 +39,7 @@ pub fn lint(source: &str, line_index: &LineIndex, settings: &Settings) -> Vec<Di
                     range: error.range,
                     line: line_index.line(error.range.start()),
                     kind: DiagnosticKind::ParseError(error),
+                    fix: None,
                 })
                 .collect();
         }

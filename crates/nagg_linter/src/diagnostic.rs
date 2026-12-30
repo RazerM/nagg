@@ -1,7 +1,7 @@
 use nagg_parser::ParseError;
 use text_size::TextRange;
 
-use crate::Rule;
+use crate::{Fix, Rule};
 
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
@@ -11,6 +11,7 @@ pub struct Diagnostic {
     /// One-based line the problem is reported at, where directives can
     /// suppress it.
     pub line: usize,
+    pub fix: Option<Fix>,
 }
 
 #[derive(Clone, Debug)]

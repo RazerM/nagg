@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use nagg_linter::settings::NamePatterns;
-use nagg_linter::{Rule, Settings, lint};
+use nagg_linter::{Rule, Settings, lint, lint_and_fix};
 use nagg_source_file::LineIndex;
 
 fn docs_directory() -> PathBuf {
@@ -62,7 +62,11 @@ fn list_has_every_rule() {
             .lines()
             .filter(|line| line.starts_with(&link))
             .collect();
-        assert_eq!(rows.len(), 1, "{name}");
+        let [row] = rows[..] else {
+            panic!("{name} is in the list {} times", rows.len());
+        };
+        let has_fix = read_page(*rule).contains("\n## Fix\n");
+        assert_eq!(row.contains("🛠️"), has_fix, "{name}");
     }
 }
 
@@ -78,6 +82,13 @@ fn examples_have_the_problem() {
         let found = problems(example);
         assert!(found.contains(&rule.name()), "{}: {found:?}", rule.name());
         assert_eq!(problems(instead), [""; 0], "{}", rule.name());
+
+        let fixed = lint_and_fix(example, &Settings::default());
+        if page.contains("\n## Fix\n") {
+            assert_eq!(fixed.text, instead, "{}", rule.name());
+        } else {
+            assert_eq!(fixed.fixed_count, 0, "{}", rule.name());
+        }
     }
 }
 

@@ -3,7 +3,7 @@
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
-use nagg_linter::{Settings, lint};
+use nagg_linter::{Settings, lint, lint_and_fix};
 use nagg_source_file::{LineIndex, SourceFile};
 
 fn render_problems(directory: &str) -> String {
@@ -51,4 +51,23 @@ fn gdtoolkit_problems() {
 #[test]
 fn invalid_scripts_only_report_parse_errors() {
     insta::assert_snapshot!(render_problems("invalid"));
+}
+
+#[test]
+fn fixes() {
+    let settings = Settings::default();
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/fix");
+    for entry in std::fs::read_dir(directory).unwrap() {
+        let path = entry.unwrap().path();
+        let file_name = path.file_name().unwrap().to_str().unwrap();
+        let Some(name) = file_name.strip_suffix(".in.gd") else {
+            continue;
+        };
+        let input = std::fs::read_to_string(&path).unwrap();
+        let expected =
+            std::fs::read_to_string(path.with_file_name(format!("{name}.out.gd"))).unwrap();
+
+        assert_eq!(lint_and_fix(&input, &settings).text, expected, "{name}");
+        assert_eq!(lint_and_fix(&expected, &settings).fixed_count, 0, "{name}");
+    }
 }

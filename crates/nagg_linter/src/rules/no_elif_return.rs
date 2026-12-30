@@ -1,8 +1,8 @@
-use nagg_ast::{Ranged, StmtIf};
+use nagg_ast::{Ranged, StmtIf, TextRange, TextSize};
 
-use crate::Rule;
 use crate::checker::Checker;
 use crate::rules::returns::always_returns;
+use crate::{Edit, Fix, Rule};
 
 pub(crate) fn no_elif_return(checker: &mut Checker, statement: &StmtIf) {
     if !checker.is_enabled(Rule::NoElifReturn) {
@@ -15,10 +15,18 @@ pub(crate) fn no_elif_return(checker: &mut Checker, statement: &StmtIf) {
         if branch.test.is_none() || !always_returns(&previous.body) {
             break;
         }
-        checker.report(
+        let keyword = TextRange::at(branch.start(), TextSize::of("elif"));
+        let fix = Fix {
+            edits: vec![Edit {
+                range: keyword,
+                content: "if",
+            }],
+        };
+        checker.report_with_fix(
             Rule::NoElifReturn,
             "Unnecessary \"elif\" after \"return\"",
             branch.range(),
+            Some(fix),
         );
     }
 }

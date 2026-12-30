@@ -28,3 +28,11 @@ func describe(health):
 		return "dead"
 	return "alive"
 ```
+
+## Fix
+
+Removes the `else` and the indentation of its code, except in these cases:
+
+- A comment follows the `else:`.
+- A variable or constant in the branch could conflict with later code.
+- A line in brackets has less indentation than the branch.

@@ -23,3 +23,8 @@ Use instead:
 func jump():
 	velocity.y = JUMP_SPEED
 ```
+
+## Fix
+
+Removes the `pass`, unless it has an annotation or shares its line with other
+code.

@@ -30,3 +30,7 @@ func describe(health):
 		return "hurt"
 	return "fine"
 ```
+
+## Fix
+
+Replaces the `elif` with `if`.
