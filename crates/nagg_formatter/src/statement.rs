@@ -7,7 +7,6 @@ use nagg_ast::{
 use crate::block::{BlockItem, BlockScope};
 use crate::formatter::{Formatter, Suffix};
 use crate::list::{Brackets, last_character};
-use crate::string::normalize_string;
 
 impl Formatter<'_> {
     pub(crate) fn module(&mut self, module: &Module) {
@@ -156,7 +155,7 @@ impl Formatter<'_> {
     fn superclass(&mut self, superclass: &Superclass) {
         let mut separator = "";
         if let Some(path) = superclass.path {
-            self.token(path.start(), &normalize_string(&self.source[path]));
+            self.string(&path);
             separator = ".";
         }
         for name in &superclass.names {

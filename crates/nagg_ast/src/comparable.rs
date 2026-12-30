@@ -273,10 +273,7 @@ impl<'src> Writer<'src> {
     fn superclass(&mut self, superclass: &Superclass) {
         self.node("extends", |writer| {
             if let Some(path) = superclass.path {
-                writer.string(ExprString {
-                    range: path,
-                    kind: StringKind::Regular,
-                });
+                writer.string(path);
             }
             for name in &superclass.names {
                 writer.identifier(*name);

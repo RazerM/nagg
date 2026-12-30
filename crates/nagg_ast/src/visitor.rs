@@ -228,7 +228,7 @@ pub fn string_ranges(module: &Module) -> Vec<TextRange> {
                 _ => None,
             };
             self.0
-                .extend(superclass.and_then(|superclass| superclass.path));
+                .extend(superclass.and_then(|superclass| Some(superclass.path?.range)));
             walk_statement(self, statement);
         }
 

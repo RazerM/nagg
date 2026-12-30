@@ -149,7 +149,7 @@ impl Parser<'_> {
         Ok(Some(expression))
     }
 
-    fn string(&self, range: TextRange) -> ExprString {
+    pub(super) fn string(&self, range: TextRange) -> ExprString {
         let kind = match self.source.as_bytes()[usize::from(range.start())] {
             b'r' => StringKind::Raw,
             b'&' => StringKind::StringName,

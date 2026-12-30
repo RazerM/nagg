@@ -163,7 +163,8 @@ impl Parser<'_> {
         let mut path = None;
         let mut names = Vec::new();
         if self.at_plain_string() {
-            path = Some(self.advance().range);
+            let range = self.advance().range;
+            path = Some(self.string(range));
         } else {
             names.push(self.expect_identifier("a class name or path after `extends`")?);
         }

@@ -277,7 +277,7 @@ impl Formatter<'_> {
                         .unwrap_or_default()
                         .split_whitespace()
                 })
-                .filter(|word| *word != "\\")
+                .map(|word| word.trim_end_matches('\\'))
                 .collect();
             self.token(type_hint.range.start(), &text.replace(',', ", "));
         } else {

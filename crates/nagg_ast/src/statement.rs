@@ -1,6 +1,8 @@
 use text_size::{TextRange, TextSize};
 
-use crate::{Arguments, Expr, Identifier, Ranged, TypeAnnotation, TypeHint, impl_ranged};
+use crate::{
+    Arguments, Expr, ExprString, Identifier, Ranged, TypeAnnotation, TypeHint, impl_ranged,
+};
 
 #[derive(Clone, Debug)]
 pub enum Stmt {
@@ -170,7 +172,7 @@ pub struct EnumElement {
 #[derive(Clone, Debug)]
 pub struct Superclass {
     pub range: TextRange,
-    pub path: Option<TextRange>,
+    pub path: Option<ExprString>,
     pub names: Vec<Identifier>,
 }
 
