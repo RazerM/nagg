@@ -63,3 +63,7 @@ second"""
 		# Above an index.
 		0
 	] = values
+
+
+func types(names: Dictionary[String, int]):  # Key
+	pass

@@ -53,3 +53,11 @@ second""") # Behind a multiline string.
 		# Above an index.
 		0
 	] = values
+
+
+func types(
+	names: Dictionary[
+		String, # Key
+		int
+	]
+): pass

@@ -5,9 +5,9 @@
 //! strings.
 
 use crate::{
-    AccessorKind, Arguments, DictionaryStyle, Expr, Identifier, MatchItem, Module, NodePathPart,
-    OperatorKind, Parameters, Property, PropertyKind, Stmt, StmtAnnotation, StringKind, Suite,
-    Superclass, TextRange, TypeAnnotation, TypeHint,
+    AccessorKind, Arguments, DictionaryStyle, Expr, ExprString, Identifier, MatchItem, Module,
+    NodePathPart, OperatorKind, Parameters, Property, PropertyKind, Stmt, StmtAnnotation,
+    StringKind, Suite, Superclass, TypeAnnotation, TypeHint,
 };
 
 /// Whether two expressions from the same source are equivalent.
@@ -65,11 +65,13 @@ impl<'src> Writer<'src> {
 
     fn type_hint(&mut self, type_hint: TypeHint) {
         self.output.push(' ');
-        self.output.extend(
-            self.source[type_hint.range]
-                .chars()
-                .filter(|character| !character.is_whitespace() && *character != '\\'),
-        );
+        for line in self.source[type_hint.range].lines() {
+            let code = line.split('#').next().unwrap_or_default();
+            self.output.extend(
+                code.chars()
+                    .filter(|character| !character.is_whitespace() && *character != '\\'),
+            );
+        }
     }
 
     fn type_annotation(&mut self, annotation: Option<TypeAnnotation>) {
@@ -83,35 +85,30 @@ impl<'src> Writer<'src> {
         }
     }
 
-    fn string(&mut self, range: TextRange, kind: StringKind) {
-        let text = &self.source[range];
-        let quotes = text.trim_start_matches(['r', '&', '^']);
-        let quote_length = if quotes.starts_with("\"\"\"") || quotes.starts_with("'''") {
-            3
-        } else {
-            1
-        };
-        self.output.push(match kind {
+    fn string(&mut self, string: ExprString) {
+        self.output.push(match string.kind {
             StringKind::Regular => '"',
             StringKind::Raw => 'r',
             StringKind::StringName => '&',
             StringKind::NodePath => '^',
         });
-        let mut characters = quotes[quote_length..quotes.len() - quote_length].chars();
+        // Quotes and backslashes are always escaped, so that the end of the
+        // string is clear.
+        let mut characters = string.content(self.source).chars();
         while let Some(character) = characters.next() {
-            // An escaped quote means the same as a bare one.
-            if character == '\\' && kind != StringKind::Raw {
-                match characters.next() {
-                    Some(quote @ ('"' | '\'')) => self.output.push(quote),
-                    Some(escaped) => {
-                        self.output.push('\\');
-                        self.output.push(escaped);
-                    }
-                    None => {}
-                }
-            } else {
-                self.output.push(character);
+            let (character, is_escaped) = match character {
+                '\\' if string.kind == StringKind::Raw => ('\\', true),
+                '\\' => match characters.next() {
+                    Some('\'') => ('\'', false),
+                    Some(escaped) => (escaped, true),
+                    None => break,
+                },
+                _ => (character, character == '"'),
+            };
+            if is_escaped {
+                self.output.push('\\');
             }
+            self.output.push(character);
         }
         self.output.push('"');
     }
@@ -151,12 +148,12 @@ impl<'src> Writer<'src> {
         match expression {
             Expr::Name(name) => self.identifier(*name),
             Expr::Number(range) => self.text(&self.source[*range]),
-            Expr::String(string) => self.string(string.range, string.kind),
+            Expr::String(string) => self.string(*string),
             Expr::GetNode(node) => {
                 for part in &node.parts {
                     match part {
                         NodePathPart::Token(range) => self.output.push_str(&self.source[*range]),
-                        NodePathPart::String(string) => self.string(string.range, string.kind),
+                        NodePathPart::String(string) => self.string(*string),
                     }
                 }
             }
@@ -267,7 +264,10 @@ impl<'src> Writer<'src> {
     fn superclass(&mut self, superclass: &Superclass) {
         self.node("extends", |writer| {
             if let Some(path) = superclass.path {
-                writer.string(path, StringKind::Regular);
+                writer.string(ExprString {
+                    range: path,
+                    kind: StringKind::Regular,
+                });
             }
             for name in &superclass.names {
                 writer.identifier(*name);

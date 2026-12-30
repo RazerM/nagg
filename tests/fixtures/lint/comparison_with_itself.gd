@@ -8,3 +8,7 @@ func compare(a: int, b: int) -> bool:
 	if not (a + 1) != (a+1):
 		return true
 	return a == a.x or a == b or 'a' == "a"
+
+
+func compare_strings() -> bool:
+	return ["a", "b"] == ['a""b']
