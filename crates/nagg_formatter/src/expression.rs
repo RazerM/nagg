@@ -1,7 +1,7 @@
 use nagg_ast::{
     DictionaryEntry, DictionaryStyle, EnumElement, Expr, ExprLambda, ExprString, NodePathPart,
     Operator, OperatorKind, Parameter, Parameters, Ranged, Stmt, TextRange, TextSize, TokenKind,
-    TypeAnnotation, TypeHint,
+    TypeAnnotation, TypeHint, can_have_sign,
 };
 
 use crate::block::{BlockItem, BlockScope};
@@ -171,7 +171,14 @@ impl Formatter<'_> {
             }
             Expr::Unary(unary) => {
                 self.token(unary.operator.range.start(), unary.operator.kind.as_str());
-                if unary.operator.kind == OperatorKind::Token(TokenKind::Not) {
+                // Without a space, a sign would become part of the number.
+                let is_sign_before_number = unary.operator.kind.is_sign()
+                    && self.source[unary.operand.range()]
+                        .starts_with(|first: char| first.is_ascii_digit())
+                    && !matches!(unary.operand, Expr::Number(range) if can_have_sign(&self.source[range]));
+                if is_sign_before_number
+                    || unary.operator.kind == OperatorKind::Token(TokenKind::Not)
+                {
                     self.write(" ");
                 }
                 self.expression(&unary.operand, suffix);

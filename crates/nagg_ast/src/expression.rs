@@ -7,6 +7,8 @@ pub enum Expr {
     /// A name, including `self`, `super`, `true`, `false`, `null`, `assert`
     /// and `preload`.
     Name(Identifier),
+    /// Includes a sign directly before the number, so `-2 ** 2` is the power of
+    /// a negative number and `- 2 ** 2` is a negated power.
     Number(TextRange),
     String(ExprString),
     /// `$Path/To/Node` or `%UniqueName`
@@ -183,6 +185,15 @@ pub struct ExprSubscript {
     pub index: Expr,
 }
 
+/// Whether a number has the same value if a sign directly before it is part of
+/// it. Godot reads `+0x20` as 0, and the limits of large numbers depend on the
+/// sign.
+pub fn can_have_sign(number: &str) -> bool {
+    number.len() < 19
+        && number.starts_with(|first: char| first.is_ascii_digit())
+        && !number.contains(['x', 'X', 'b', 'B'])
+}
+
 #[derive(Clone, Debug)]
 pub struct ExprUnary {
     pub range: TextRange,
@@ -301,6 +312,10 @@ impl OperatorKind {
             Self::Token(kind) => kind.name(),
             Self::NotIn => "not in",
         }
+    }
+
+    pub fn is_sign(self) -> bool {
+        matches!(self, Self::Token(TokenKind::Plus | TokenKind::Minus))
     }
 }
 

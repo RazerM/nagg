@@ -54,6 +54,9 @@ pub(crate) struct Lexer<'src> {
     line_start: usize,
     is_multiline_mode: bool,
     is_line_continuation: bool,
+    /// Whether a `+` or `-` after the last token is an operator with two
+    /// operands. If not, it's part of a number that follows it directly.
+    follows_operand: bool,
     /// Where the current logical line ended, until its token is produced.
     pending_newline: Option<usize>,
     /// Indents (positive) or dedents (negative) still to be produced.
@@ -78,6 +81,7 @@ impl<'src> Lexer<'src> {
             line_start: 0,
             is_multiline_mode: false,
             is_line_continuation: false,
+            follows_operand: false,
             pending_newline: None,
             pending_indents: 0,
             indent_stack: Vec::new(),
@@ -150,6 +154,7 @@ impl<'src> Lexer<'src> {
     fn newline(&mut self, is_significant: bool) {
         if is_significant && !self.is_line_continuation && self.pending_newline.is_none() {
             self.pending_newline = Some(self.offset);
+            self.follows_operand = false;
         }
         self.line_start = self.offset;
     }
@@ -320,6 +325,7 @@ impl<'src> Lexer<'src> {
     pub(crate) fn next_token(&mut self) -> Token {
         loop {
             if let Some(token) = self.scan() {
+                self.follows_operand = is_operand_end(token.kind);
                 return token;
             }
         }
@@ -371,6 +377,12 @@ impl<'src> Lexer<'src> {
         let kind = match first {
             b'0'..=b'9' => self.number(),
             b'.' if matches!(self.peek_nth(1), Some(b'0'..=b'9')) => self.number(),
+            b'+' | b'-'
+                if !self.follows_operand && matches!(self.peek_nth(1), Some(b'0'..=b'9')) =>
+            {
+                self.advance(1);
+                self.number()
+            }
             b'"' | b'\'' => self.string(0, false),
             b'r' if matches!(self.peek_nth(1), Some(b'"' | b'\'')) => self.string(1, true),
             b'&' | b'^' if matches!(self.peek_nth(1), Some(b'"' | b'\'')) => self.string(1, false),
@@ -737,6 +749,24 @@ fn range(start: usize, end: usize) -> TextRange {
 
 fn text_size(offset: usize) -> TextSize {
     TextSize::try_from(offset).expect("source fits in 4 GiB")
+}
+
+fn is_operand_end(kind: TokenKind) -> bool {
+    matches!(
+        kind,
+        TokenKind::Identifier
+            | TokenKind::Literal
+            | TokenKind::Number
+            | TokenKind::String
+            | TokenKind::SelfKeyword
+            | TokenKind::BracketClose
+            | TokenKind::BraceClose
+            | TokenKind::ParenClose
+            | TokenKind::ConstPi
+            | TokenKind::ConstTau
+            | TokenKind::ConstInf
+            | TokenKind::ConstNan
+    )
 }
 
 fn is_escape(character: char) -> bool {

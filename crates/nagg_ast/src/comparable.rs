@@ -7,7 +7,7 @@
 use crate::{
     AccessorKind, Arguments, DictionaryStyle, Expr, ExprString, Identifier, MatchItem, Module,
     NodePathPart, OperatorKind, Parameters, Property, PropertyKind, Stmt, StmtAnnotation,
-    StringKind, Suite, Superclass, TypeAnnotation, TypeHint,
+    StringKind, Suite, Superclass, TypeAnnotation, TypeHint, can_have_sign,
 };
 
 /// Whether two expressions from the same source are equivalent.
@@ -191,6 +191,15 @@ impl<'src> Writer<'src> {
                 writer.expression(&node.value);
                 writer.expression(&node.index);
             }),
+            // `- 1` is a number as well if nothing else applies to it first.
+            Expr::Unary(node)
+                if let Expr::Number(number) = node.operand
+                    && node.operator.kind.is_sign()
+                    && can_have_sign(&self.source[number]) =>
+            {
+                self.text(node.operator.kind.as_str());
+                self.output.push_str(&self.source[number]);
+            }
             Expr::Unary(node) => self.node("unary", |writer| {
                 writer.operator(node.operator.kind);
                 writer.expression(&node.operand);
