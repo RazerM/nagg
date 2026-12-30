@@ -1,6 +1,6 @@
 mod printer;
 
-use std::io::{Read, Write, stderr, stdin, stdout};
+use std::io::{self, Read, Write, stderr, stdin, stdout};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -90,7 +90,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         && path == Path::new("-")
     {
         // The threads of the pool have a large enough stack.
-        return rayon::scope(|_| format_stdin(&settings));
+        return rayon::scope(|_| format_stdin(arguments, &settings));
     }
 
     let writes_files = !arguments.check && !arguments.diff;
@@ -224,42 +224,54 @@ fn format_source(source: SourceFile, settings: &Settings) -> Outcome {
 }
 
 fn format_file(path: &Path, settings: &Settings, writes_file: bool) -> Outcome {
-    let inaccessible = |reason| Outcome::Failed(Failure::Inaccessible(reason));
-    let source = match std::fs::read(path) {
-        Ok(bytes) => SourceFile::from_bytes(bytes),
-        Err(error) => return inaccessible(describe_io_error(&error)),
-    };
-    let outcome = match source {
-        Ok(source) => format_source(source, settings),
-        Err(error) => return inaccessible(error.to_string()),
-    };
+    let outcome = format_bytes(std::fs::read(path), settings);
     if writes_file
         && let Outcome::Formatted { source, formatted } = &outcome
         && let Err(error) = write_atomically(path, source.encode(formatted).as_bytes())
     {
-        return inaccessible(describe_io_error(&error));
+        return Outcome::Failed(Failure::Inaccessible(describe_io_error(&error)));
     }
     outcome
 }
 
-fn format_stdin(settings: &Settings) -> Result<ExitCode> {
+/// Formats the contents of a script, if it could be read.
+fn format_bytes(bytes: io::Result<Vec<u8>>, settings: &Settings) -> Outcome {
+    let source = bytes
+        .map_err(|error| describe_io_error(&error))
+        .and_then(|bytes| SourceFile::from_bytes(bytes).map_err(|error| error.to_string()));
+    match source {
+        Ok(source) => format_source(source, settings),
+        Err(reason) => Outcome::Failed(Failure::Inaccessible(reason)),
+    }
+}
+
+fn format_stdin(arguments: &Arguments, settings: &Settings) -> Result<ExitCode> {
+    let path = Path::new("STDIN");
     let mut bytes = Vec::new();
-    stdin()
-        .read_to_end(&mut bytes)
-        .context("Cannot read standard input")?;
-    let source = SourceFile::from_bytes(bytes).context("Cannot read standard input")?;
-    let unchanged = source.encode(source.text());
-    let output = match format_source(source, settings) {
-        Outcome::Unchanged => unchanged,
-        Outcome::Formatted { source, formatted } => source.encode(&formatted),
+    let result = stdin().read_to_end(&mut bytes).map(|_| bytes.clone());
+    let writes_script = !arguments.check && !arguments.diff;
+    let output = match format_bytes(result, settings) {
+        Outcome::Unchanged if writes_script => bytes,
+        Outcome::Unchanged => return Ok(ExitCode::SUCCESS),
+        Outcome::Formatted { source, formatted } if writes_script => {
+            source.encode(&formatted).into_bytes()
+        }
+        Outcome::Formatted { source, formatted } => {
+            if arguments.diff {
+                let mut diff = String::new();
+                let has_color = has_color(&stdout());
+                printer::write_diff(path, &source, &formatted, has_color, &mut diff);
+                write_text(stdout().lock(), &diff)?;
+            }
+            return Ok(ExitCode::FAILURE);
+        }
         Outcome::Failed(failure) => {
             let mut message = String::new();
-            let path = Path::new("STDIN");
             printer::write_failure(path, &failure, has_color(&stderr()), &mut message);
             write_errors(&message)?;
             return Ok(ExitCode::FAILURE);
         }
     };
-    stdout().write_all(output.as_bytes())?;
+    stdout().write_all(&output)?;
     Ok(ExitCode::SUCCESS)
 }

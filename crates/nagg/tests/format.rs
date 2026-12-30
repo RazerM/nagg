@@ -15,7 +15,7 @@ fn format(directory: &Path, arguments: &[&str]) -> Output {
         .unwrap()
 }
 
-fn format_stdin(directory: &Path, arguments: &[&str], input: &str) -> Output {
+fn format_stdin(directory: &Path, arguments: &[&str], input: impl AsRef<[u8]>) -> Output {
     let mut process = Command::new(env!("CARGO_BIN_EXE_nagg"))
         .arg("format")
         .args(arguments)
@@ -30,7 +30,7 @@ fn format_stdin(directory: &Path, arguments: &[&str], input: &str) -> Output {
         .stdin
         .take()
         .unwrap()
-        .write_all(input.as_bytes())
+        .write_all(input.as_ref())
         .unwrap();
     process.wait_with_output().unwrap()
 }
@@ -195,11 +195,46 @@ fn standard_input() {
       | ^^
     ");
 
+    let output = format_stdin(directory.path(), &["-"], b"var x = \"\xff\"");
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stderr(&output), @"
+    io-error: invalid utf-8 sequence of 1 bytes from index 9
+     --> STDIN
+    ");
+
     let output = format_stdin(directory.path(), &["-"], "func f(): pass");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stdout(&output), "func f():\n\tpass\n");
     assert_eq!(stderr(&output), "");
+}
+
+#[test]
+fn standard_input_is_checked() {
+    let directory = TempDir::new().unwrap();
+
+    let output = format_stdin(directory.path(), &["--check", "-"], "var x=1\n");
+
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(stdout(&output), "");
+    assert_eq!(stderr(&output), "");
+
+    let output = format_stdin(directory.path(), &["--diff", "-"], "var x=1\n");
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    --- STDIN
+    +++ STDIN
+    @@ -1 +1 @@
+    -var x=1
+    +var x = 1
+    ");
+
+    let output = format_stdin(directory.path(), &["--check", "-"], "var x = 1\n");
+
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(stdout(&output), "");
 }
 
 #[test]
