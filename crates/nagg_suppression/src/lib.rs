@@ -14,6 +14,8 @@
 mod comment;
 mod headers;
 
+use std::cell::OnceCell;
+use std::collections::HashMap;
 use std::ops::{Range, RangeInclusive};
 
 use nagg_parser::Parsed;
@@ -49,6 +51,7 @@ impl Suppressions {
             source,
             line_index,
             headers: headers(&parsed.module, source),
+            first_lines: OnceCell::new(),
             open: Vec::new(),
             result: Self::default(),
         };
@@ -69,6 +72,9 @@ struct Builder<'a> {
     source: &'a str,
     line_index: &'a LineIndex,
     headers: Vec<Header>,
+    /// By the line that the headers end on, the first line that one of them
+    /// starts on.
+    first_lines: OnceCell<HashMap<usize, usize>>,
     /// `disable` comments without an `enable` comment so far, as indices of
     /// their suppressions.
     open: Vec<usize>,
@@ -79,7 +85,7 @@ impl Builder<'_> {
     fn add(&mut self, comment: SuppressionComment) {
         let lines = match comment.action {
             Action::Ignore if comment.is_own_line => self.lines_after(&comment),
-            Action::Ignore => comment.line..=comment.line,
+            Action::Ignore => self.first_line_of_statement(comment.line)..=comment.line,
             action if !comment.is_own_line => {
                 self.error(SuppressionErrorKind::FollowsCode(action), comment.range);
                 return;
@@ -167,6 +173,21 @@ impl Builder<'_> {
         }
         let headers = statement_headers(&self.headers, self.line_index, first);
         comment.line..=*header_lines(&self.headers[headers], self.line_index).end()
+    }
+
+    /// The first line of the statement or header that ends on `line`.
+    fn first_line_of_statement(&self, line: usize) -> usize {
+        let first_lines = self.first_lines.get_or_init(|| {
+            let mut first_lines = HashMap::new();
+            // Headers are sorted by where they start.
+            for header in &self.headers {
+                first_lines
+                    .entry(self.line_index.line(header.range.end()))
+                    .or_insert_with(|| self.line_index.line(header.range.start()));
+            }
+            first_lines
+        });
+        first_lines.get(&line).copied().unwrap_or(line)
     }
 
     /// The last line of the block that a comment is in, going by the

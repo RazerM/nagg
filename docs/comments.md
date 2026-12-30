@@ -17,14 +17,14 @@ const LONG = "..."
 | Comment                       | Applies to                                                                  |
 | ----------------------------- | --------------------------------------------------------------------------- |
 | `ignore` on its own line      | The next statement with its annotations. If it has a body, only its header. |
-| `ignore` at the end of a line | That line                                                                   |
+| `ignore` at the end of a line | That line, or all lines of a statement or header that ends there            |
 | `disable`                     | The lines up to an `enable` with the same rules and indentation             |
 | `file-ignore`                 | The whole script (must not be indented)                                     |
 
 The brackets take one or more comma-separated rule names, and an optional reason
 can follow. Use `format` to skip formatting; the formatter leaves the code as it
 is and only adjusts its indentation. Because it can't skip part of a statement,
-an end-of-line `ignore[format]` applies to the whole statement.
+an end-of-line `ignore[format]` always applies to the whole statement.
 
 [`invalid-suppression-comment`](rules/invalid-suppression-comment.md) and
 [`unused-suppression-comment`](rules/unused-suppression-comment.md) check

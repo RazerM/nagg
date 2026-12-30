@@ -47,6 +47,16 @@ func inside_statement() -> void:
 	])
 
 
+func Wrapped(
+	first: int,
+) -> void:  # nagg: ignore[function-name]
+	var Total: int = max(
+		first, # nagg: ignore[function-variable-name]
+		first == first,
+	)  # nagg: ignore[comparison-with-itself]
+	print(Total)
+
+
 # nagg: ignore[max-returns, unknown-rule, format]
 # nagg: ignore
 # nagg: ignore[]
