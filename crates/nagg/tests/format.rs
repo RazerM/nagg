@@ -253,6 +253,31 @@ fn line_endings_and_byte_order_mark_are_kept() {
     assert_eq!(formatted, "\u{feff}var x = 1\r\nvar y = 2\r\n");
 }
 
+/// `git apply` ignores added lines that the header of a hunk doesn't count.
+#[test]
+fn diff_counts_repeated_lines() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("script.gd"),
+        "var x=1\nvar x = 1\n\n\n",
+    )
+    .unwrap();
+
+    let output = format(directory.path(), &["--diff", "script.gd"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    --- script.gd
+    +++ script.gd
+    @@ -1,4 +1,2 @@
+    -var x=1
+     var x = 1
+    -
+    -
+    +var x = 1
+    ");
+}
+
 #[test]
 fn diff_with_color() {
     let directory = TempDir::new().unwrap();
