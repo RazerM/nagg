@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::fmt::Write;
 
 use md5::{Digest, Md5};
-use nagg_linter::DiagnosticKind;
+use nagg_linter::{DiagnosticKind, Rule};
 use nagg_source_file::LineIndex;
 use serde::Serialize;
 
@@ -144,8 +144,8 @@ pub(super) fn gitlab_issues(outcomes: &[Outcome]) -> Vec<GitlabIssue<'_>> {
             // when code moves.
             let name = diagnostic.kind.name();
             let message = match diagnostic.message.rsplit_once(" on line ") {
-                Some((message, _)) => message,
-                None => &diagnostic.message,
+                Some((message, _)) if name == Rule::DuplicatedName.name() => message,
+                _ => &diagnostic.message,
             };
             let key = format!("{path}:{name}:{message}");
             let occurrence = occurrences.entry(key.clone()).or_default();
