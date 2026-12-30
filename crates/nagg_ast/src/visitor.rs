@@ -215,11 +215,23 @@ pub fn walk_expression<'ast, V: Visitor<'ast> + ?Sized>(visitor: &mut V, express
     }
 }
 
-/// The range of every string and node path, which can span several lines.
+/// The range of every string, path and node path, which can span several lines.
 pub fn string_ranges(module: &Module) -> Vec<TextRange> {
     struct Strings(Vec<TextRange>);
 
     impl<'a> Visitor<'a> for Strings {
+        fn visit_statement(&mut self, statement: &'a Stmt) {
+            let superclass = match statement {
+                Stmt::Extends(node) => Some(&node.superclass),
+                Stmt::ClassName(node) => node.superclass.as_ref(),
+                Stmt::Class(node) => node.superclass.as_ref(),
+                _ => None,
+            };
+            self.0
+                .extend(superclass.and_then(|superclass| superclass.path));
+            walk_statement(self, statement);
+        }
+
         fn visit_expression(&mut self, expression: &'a Expr) {
             if let Expr::String(_) | Expr::GetNode(_) = expression {
                 self.0.push(expression.range());
