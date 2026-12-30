@@ -80,3 +80,9 @@ func continued_header(value: int) -> int:
 	else \
 	:
 		return 2
+
+
+# The `else` belongs to the inner `if`.
+func inner(first: bool, second: bool) -> void:
+	if first: if second: return
+	else: print(first)

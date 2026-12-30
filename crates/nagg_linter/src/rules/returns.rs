@@ -1,4 +1,6 @@
-use nagg_ast::{Expr, MatchItem, Stmt, StmtIf, StmtMatch, Suite};
+use nagg_ast::{Expr, MatchItem, Stmt, StmtIf, StmtMatch, Suite, TextRange, TextSize};
+
+use crate::checker::Checker;
 
 /// Whether running `suite` always reaches a `return`. Loops aren't considered,
 /// because their body may not run.
@@ -37,4 +39,15 @@ fn match_always_returns(statement: &StmtMatch) -> bool {
             && matches!(branch.patterns.as_slice(), [Expr::PatternWildcard(_)]);
     }
     has_wildcard
+}
+
+/// Whether only indentation is before an `if`. Its `elif` or `else` can't
+/// become a separate statement in `if a: if b: return`, because that would be
+/// outside of the first `if`.
+pub(super) fn starts_line(checker: &Checker, start: TextSize) -> bool {
+    let line_index = checker.line_index();
+    let line_start = line_index.line_start(line_index.line(start));
+    checker.source[TextRange::new(line_start, start)]
+        .trim()
+        .is_empty()
 }

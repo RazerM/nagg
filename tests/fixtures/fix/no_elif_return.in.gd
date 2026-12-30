@@ -12,3 +12,9 @@ func several(value: int) -> int:
 	elif value == 5:
 		return 5
 	return 6
+
+
+# The `elif` belongs to the inner `if`.
+func inner(first: bool, second: bool) -> void:
+	if first: if second: return
+	elif not second: print(second)
