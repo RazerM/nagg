@@ -260,6 +260,20 @@ fn deeply_nested_input_reports_a_syntax_error() {
     ");
 }
 
+/// Neither the brackets nor the attributes are too many on their own.
+#[test]
+fn chains_in_nested_brackets_report_a_syntax_error() {
+    let directory = TempDir::new().unwrap();
+    let chain = format!("){}", ".b".repeat(1000));
+    let input = format!("var value = {}a{}\n", "(".repeat(350), chain.repeat(350));
+
+    let output = format_stdin(directory.path(), &["-"], &input);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(stdout(&output), "");
+    assert!(stderr(&output).contains("Too many nested expressions or operators"));
+}
+
 #[test]
 fn line_endings_and_byte_order_mark_are_kept() {
     let directory = TempDir::new().unwrap();

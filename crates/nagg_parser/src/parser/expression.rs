@@ -9,9 +9,9 @@ use nagg_ast::{
 use super::{Parser, Result};
 use crate::error::ParseError;
 
-/// How many operators can apply to one operand, as in `a.b().c()`. Every one
-/// of them nests the syntax tree.
-const MAX_CHAIN_LENGTH: usize = 2000;
+/// How deep the syntax tree of an expression can be. `a.b().c()` nests as well,
+/// although it isn't nested in the source.
+const MAX_HEIGHT: usize = 2000;
 
 /// Which `=` ends an expression or is part of it.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -49,6 +49,7 @@ impl Parser<'_> {
         precedence: Precedence,
         assignment_mode: AssignmentMode,
     ) -> Result<Option<Expr>> {
+        let height_before = std::mem::take(&mut self.expression_height);
         self.nested(|parser| {
             // Switch modes before reading past the bracket.
             if matches!(
@@ -58,10 +59,15 @@ impl Parser<'_> {
                 parser.push_multiline(true);
             }
             let Some(mut expression) = parser.parse_prefix()? else {
+                parser.expression_height = height_before;
                 return Ok(None);
             };
-            let mut chain_length = 0;
             loop {
+                // At this point it's the height of the highest operand.
+                parser.expression_height += 1;
+                if parser.expression_height > MAX_HEIGHT {
+                    return Err(parser.error("Too many nested expressions or operators"));
+                }
                 let kind = parser.current.kind;
                 let infix_precedence = Precedence::of_infix(kind);
                 if infix_precedence == Precedence::None
@@ -69,11 +75,8 @@ impl Parser<'_> {
                     || parser.lambda_ended
                     || (assignment_mode == AssignmentMode::Stop && kind == TokenKind::Equal)
                 {
+                    parser.expression_height = parser.expression_height.max(height_before);
                     return Ok(Some(expression));
-                }
-                chain_length += 1;
-                if chain_length > MAX_CHAIN_LENGTH {
-                    return Err(parser.error("Too many operators in one expression"));
                 }
                 if matches!(kind, TokenKind::ParenOpen | TokenKind::BracketOpen) {
                     parser.push_multiline(true);

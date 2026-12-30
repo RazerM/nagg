@@ -32,6 +32,9 @@ pub(crate) struct Parser<'src> {
     /// another token. It ends every statement and expression up to the lambda.
     lambda_ended: bool,
     depth: usize,
+    /// Height of the syntax tree of the highest expression parsed since the
+    /// expression around it started.
+    expression_height: usize,
 }
 
 #[expect(
@@ -62,6 +65,7 @@ impl<'src> Parser<'src> {
             in_lambda: false,
             lambda_ended: false,
             depth: 0,
+            expression_height: 0,
         }
     }
 
