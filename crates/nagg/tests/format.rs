@@ -238,6 +238,29 @@ fn standard_input_is_checked() {
 }
 
 #[test]
+fn deeply_nested_input_reports_a_syntax_error() {
+    let directory = TempDir::new().unwrap();
+    let input = format!("var value = {}0{}\n", "(\n".repeat(5000), ")".repeat(5000));
+
+    let output = format_stdin(directory.path(), &["-"], &input);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(stdout(&output), "");
+    insta::assert_snapshot!(stderr(&output), @"
+    syntax-error: Too many nested blocks or expressions
+       --> STDIN:400:1
+        |
+    398 | (
+    399 | (
+    400 | (
+        | ^
+    401 | (
+    402 | (
+        |
+    ");
+}
+
+#[test]
 fn line_endings_and_byte_order_mark_are_kept() {
     let directory = TempDir::new().unwrap();
     fs::write(

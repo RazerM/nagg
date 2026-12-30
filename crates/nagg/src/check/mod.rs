@@ -92,8 +92,9 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         write_errors(&format!("Loaded config: {settings:#?}\n"))?;
     }
 
-    initialize_thread_pool();
-    let outcomes: Vec<Outcome> = find_scripts(&arguments.paths, &excluded_directories)
+    let scripts = find_scripts(&arguments.paths, &excluded_directories);
+    initialize_thread_pool(scripts.len());
+    let outcomes: Vec<Outcome> = scripts
         .into_par_iter()
         .map(|path| Outcome {
             result: check_file(&path, &settings, arguments.fix),

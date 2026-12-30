@@ -82,16 +82,16 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     }
     settings.apply_arguments(arguments)?;
 
-    initialize_thread_pool();
     if let [path] = arguments.paths.as_slice()
         && path == Path::new("-")
     {
-        // The threads of the pool have a large enough stack.
+        initialize_thread_pool(1);
         return rayon::scope(|_| format_stdin(arguments, &settings));
     }
 
     let writes_files = !arguments.check && !arguments.diff;
     let scripts = find_scripts(&arguments.paths, &excluded_directories);
+    initialize_thread_pool(scripts.len());
     let outcomes: Vec<Outcome> = scripts
         .par_iter()
         .map(|path| format_file(path, &settings, writes_files, arguments.diff))
