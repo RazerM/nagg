@@ -2,10 +2,10 @@
 source: crates/nagg_linter/tests/fixtures.rs
 expression: "render_problems(\"invalid\")"
 ---
-lambda_closers.gd:8: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 12 (invalid-dedent)
-lambda_closers.gd:12: Unindent to column 12 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 16 (invalid-dedent)
-lambda_closers.gd:24: Unindent to column 20 after a multiline lambda doesn't match an enclosing block, expected 0, 4, 16 or 24 (invalid-dedent)
-lambda_closers.gd:25: Unindent to column 12 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 16 (invalid-dedent)
-lambda_ending_in_match.gd:8: Expected a pattern, found `)` (syntax-error)
-lambda_in_array.gd:11: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 16 (invalid-dedent)
-unindent_in_function.gd:7: Unindent to column 6 doesn't match an enclosing block, expected 0, 4 or 12 (invalid-dedent)
+lambda_closers.gd:8:1-8:4: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 12 (invalid-dedent)
+lambda_closers.gd:12:1-12:5: Unindent to column 12 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 16 (invalid-dedent)
+lambda_closers.gd:24:1-24:7: Unindent to column 20 after a multiline lambda doesn't match an enclosing block, expected 0, 4, 16 or 24 (invalid-dedent)
+lambda_closers.gd:25:1-25:5: Unindent to column 12 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 16 (invalid-dedent)
+lambda_ending_in_match.gd:8:18-8:19: Expected a pattern, found `)` (syntax-error)
+lambda_in_array.gd:11:1-11:10: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 16 (invalid-dedent)
+unindent_in_function.gd:7:1-7:5: Unindent to column 6 doesn't match an enclosing block, expected 0, 4 or 12 (invalid-dedent)

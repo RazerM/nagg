@@ -25,10 +25,16 @@ fn render_problems(directory: &str) -> String {
             writeln!(output, "{name}: no problems").unwrap();
         }
         for diagnostic in diagnostics {
+            let start = line_index.line_column(diagnostic.range.start(), source.text());
+            let end = line_index.line_column(diagnostic.range.end(), source.text());
+            assert_eq!(start.line, diagnostic.line);
             writeln!(
                 output,
-                "{name}:{}: {} ({})",
-                diagnostic.line,
+                "{name}:{}:{}-{}:{}: {} ({})",
+                start.line,
+                start.column,
+                end.line,
+                end.column,
                 diagnostic.message,
                 diagnostic.kind.name()
             )
