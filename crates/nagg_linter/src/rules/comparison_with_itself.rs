@@ -10,14 +10,15 @@ pub(crate) fn comparison_with_itself(checker: &mut Checker, binary: &ExprBinary)
     {
         return;
     }
-    let [(_, right)] = binary.rest.as_slice() else {
+    // The others are compared with the result of the first comparison.
+    let Some((_, right)) = binary.rest.first() else {
         return;
     };
     if expressions_are_equivalent(&binary.first, right, checker.source) {
         checker.report(
             Rule::ComparisonWithItself,
             "Redundant comparison",
-            binary.range(),
+            binary.first.range().cover(right.range()),
         );
     }
 }

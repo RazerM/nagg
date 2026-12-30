@@ -12,3 +12,11 @@ func compare(a: int, b: int) -> bool:
 
 func compare_strings() -> bool:
 	return ["a", "b"] == ['a""b']
+
+
+func compare_with_result(a: int) -> bool:
+	return a == a == true
+
+
+func compare_raw_strings(a: String, ar: String) -> bool:
+	return [a, r"red"] == [ar, r"ed"]

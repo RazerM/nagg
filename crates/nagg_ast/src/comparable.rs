@@ -86,11 +86,11 @@ impl<'src> Writer<'src> {
     }
 
     fn string(&mut self, string: ExprString) {
-        self.output.push(match string.kind {
-            StringKind::Regular => '"',
-            StringKind::Raw => 'r',
-            StringKind::StringName => '&',
-            StringKind::NodePath => '^',
+        self.output.push_str(match string.kind {
+            StringKind::Regular => "\"",
+            StringKind::Raw => "r\"",
+            StringKind::StringName => "&\"",
+            StringKind::NodePath => "^\"",
         });
         // Quotes and backslashes are always escaped, so that the end of the
         // string is clear.

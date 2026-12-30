@@ -42,6 +42,7 @@ annotations_between_class_name_and_extends.gd:4:1-4:10: `@abstract` has to come 
 comparison_with_itself.gd:6:15-6:21: Redundant comparison (comparison-with-itself)
 comparison_with_itself.gd:8:9-8:25: Redundant comparison (comparison-with-itself)
 comparison_with_itself.gd:10:31-10:41: Redundant comparison (comparison-with-itself)
+comparison_with_itself.gd:18:9-18:15: Redundant comparison (comparison-with-itself)
 directives.gd:5:5-5:13: Class-scope variable name `Reported` is not valid (class-variable-name)
 directives.gd:14:5-14:18: Class-scope variable name `ReportedAgain` is not valid (class-variable-name)
 directives.gd:15:5-15:25: Class-scope variable name `DisabledFromNextLine` is not valid (class-variable-name)
