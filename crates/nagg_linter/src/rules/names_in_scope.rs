@@ -4,7 +4,8 @@ use std::collections::HashMap;
 
 use nagg_ast::visitor::{Visitor, walk_expression, walk_module, walk_statement};
 use nagg_ast::{
-    Expr, ExprGetNode, Identifier, Module, NodePathPart, Parameters, PropertyKind, Stmt,
+    DictionaryStyle, Expr, ExprGetNode, Identifier, Module, NodePathPart, Parameters, PropertyKind,
+    Stmt,
 };
 use text_size::{TextRange, TextSize};
 
@@ -148,6 +149,13 @@ impl<'a> Visitor<'a> for Collector<'_> {
             }
             Expr::GetNode(node) => self.add_node_path(node),
             Expr::PatternBinding(node) => self.add(node.name),
+            // The keys in `{key = value}` are strings.
+            Expr::Dictionary(node) if node.style == DictionaryStyle::Equal => {
+                for value in node.entries.iter().filter_map(|entry| entry.value.as_ref()) {
+                    self.visit_expression(value);
+                }
+                return;
+            }
             Expr::Lambda(node) => {
                 if let Some(name) = node.name {
                     self.add(name);

@@ -17,3 +17,9 @@ func several_blocks(is_first: bool) -> void:
 	else:
 		var used := 2
 		print(used)
+
+
+# The keys are strings.
+func dictionary_keys(speed: int) -> Dictionary:
+	var size := 1
+	return {speed = 1, size = 2}
