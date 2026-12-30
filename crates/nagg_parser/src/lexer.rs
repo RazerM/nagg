@@ -399,14 +399,21 @@ impl<'src> Lexer<'src> {
     }
 
     fn skip_identifier(&mut self) {
-        let rest = &self.source[self.offset..];
-        let length = rest
-            .char_indices()
-            .find(|(_, character)| !is_identifier_continue(*character))
-            .map_or(rest.len(), |(index, _)| index);
-        if length > 0 {
-            self.advance(length);
+        let mut end = self.offset;
+        while let Some(&byte) = self.source.as_bytes().get(end) {
+            match byte {
+                b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_' => end += 1,
+                0x80.. => {
+                    let character = self.source[end..].chars().next().unwrap();
+                    if !is_identifier_continue(character) {
+                        break;
+                    }
+                    end += character.len_utf8();
+                }
+                _ => break,
+            }
         }
+        self.advance(end - self.offset);
     }
 
     fn punctuation(&mut self, first: u8, character: char) -> Option<TokenKind> {
