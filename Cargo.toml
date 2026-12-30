@@ -11,12 +11,20 @@ repository = "https://github.com/RazerM/nagg"
 
 [workspace.dependencies]
 nagg_ast = { path = "crates/nagg_ast" }
+nagg_formatter = { path = "crates/nagg_formatter" }
 nagg_parser = { path = "crates/nagg_parser" }
 nagg_source_file = { path = "crates/nagg_source_file" }
 
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
 insta = "1.49.0"
 memchr = "2.7"
+rayon = "1.12.0"
+saphyr = "0.5.0"
+similar = "2.7.0"
+tempfile = "3.27.0"
 text-size = "1.1.1"
+toml = "1.2.3"
 unicode-ident = "1.0.27"
 
 [workspace.lints.rust]

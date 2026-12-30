@@ -1,0 +1,27 @@
+[package]
+name = "nagg"
+description = "A linter and formatter for GDScript"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+nagg_formatter = { workspace = true }
+nagg_parser = { workspace = true }
+nagg_source_file = { workspace = true }
+rayon = { workspace = true }
+saphyr = { workspace = true }
+similar = { workspace = true }
+tempfile = { workspace = true }
+text-size = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+insta = { workspace = true }
+
+[lints]
+workspace = true
