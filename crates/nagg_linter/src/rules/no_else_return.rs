@@ -1,7 +1,7 @@
 use nagg_ast::{IfBranch, Ranged, Stmt, TextRange, TextSize};
 
 use crate::checker::Checker;
-use crate::rules::returns::{always_returns, starts_line};
+use crate::rules::returns::always_returns;
 use crate::{Edit, Fix, Rule};
 
 pub(crate) fn no_else_return(checker: &mut Checker, body: &[Stmt]) {
@@ -22,7 +22,7 @@ pub(crate) fn no_else_return(checker: &mut Checker, body: &[Stmt]) {
         let has_conflict = variable_names(&last.body.body, source)
             .any(|name| variable_names(body, source).any(|other| other == name));
         if !has_conflict {
-            let fix = if starts_line(checker, statement.start()) {
+            let fix = if checker.starts_line(statement.start()) {
                 remove_else(checker, last, index + 1 == body.len())
             } else {
                 None

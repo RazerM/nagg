@@ -1,14 +1,14 @@
 use nagg_ast::{Ranged, StmtIf, TextRange, TextSize};
 
 use crate::checker::Checker;
-use crate::rules::returns::{always_returns, starts_line};
+use crate::rules::returns::always_returns;
 use crate::{Edit, Fix, Rule};
 
 pub(crate) fn no_elif_return(checker: &mut Checker, statement: &StmtIf) {
     if !checker.is_enabled(Rule::NoElifReturn) {
         return;
     }
-    let is_fixable = starts_line(checker, statement.start());
+    let is_fixable = checker.starts_line(statement.start());
     for branches in statement.branches.windows(2) {
         let [previous, branch] = branches else {
             break;

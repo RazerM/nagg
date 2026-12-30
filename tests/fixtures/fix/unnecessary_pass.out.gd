@@ -15,3 +15,30 @@ func annotated() -> void:
 	@warning_ignore("unused_variable")
 	pass
 	var value := 1
+
+
+# The previous line continues on the line of the `pass`.
+func continued() -> void:
+	if true:
+		print(1); \
+		pass
+	print(2)
+
+
+# It also continues after the comment.
+func continued_after_comment() -> void:
+	if true:
+		print(1); \
+		# Comment
+
+		pass
+	print(2)
+
+
+# The second line of the string isn't a comment.
+func continued_after_string() -> void:
+	if true:
+		print("""
+#"""); \
+		pass
+	print(2)

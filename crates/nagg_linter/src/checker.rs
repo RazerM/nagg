@@ -85,6 +85,26 @@ impl<'a> Checker<'a> {
             .any(|string| string.start() < offset && offset < string.end())
     }
 
+    /// Whether a statement starts at the beginning of a line. Otherwise it can
+    /// be part of a one-line block, such as the second `if` in
+    /// `if a: if b: return`. A line can also continue after comments and blank
+    /// lines.
+    pub(crate) fn starts_line(&self, statement: TextSize) -> bool {
+        let line_index = self.line_index();
+        let line = line_index.line(statement);
+        let line_start = line_index.line_start(line);
+        let previous_code = (1..line).rev().find_map(|line| {
+            let text = &self.source[line_index.line_range(line)];
+            let is_skipped = matches!(text.trim_start().bytes().next(), None | Some(b'#'))
+                && !self.is_in_string(line_index.line_start(line));
+            (!is_skipped).then(|| text.trim_end_matches(['\r', '\n']))
+        });
+        self.source[TextRange::new(line_start, statement)]
+            .trim()
+            .is_empty()
+            && !previous_code.is_some_and(|line| line.ends_with('\\'))
+    }
+
     pub(crate) fn check_module(&mut self) {
         let module = self.module;
         if self.is_enabled(Rule::UnusedArgument) || self.is_enabled(Rule::UnusedVariable) {

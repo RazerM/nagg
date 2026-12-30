@@ -39,10 +39,9 @@ pub(crate) fn unnecessary_pass(checker: &mut Checker, body: &[Stmt]) {
 fn remove_statement(checker: &Checker, statement: TextRange) -> Option<Fix> {
     let line = checker.line_index().line(statement.start());
     let line_range = checker.line_index().line_range(line);
-    let before = &checker.source[TextRange::new(line_range.start(), statement.start())];
     let after = &checker.source[TextRange::new(statement.end(), line_range.end())];
     let rest = after.trim_start();
-    if !before.trim().is_empty() || !(rest.is_empty() || rest.starts_with('#')) {
+    if !checker.starts_line(statement.start()) || !(rest.is_empty() || rest.starts_with('#')) {
         return None;
     }
     let range = if rest.is_empty() {
