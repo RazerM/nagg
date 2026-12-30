@@ -25,14 +25,19 @@ classifiers = [
 dynamic = ["version"]
 
 [project.urls]
+Changelog = "https://github.com/RazerM/nagg/blob/main/CHANGELOG.md"
 "Source Code" = "https://github.com/RazerM/nagg"
 
 [dependency-groups]
 dev = [
     { include-group = "check-sdist" },
+    { include-group = "towncrier" },
 ]
 check-sdist = [
     "check-sdist>=1.5.0",
+]
+towncrier = [
+    "towncrier>=25.8.0",
 ]
 
 [tool.maturin]
@@ -50,3 +55,27 @@ cache-keys = [
     { file = "crates/*/Cargo.toml" },
     { file = "crates/*/src/**/*.rs" },
 ]
+
+[tool.towncrier]
+directory = "newsfragments"
+filename = "CHANGELOG.md"
+issue_format = "[#{issue}](https://github.com/RazerM/nagg/issues/{issue})"
+title_format = "## [{version}](https://github.com/RazerM/nagg/releases/tag/{version}) - {project_date}"
+
+[[tool.towncrier.type]]
+name = "Added"
+
+[[tool.towncrier.type]]
+name = "Changed"
+
+[[tool.towncrier.type]]
+name = "Deprecated"
+
+[[tool.towncrier.type]]
+name = "Removed"
+
+[[tool.towncrier.type]]
+name = "Fixed"
+
+[[tool.towncrier.type]]
+name = "Security"
