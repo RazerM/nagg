@@ -16,7 +16,7 @@ var ReportedAfterStatement := 1
 # nagg: disable[class-variable-name, max-line-length]
 var Disabled := 1
 var StillDisabled := 1
-# nagg: enable[class-variable-name, max-line-length]
+# nagg: enable[max-line-length, class-variable-name]
 var ReportedAfterEnable := 1
 
 

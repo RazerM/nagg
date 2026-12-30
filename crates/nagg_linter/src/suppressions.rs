@@ -145,17 +145,27 @@ fn remove_names(
     source: &str,
     line_index: &LineIndex,
 ) -> Fix {
-    let mut edits: Vec<Edit> = [Some(&suppression.comment), suppression.end.as_ref()]
-        .into_iter()
-        .flatten()
-        .flat_map(|comment| {
-            if names.len() == comment.names.len() {
-                vec![remove_comment(comment, source, line_index)]
-            } else {
-                remove_from_list(&comment.names, names)
-            }
-        })
-        .collect();
+    let edits_for = |comment: &SuppressionComment, names: &[usize]| {
+        if names.len() == comment.names.len() {
+            vec![remove_comment(comment, source, line_index)]
+        } else {
+            remove_from_list(&comment.names, names)
+        }
+    };
+    let mut edits = edits_for(&suppression.comment, names);
+    if let Some(end) = &suppression.end {
+        // It can have the names in another order.
+        let mut end_names: Vec<usize> = Vec::new();
+        for name in names {
+            let name = &source[suppression.comment.names[*name]];
+            end_names
+                .extend((0..end.names.len()).find(|index| {
+                    !end_names.contains(index) && &source[end.names[*index]] == name
+                }));
+        }
+        end_names.sort_unstable();
+        edits.extend(edits_for(end, &end_names));
+    }
     // Comments on the same line share the space between them.
     for index in 1..edits.len() {
         let previous_end = edits[index - 1].range.end();

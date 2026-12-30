@@ -18,3 +18,7 @@ var unused_region := 1
 # nagg: disable[max-line-length] # nagg: enable[max-line-length]
 # nagg: ignore[format]
 var formatter   := 1
+
+# nagg: disable[class-variable-name, max-returns, max-line-length]
+var Reordered := 1
+# nagg: enable[max-returns, max-line-length, class-variable-name]

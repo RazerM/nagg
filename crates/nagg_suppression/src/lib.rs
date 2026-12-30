@@ -118,7 +118,7 @@ impl Builder<'_> {
             let start = &self.result.suppressions[*index];
             start.lines.contains(&comment.line)
                 && self.indentation(start.comment.line) == self.indentation(comment.line)
-                && self.names(&start.comment).eq(self.names(&comment))
+                && self.sorted_names(&start.comment) == self.sorted_names(&comment)
         });
         let Some(position) = position else {
             self.error(SuppressionErrorKind::UnmatchedEnable, comment.range);
@@ -142,8 +142,14 @@ impl Builder<'_> {
         self.result.errors.push(SuppressionError { kind, range });
     }
 
-    fn names<'a>(&'a self, comment: &'a SuppressionComment) -> impl Iterator<Item = &'a str> {
-        comment.names.iter().map(|range| &self.source[*range])
+    fn sorted_names(&self, comment: &SuppressionComment) -> Vec<&str> {
+        let mut names: Vec<_> = comment
+            .names
+            .iter()
+            .map(|range| &self.source[*range])
+            .collect();
+        names.sort_unstable();
+        names
     }
 
     fn indentation(&self, line: usize) -> &str {

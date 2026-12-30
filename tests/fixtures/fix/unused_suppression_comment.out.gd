@@ -15,3 +15,7 @@ var unused_region := 1
 
 # nagg: ignore[format]
 var formatter   := 1
+
+# nagg: disable[class-variable-name]
+var Reordered := 1
+# nagg: enable[class-variable-name]
