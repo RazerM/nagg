@@ -19,8 +19,8 @@ pub(crate) fn no_else_return(checker: &mut Checker, body: &[Stmt]) {
             continue;
         }
         let source = checker.source;
-        let has_conflict = variable_names(&last.body.body, source)
-            .any(|name| variable_names(body, source).any(|other| other == name));
+        let has_conflict = declared_names(&last.body.body, source)
+            .any(|name| declared_names(body, source).any(|other| other == name));
         if !has_conflict {
             let fix = if checker.starts_line(statement.start()) {
                 remove_else(checker, last, index + 1 == body.len())
@@ -37,9 +37,10 @@ pub(crate) fn no_else_return(checker: &mut Checker, body: &[Stmt]) {
     }
 }
 
-fn variable_names<'a>(body: &'a [Stmt], source: &'a str) -> impl Iterator<Item = &'a str> {
+fn declared_names<'a>(body: &'a [Stmt], source: &'a str) -> impl Iterator<Item = &'a str> {
     body.iter().filter_map(move |statement| match statement {
         Stmt::Var(variable) => Some(variable.name.text(source)),
+        Stmt::Const(constant) => Some(constant.name.text(source)),
         _ => None,
     })
 }

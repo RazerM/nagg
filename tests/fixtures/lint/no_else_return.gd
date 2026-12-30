@@ -37,3 +37,12 @@ func several(value: int) -> int:
 	else:
 		return 5
 	return 6
+
+
+func constants(value: int) -> void:
+	const LIMIT := 1
+	if value == LIMIT:
+		return
+	else:
+		const LIMIT := 2
+		print(LIMIT)
