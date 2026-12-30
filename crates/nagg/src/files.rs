@@ -100,6 +100,13 @@ pub(crate) fn relative_to_current_directory(path: &Path) -> PathBuf {
     }
 }
 
+/// The relative path for other programs, which expect `/` on Windows too.
+pub(crate) fn portable_path(path: &Path) -> String {
+    relative_to_current_directory(path)
+        .to_string_lossy()
+        .replace(std::path::MAIN_SEPARATOR, "/")
+}
+
 pub(crate) fn write_atomically(path: &Path, contents: &[u8]) -> io::Result<()> {
     // The target of a link is replaced, not the link.
     let path = path.canonicalize()?;

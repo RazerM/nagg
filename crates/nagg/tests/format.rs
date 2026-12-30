@@ -9,6 +9,7 @@ fn format(directory: &Path, arguments: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_nagg"))
         .arg("format")
         .args(arguments)
+        .env_remove("CLICOLOR_FORCE")
         .current_dir(directory)
         .output()
         .unwrap()
@@ -18,6 +19,7 @@ fn format_stdin(directory: &Path, arguments: &[&str], input: &str) -> Output {
     let mut process = Command::new(env!("CARGO_BIN_EXE_nagg"))
         .arg("format")
         .args(arguments)
+        .env_remove("CLICOLOR_FORCE")
         .current_dir(directory)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -64,8 +66,8 @@ fn files_are_rewritten() {
 
     assert_eq!(output.status.code(), Some(0));
     insta::assert_snapshot!(stdout(&output), @"
-    reformatted first.gd
-    1 file reformatted, 1 file left unchanged.
+    Reformatted: first.gd
+    1 file reformatted, 1 file left unchanged
     ");
     assert_eq!(stderr(&output), "");
     let first = fs::read_to_string(directory.path().join("first.gd")).unwrap();
@@ -81,10 +83,10 @@ fn check_leaves_files_alone() {
     let output = format(directory.path(), &["--check", "first.gd", "second.gd"]);
 
     assert_eq!(output.status.code(), Some(1));
-    assert_eq!(stdout(&output), "");
-    insta::assert_snapshot!(stderr(&output), @"
-    would reformat first.gd
-    1 file would be reformatted, 1 file would be left unchanged.
+    assert_eq!(stderr(&output), "");
+    insta::assert_snapshot!(stdout(&output), @"
+    Would reformat: first.gd
+    1 file would be reformatted, 1 file already formatted
     ");
     let first = fs::read_to_string(directory.path().join("first.gd")).unwrap();
     assert_eq!(first, "var x=1");
@@ -98,8 +100,27 @@ fn check_succeeds_if_nothing_changes() {
     let output = format(directory.path(), &["--check", "script.gd"]);
 
     assert_eq!(output.status.code(), Some(0));
-    insta::assert_snapshot!(stdout(&output), @"1 file would be left unchanged.");
+    insta::assert_snapshot!(stdout(&output), @"1 file already formatted");
     assert_eq!(stderr(&output), "");
+}
+
+#[test]
+fn diff_has_slashes_in_paths() {
+    let directory = TempDir::new().unwrap();
+    fs::create_dir(directory.path().join("scripts")).unwrap();
+    fs::write(directory.path().join("scripts/script.gd"), "var x=1\n").unwrap();
+
+    let output = format(directory.path(), &["--diff", "."]);
+
+    assert_eq!(output.status.code(), Some(1));
+    // Not `stdout`, which replaces backslashes on Windows.
+    insta::assert_snapshot!(std::str::from_utf8(&output.stdout).unwrap(), @"
+    --- scripts/script.gd
+    +++ scripts/script.gd
+    @@ -1 +1 @@
+    -var x=1
+    +var x = 1
+    ");
 }
 
 #[test]
@@ -114,9 +135,8 @@ fn diff_implies_check() {
     let output = format(directory.path(), &["--diff", "script.gd"]);
 
     assert_eq!(output.status.code(), Some(1));
-    assert_eq!(stdout(&output), "");
-    insta::assert_snapshot!(stderr(&output), @"
-    would reformat script.gd
+    insta::assert_snapshot!(stderr(&output), @"1 file would be reformatted");
+    insta::assert_snapshot!(stdout(&output), @"
     --- script.gd
     +++ script.gd
     @@ -1,3 +1,3 @@
@@ -124,7 +144,6 @@ fn diff_implies_check() {
     -var y=2
     +var y = 2
      var z = 3
-    1 file would be reformatted, 0 files would be left unchanged.
     ");
 }
 
@@ -139,8 +158,8 @@ fn invalid_scripts_are_left_alone() {
 
     assert_eq!(output.status.code(), Some(1));
     insta::assert_snapshot!(stdout(&output), @"
-    reformatted valid.gd
-    1 file reformatted, 2 files left unchanged.
+    Reformatted: valid.gd
+    1 file reformatted, 2 files failed to format
     ");
     insta::assert_snapshot!(stderr(&output), @"
     invalid-dedent: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 12
@@ -153,7 +172,8 @@ fn invalid_scripts_are_left_alone() {
       |
       = help: Godot ignores the indentation of brackets when a multiline lambda ends. Move the closing bracket to the end of the lambda's last line, or put a comma after the lambda's last statement
 
-    Cannot open file 'missing.gd': No such file or directory
+    io-error: No such file or directory
+     --> missing.gd
     ");
     let unchanged = fs::read_to_string(directory.path().join("invalid.gd")).unwrap();
     assert_eq!(unchanged, invalid);
@@ -199,6 +219,59 @@ fn line_endings_and_byte_order_mark_are_kept() {
 }
 
 #[test]
+fn diff_with_color() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("script.gd"),
+        "var x = 1\r\nvar y=2\r\n",
+    )
+    .unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_nagg"))
+        .args(["format", "--diff", "script.gd"])
+        .env_remove("NO_COLOR")
+        .env("CLICOLOR_FORCE", "1")
+        .current_dir(directory.path())
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output).replace('\u{1b}', "␛").replace('\r', "␍"), @"
+    ␛[31m--- script.gd␛[0m
+    ␛[32m+++ script.gd␛[0m
+    ␛[36m@@ -1,2 +1,2 @@␛[0m
+     var x = 1␍
+    ␛[31m-var y=2␛[0m␍
+    ␛[32m+var y = 2␛[0m␍
+    ");
+}
+
+#[test]
+fn diff_has_the_line_endings_of_the_script() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("script.gd"),
+        "\u{feff}var x = 1\r\nvar y=2\r\n",
+    )
+    .unwrap();
+    fs::write(directory.path().join("mixed.gd"), "var y=2\r\nvar z = 3\n").unwrap();
+    fs::write(directory.path().join("string.gd"), "var x=\"a\rb\"\n").unwrap();
+
+    let output = format(
+        directory.path(),
+        &["--diff", "script.gd", "mixed.gd", "string.gd"],
+    );
+
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        stdout(&output),
+        "--- script.gd\n+++ script.gd\n@@ -1,2 +1,2 @@\n \u{feff}var x = 1\r\n-var y=2\r\n+var y = 2\r\n\
+         --- mixed.gd\n+++ mixed.gd\n@@ -1,2 +1,2 @@\n-var y=2\r\n+var y = 2\n var z = 3\n\
+         --- string.gd\n+++ string.gd\n@@ -1 +1 @@\n-var x=\"a\rb\"\n+var x = \"a\rb\"\n"
+    );
+}
+
+#[test]
 fn config_file() {
     let directory = TempDir::new().unwrap();
     fs::write(
@@ -217,7 +290,7 @@ fn config_file() {
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
         stdout(&output),
-        "reformatted scripts/script.gd\n1 file reformatted, 0 files left unchanged.\n"
+        "Reformatted: scripts/script.gd\n1 file reformatted\n"
     );
     assert_eq!(
         fs::read_to_string(&script).unwrap(),

@@ -14,6 +14,8 @@
 
 ## `nagg format`
 
+- `--check` and `--diff` write to standard output instead of standard error. With
+  `--diff`, only the diff is there, which `git apply -p0` accepts.
 - Multiline lambdas in brackets end in a way that Godot accepts. See
   [below](#multiline-lambdas-inside-brackets).
 - Comments stay with the code they are next to in the source. gdtoolkit can move

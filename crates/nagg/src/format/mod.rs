@@ -12,7 +12,7 @@ use rayon::prelude::*;
 
 use crate::config::{ConfigFile, ConfigSource, NaggConfig, default_excluded_directories};
 use crate::files::{describe_io_error, find_scripts, write_atomically};
-use crate::output::write_text;
+use crate::output::{has_color, write_text};
 use crate::threads::initialize_thread_pool;
 
 /// Format scripts.
@@ -49,7 +49,11 @@ enum Outcome {
         source: SourceFile,
         formatted: String,
     },
-    Failed {
+    Failed(Failure),
+}
+
+enum Failure {
+    Format {
         source: SourceFile,
         error: FormatError,
     },
@@ -96,34 +100,49 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         .map(|path| format_file(path, &settings, writes_files))
         .collect();
 
-    let mut messages = String::new();
+    let has_colored_errors = has_color(&stderr());
+    let has_colored_output = has_color(&stdout());
     let mut errors = String::new();
+    let mut output = String::new();
+    let mut formatted_count = 0;
+    let mut failed_count = 0;
     for (path, outcome) in scripts.iter().zip(&outcomes) {
-        let output = if writes_files && matches!(outcome, Outcome::Formatted { .. }) {
-            &mut messages
-        } else {
+        match outcome {
+            Outcome::Unchanged => {}
+            Outcome::Formatted { source, formatted } => {
+                formatted_count += 1;
+                if arguments.diff {
+                    printer::write_diff(path, source, formatted, has_colored_output, &mut output);
+                } else {
+                    printer::write_formatted(path, writes_files, has_colored_output, &mut output);
+                }
+            }
+            Outcome::Failed(failure) => {
+                failed_count += 1;
+                printer::write_failure(path, failure, has_colored_errors, &mut errors);
+            }
+        }
+    }
+    let unchanged_count = outcomes.len() - formatted_count - failed_count;
+    printer::write_summary(
+        formatted_count,
+        unchanged_count,
+        failed_count,
+        writes_files,
+        // Standard output only has the diff, so that it can be saved as a patch.
+        if arguments.diff {
             &mut errors
-        };
-        printer::write_outcome(path, outcome, writes_files, arguments.diff, output);
-    }
-    let formatted_count = outcomes
-        .iter()
-        .filter(|outcome| matches!(outcome, Outcome::Formatted { .. }))
-        .count();
-    let has_failed = outcomes
-        .iter()
-        .any(|outcome| matches!(outcome, Outcome::Failed { .. } | Outcome::Inaccessible(_)));
-    let summary = printer::summary(formatted_count, outcomes.len(), writes_files);
-    if writes_files || formatted_count == 0 {
-        messages.push_str(&summary);
-    } else {
-        errors.push_str(&summary);
-    }
+        } else {
+            &mut output
+        },
+    );
     write_text(stderr().lock(), &errors)?;
-    stdout().lock().write_all(messages.as_bytes())?;
+    write_text(stdout().lock(), &output)?;
 
     let has_unformatted = !writes_files && formatted_count > 0;
-    Ok(ExitCode::from(u8::from(has_failed || has_unformatted)))
+    Ok(ExitCode::from(u8::from(
+        failed_count > 0 || has_unformatted,
+    )))
 }
 
 impl Default for Settings {
@@ -200,24 +219,25 @@ fn format_source(source: SourceFile, settings: &Settings) -> Outcome {
     match result {
         Ok(formatted) if formatted == source.text() => Outcome::Unchanged,
         Ok(formatted) => Outcome::Formatted { source, formatted },
-        Err(error) => Outcome::Failed { source, error },
+        Err(error) => Outcome::Failed(Failure::Format { source, error }),
     }
 }
 
 fn format_file(path: &Path, settings: &Settings, writes_file: bool) -> Outcome {
+    let inaccessible = |reason| Outcome::Failed(Failure::Inaccessible(reason));
     let source = match std::fs::read(path) {
         Ok(bytes) => SourceFile::from_bytes(bytes),
-        Err(error) => return Outcome::Inaccessible(describe_io_error(&error)),
+        Err(error) => return inaccessible(describe_io_error(&error)),
     };
     let outcome = match source {
         Ok(source) => format_source(source, settings),
-        Err(error) => return Outcome::Inaccessible(error.to_string()),
+        Err(error) => return inaccessible(error.to_string()),
     };
     if writes_file
         && let Outcome::Formatted { source, formatted } = &outcome
         && let Err(error) = write_atomically(path, source.encode(formatted).as_bytes())
     {
-        return Outcome::Inaccessible(describe_io_error(&error));
+        return inaccessible(describe_io_error(&error));
     }
     outcome
 }
@@ -232,9 +252,10 @@ fn format_stdin(settings: &Settings) -> Result<ExitCode> {
     let output = match format_source(source, settings) {
         Outcome::Unchanged => unchanged,
         Outcome::Formatted { source, formatted } => source.encode(&formatted),
-        outcome => {
+        Outcome::Failed(failure) => {
             let mut message = String::new();
-            printer::write_outcome(Path::new("STDIN"), &outcome, false, false, &mut message);
+            let path = Path::new("STDIN");
+            printer::write_failure(path, &failure, has_color(&stderr()), &mut message);
             write_text(stderr().lock(), &message)?;
             return Ok(ExitCode::FAILURE);
         }

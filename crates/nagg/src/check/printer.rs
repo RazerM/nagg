@@ -7,7 +7,7 @@ use nagg_source_file::LineIndex;
 use serde::Serialize;
 
 use super::{Outcome, OutputFormat};
-use crate::files::relative_to_current_directory;
+use crate::files::portable_path;
 use crate::output::{GREEN, Location, Problem, display_path, fixable_marker, paint};
 
 pub(super) struct Printer {
@@ -137,9 +137,7 @@ pub(super) fn gitlab_issues(outcomes: &[Outcome]) -> Vec<GitlabIssue<'_>> {
             continue;
         };
         // GitLab expects paths relative to the repository root.
-        let path = relative_to_current_directory(&outcome.path)
-            .to_string_lossy()
-            .replace(std::path::MAIN_SEPARATOR, "/");
+        let path = portable_path(&outcome.path);
         let mut occurrences: HashMap<String, usize> = HashMap::new();
         for diagnostic in &checked.diagnostics {
             // Line numbers are left out, so that fingerprints stay the same
