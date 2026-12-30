@@ -10,6 +10,7 @@ Godot can't load scripts with these problems.
 | Rule                                                            | Finds                                                                         |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | [`inconsistent-indentation`](rules/inconsistent-indentation.md) | Lines indented with spaces in a script that uses tabs, or the other way round |
+| [`not-in-loop`](rules/not-in-loop.md)                           | `break` and `continue` outside of a loop                                      |
 
 ## Likely mistakes
 

@@ -16,6 +16,7 @@ pub(crate) mod names;
 pub(crate) mod names_in_scope;
 pub(crate) mod no_elif_return;
 pub(crate) mod no_else_return;
+pub(crate) mod not_in_loop;
 pub(crate) mod returns;
 pub(crate) mod trailing_whitespace;
 pub(crate) mod unnecessary_pass;

@@ -41,6 +41,7 @@ declare_rules! {
     UnusedArgument => "unused-argument",
     UnusedVariable => "unused-variable",
     ComparisonWithItself => "comparison-with-itself",
+    NotInLoop => "not-in-loop",
     // Class
     ClassDefinitionsOrder => "class-definitions-order",
     // Design

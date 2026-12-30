@@ -18,6 +18,8 @@ pub(crate) struct Checker<'a> {
     pub(crate) names: NameOccurrences<'a>,
     /// Whether the visitor is in a function, lambda or accessor.
     is_in_function: bool,
+    /// Whether the visitor is in the body of a loop in the same function.
+    is_in_loop: bool,
     /// Strings that can span several lines, once a rule needs them.
     strings: OnceCell<Vec<TextRange>>,
     diagnostics: Vec<Diagnostic>,
@@ -37,6 +39,7 @@ impl<'a> Checker<'a> {
             line_index,
             names: NameOccurrences::default(),
             is_in_function: false,
+            is_in_loop: false,
             strings: OnceCell::new(),
             diagnostics: Vec::new(),
         }
@@ -96,8 +99,16 @@ impl<'a> Checker<'a> {
     fn visit_scope(&mut self, range: TextRange, body: &'a Suite) {
         rules::unused_variable::unused_variable(self, range, body);
         let was_in_function = std::mem::replace(&mut self.is_in_function, true);
+        let was_in_loop = std::mem::replace(&mut self.is_in_loop, false);
         self.visit_suite(body);
         self.is_in_function = was_in_function;
+        self.is_in_loop = was_in_loop;
+    }
+
+    fn visit_loop_body(&mut self, body: &'a Suite) {
+        let was_in_loop = std::mem::replace(&mut self.is_in_loop, true);
+        self.visit_suite(body);
+        self.is_in_loop = was_in_loop;
     }
 }
 
@@ -114,6 +125,19 @@ impl<'a> Visitor<'a> for Checker<'a> {
         match statement {
             Stmt::Expr(node) if self.is_in_function => {
                 rules::expression_not_assigned::expression_not_assigned(self, &node.value);
+            }
+            Stmt::Break(_) | Stmt::Continue(_) if !self.is_in_loop => {
+                rules::not_in_loop::not_in_loop(self, statement);
+            }
+            Stmt::While(node) => {
+                self.visit_expression(&node.test);
+                self.visit_loop_body(&node.body);
+                return;
+            }
+            Stmt::For(node) => {
+                self.visit_expression(&node.iterable);
+                self.visit_loop_body(&node.body);
+                return;
             }
             Stmt::If(node) => rules::no_elif_return::no_elif_return(self, node),
             Stmt::Class(node) => {
