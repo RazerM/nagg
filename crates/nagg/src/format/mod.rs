@@ -45,10 +45,7 @@ struct Settings {
 
 enum Outcome {
     Unchanged,
-    Formatted {
-        source: SourceFile,
-        formatted: String,
-    },
+    Formatted { diff: Option<(SourceFile, String)> },
     Failed(Failure),
 }
 
@@ -97,7 +94,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     let scripts = find_scripts(&arguments.paths, &excluded_directories);
     let outcomes: Vec<Outcome> = scripts
         .par_iter()
-        .map(|path| format_file(path, &settings, writes_files))
+        .map(|path| format_file(path, &settings, writes_files, arguments.diff))
         .collect();
 
     let has_colored_errors = has_color(&stderr());
@@ -109,9 +106,9 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     for (path, outcome) in scripts.iter().zip(&outcomes) {
         match outcome {
             Outcome::Unchanged => {}
-            Outcome::Formatted { source, formatted } => {
+            Outcome::Formatted { diff } => {
                 formatted_count += 1;
-                if arguments.diff {
+                if let Some((source, formatted)) = diff {
                     printer::write_diff(path, source, formatted, has_colored_output, &mut output);
                 } else {
                     printer::write_formatted(path, writes_files, has_colored_output, &mut output);
@@ -210,38 +207,40 @@ impl Settings {
     }
 }
 
-fn format_source(source: SourceFile, settings: &Settings) -> Outcome {
+fn format_file(path: &Path, settings: &Settings, writes_file: bool, shows_diff: bool) -> Outcome {
+    let (source, formatted) = match format_bytes(std::fs::read(path), settings) {
+        Ok(Some(formatted)) => formatted,
+        Ok(None) => return Outcome::Unchanged,
+        Err(failure) => return Outcome::Failed(failure),
+    };
+    if writes_file && let Err(error) = write_atomically(path, source.encode(&formatted).as_bytes())
+    {
+        return Outcome::Failed(Failure::Inaccessible(describe_io_error(&error)));
+    }
+    Outcome::Formatted {
+        diff: shows_diff.then_some((source, formatted)),
+    }
+}
+
+/// Formats the contents of a script, if it could be read. Returns `None` if it
+/// is formatted already.
+fn format_bytes(
+    bytes: io::Result<Vec<u8>>,
+    settings: &Settings,
+) -> Result<Option<(SourceFile, String)>, Failure> {
+    let source = bytes
+        .map_err(|error| describe_io_error(&error))
+        .and_then(|bytes| SourceFile::from_bytes(bytes).map_err(|error| error.to_string()))
+        .map_err(Failure::Inaccessible)?;
     let result = if settings.has_safety_checks {
         format_safely(source.text(), &settings.options)
     } else {
         format(source.text(), &settings.options)
     };
     match result {
-        Ok(formatted) if formatted == source.text() => Outcome::Unchanged,
-        Ok(formatted) => Outcome::Formatted { source, formatted },
-        Err(error) => Outcome::Failed(Failure::Format { source, error }),
-    }
-}
-
-fn format_file(path: &Path, settings: &Settings, writes_file: bool) -> Outcome {
-    let outcome = format_bytes(std::fs::read(path), settings);
-    if writes_file
-        && let Outcome::Formatted { source, formatted } = &outcome
-        && let Err(error) = write_atomically(path, source.encode(formatted).as_bytes())
-    {
-        return Outcome::Failed(Failure::Inaccessible(describe_io_error(&error)));
-    }
-    outcome
-}
-
-/// Formats the contents of a script, if it could be read.
-fn format_bytes(bytes: io::Result<Vec<u8>>, settings: &Settings) -> Outcome {
-    let source = bytes
-        .map_err(|error| describe_io_error(&error))
-        .and_then(|bytes| SourceFile::from_bytes(bytes).map_err(|error| error.to_string()));
-    match source {
-        Ok(source) => format_source(source, settings),
-        Err(reason) => Outcome::Failed(Failure::Inaccessible(reason)),
+        Ok(formatted) if formatted == source.text() => Ok(None),
+        Ok(formatted) => Ok(Some((source, formatted))),
+        Err(error) => Err(Failure::Format { source, error }),
     }
 }
 
@@ -251,12 +250,10 @@ fn format_stdin(arguments: &Arguments, settings: &Settings) -> Result<ExitCode> 
     let result = stdin().read_to_end(&mut bytes).map(|_| bytes.clone());
     let writes_script = !arguments.check && !arguments.diff;
     let output = match format_bytes(result, settings) {
-        Outcome::Unchanged if writes_script => bytes,
-        Outcome::Unchanged => return Ok(ExitCode::SUCCESS),
-        Outcome::Formatted { source, formatted } if writes_script => {
-            source.encode(&formatted).into_bytes()
-        }
-        Outcome::Formatted { source, formatted } => {
+        Ok(None) if writes_script => bytes,
+        Ok(None) => return Ok(ExitCode::SUCCESS),
+        Ok(Some((source, formatted))) if writes_script => source.encode(&formatted).into_bytes(),
+        Ok(Some((source, formatted))) => {
             if arguments.diff {
                 let mut diff = String::new();
                 let has_color = has_color(&stdout());
@@ -265,7 +262,7 @@ fn format_stdin(arguments: &Arguments, settings: &Settings) -> Result<ExitCode> 
             }
             return Ok(ExitCode::FAILURE);
         }
-        Outcome::Failed(failure) => {
+        Err(failure) => {
             let mut message = String::new();
             printer::write_failure(path, &failure, has_color(&stderr()), &mut message);
             write_errors(&message)?;
