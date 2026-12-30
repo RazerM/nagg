@@ -1,6 +1,7 @@
 //! One module for each rule, or for rules that share their implementation. The
 //! rules are documented in `docs/rules`.
 
+pub(crate) mod annotations;
 pub(crate) mod class_definitions_order;
 pub(crate) mod comparison_with_itself;
 pub(crate) mod duplicated_load;

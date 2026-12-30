@@ -42,6 +42,10 @@ declare_rules! {
     UnusedVariable => "unused-variable",
     ComparisonWithItself => "comparison-with-itself",
     NotInLoop => "not-in-loop",
+    UnknownAnnotation => "unknown-annotation",
+    AnnotationArgumentsNumber => "annotation-arguments-number",
+    DuplicatedAnnotation => "duplicated-annotation",
+    MisplacedAnnotation => "misplaced-annotation",
     // Class
     ClassDefinitionsOrder => "class-definitions-order",
     // Design

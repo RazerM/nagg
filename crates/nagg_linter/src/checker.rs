@@ -80,6 +80,7 @@ impl<'a> Checker<'a> {
             self.names = NameOccurrences::from_module(module, self.source);
         }
         rules::duplicated_load::duplicated_load(self, module);
+        rules::annotations::annotations(self, module);
         rules::max_public_methods::max_public_methods(self, None, &module.body);
         rules::class_definitions_order::class_definitions_order(self, None, &module.body);
         self.check_body(&module.body);

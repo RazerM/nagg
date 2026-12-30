@@ -7,10 +7,14 @@ All rules are on by default. Disable rules with
 
 Godot can't load scripts with these problems.
 
-| Rule                                                            | Finds                                                                         |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [`inconsistent-indentation`](rules/inconsistent-indentation.md) | Lines indented with spaces in a script that uses tabs, or the other way round |
-| [`not-in-loop`](rules/not-in-loop.md)                           | `break` and `continue` outside of a loop                                      |
+| Rule                                                                  | Finds                                                                         |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [`annotation-arguments-number`](rules/annotation-arguments-number.md) | Annotations with too few or too many arguments                                |
+| [`duplicated-annotation`](rules/duplicated-annotation.md)             | Annotations used twice, and exports that can't be combined                    |
+| [`inconsistent-indentation`](rules/inconsistent-indentation.md)       | Lines indented with spaces in a script that uses tabs, or the other way round |
+| [`misplaced-annotation`](rules/misplaced-annotation.md)               | Annotations where they can't be, such as `@tool` after `extends`              |
+| [`not-in-loop`](rules/not-in-loop.md)                                 | `break` and `continue` outside of a loop                                      |
+| [`unknown-annotation`](rules/unknown-annotation.md)                   | Annotations that Godot 4.8 doesn't have                                       |
 
 ## Likely mistakes
 

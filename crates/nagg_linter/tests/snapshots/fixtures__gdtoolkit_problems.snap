@@ -3,6 +3,7 @@ source: crates/nagg_linter/tests/fixtures.rs
 expression: "render_problems(\"gdtoolkit/lint\")"
 ---
 class_definitions_order_nok_1.gd:2: Definition out of order (class-definitions-order)
+class_definitions_order_nok_10.gd:2: "@tool" has to come before "extends" and "class_name" (misplaced-annotation)
 class_definitions_order_nok_10.gd:2: Definition out of order (class-definitions-order)
 class_definitions_order_nok_11.gd:2: Definition out of order (class-definitions-order)
 class_definitions_order_nok_12.gd:2: Definition out of order (class-definitions-order)
