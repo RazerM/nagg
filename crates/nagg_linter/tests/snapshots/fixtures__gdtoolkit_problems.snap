@@ -167,8 +167,13 @@ function_variable_name_ok_6.gd: no problems
 function_variable_name_ok_7.gd:3: Unused variable "y" (unused-variable)
 if_branch_returns_nok_1.gd:5: Unnecessary "else" after "return" (no-else-return)
 if_branch_returns_ok_1.gd: no problems
+linting_nok_when_problem_disabled_more_than_once_1.gd:7: "some_Button_pressed" is already the name of a function on line 3 (duplicated-name)
+linting_nok_when_problem_disabled_more_than_once_1.gd:10: "some_Button_pressed" is already the name of a function on line 3 (duplicated-name)
 linting_nok_when_problem_disabled_more_than_once_1.gd:10: Function name "some_Button_pressed" is not valid (function-name)
+linting_nok_when_problem_disabled_more_than_once_2.gd:6: "some_Button_pressed" is already the name of a function on line 3 (duplicated-name)
 linting_nok_when_problem_disabled_more_than_once_2.gd:6: Function name "some_Button_pressed" is not valid (function-name)
+linting_nok_when_problem_disabled_more_than_once_2.gd:9: "some_Button_pressed" is already the name of a function on line 3 (duplicated-name)
+linting_nok_when_problem_enabled_again_1.gd:6: "some_Button_pressed" is already the name of a function on line 3 (duplicated-name)
 linting_nok_when_problem_enabled_again_1.gd:6: Function name "some_Button_pressed" is not valid (function-name)
 linting_ok_when_problem_disabled_1.gd: no problems
 linting_ok_when_problem_disabled_2.gd: no problems
@@ -238,7 +243,8 @@ mixed_tabs_and_spaces_ok_3.gd: no problems
 mixed_tabs_and_spaces_ok_4.gd: no problems
 nested_if_doesnt_always_returns_ok_1.gd: no problems
 nested_match_nok_1.gd:9: Unnecessary "else" after "return" (no-else-return)
-nested_match_ok_1.gd: no problems
+nested_match_ok_1.gd:12: "foo" is already the name of a function on line 2 (duplicated-name)
+nested_match_ok_1.gd:24: "foo" is already the name of a function on line 2 (duplicated-name)
 signal_name_nok_1.gd:2: Signal name "someSignal" is not valid (signal-name)
 signal_name_nok_2.gd:2: Signal name "Signal" is not valid (signal-name)
 signal_name_ok_1.gd: no problems

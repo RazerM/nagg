@@ -36,6 +36,7 @@ declare_rules! {
     LoadConstantName => "load-constant-name",
     // Basic
     DuplicatedLoad => "duplicated-load",
+    DuplicatedName => "duplicated-name",
     ExpressionNotAssigned => "expression-not-assigned",
     UnnecessaryPass => "unnecessary-pass",
     UnusedArgument => "unused-argument",

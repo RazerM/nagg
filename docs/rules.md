@@ -11,6 +11,7 @@ Godot can't load scripts with these problems.
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | [`annotation-arguments-number`](rules/annotation-arguments-number.md) | Annotations with too few or too many arguments                                |
 | [`duplicated-annotation`](rules/duplicated-annotation.md)             | Annotations used twice, and exports that can't be combined                    |
+| [`duplicated-name`](rules/duplicated-name.md)                         | Names declared twice in a class, enum, parameter list or block                |
 | [`inconsistent-indentation`](rules/inconsistent-indentation.md)       | Lines indented with spaces in a script that uses tabs, or the other way round |
 | [`misplaced-annotation`](rules/misplaced-annotation.md)               | Annotations where they can't be, such as `@tool` after `extends`              |
 | [`not-in-loop`](rules/not-in-loop.md)                                 | `break` and `continue` outside of a loop                                      |
