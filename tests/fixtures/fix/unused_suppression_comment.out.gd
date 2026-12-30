@@ -12,5 +12,6 @@ var Region := 1
 
 var unused_region := 1
 
+
 # nagg: ignore[format]
 var formatter   := 1

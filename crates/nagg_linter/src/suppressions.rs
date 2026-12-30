@@ -145,7 +145,7 @@ fn remove_names(
     source: &str,
     line_index: &LineIndex,
 ) -> Fix {
-    let edits = [Some(&suppression.comment), suppression.end.as_ref()]
+    let mut edits: Vec<Edit> = [Some(&suppression.comment), suppression.end.as_ref()]
         .into_iter()
         .flatten()
         .flat_map(|comment| {
@@ -156,6 +156,14 @@ fn remove_names(
             }
         })
         .collect();
+    // Comments on the same line share the space between them.
+    for index in 1..edits.len() {
+        let previous_end = edits[index - 1].range.end();
+        let range = edits[index].range;
+        if range.start() < previous_end {
+            edits[index].range = TextRange::new(previous_end, range.end().max(previous_end));
+        }
+    }
     Fix { edits }
 }
 

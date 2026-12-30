@@ -15,5 +15,6 @@ var Region := 1
 var unused_region := 1
 # nagg: enable[class-variable-name]
 
+# nagg: disable[max-line-length] # nagg: enable[max-line-length]
 # nagg: ignore[format]
 var formatter   := 1
