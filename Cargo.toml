@@ -17,6 +17,9 @@ nagg_parser = { path = "crates/nagg_parser" }
 nagg_source_file = { path = "crates/nagg_source_file" }
 nagg_suppression = { path = "crates/nagg_suppression" }
 
+annotate-snippets = "0.12.18"
+anstream = "1.0.1"
+anstyle = "1.0.15"
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 fancy-regex = "0.22.0"

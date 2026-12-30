@@ -143,11 +143,16 @@ fn invalid_scripts_are_left_alone() {
     1 file reformatted, 2 files left unchanged.
     ");
     insta::assert_snapshot!(stderr(&output), @"
-    invalid.gd:5: Error: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 12 (invalid-dedent)
-       |
-     5 |         ]
-       | ^^^^^^^^^
-       = help: Godot ignores the indentation of brackets when a multiline lambda ends. Move the closing bracket to the end of the lambda's last line, or put a comma after the lambda's last statement
+    invalid-dedent: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 12
+     --> invalid.gd:5:1
+      |
+    3 |         func():
+    4 |             pass
+    5 |         ]
+      | ^^^^^^^^^
+      |
+      = help: Godot ignores the indentation of brackets when a multiline lambda ends. Move the closing bracket to the end of the lambda's last line, or put a comma after the lambda's last statement
+
     Cannot open file 'missing.gd': No such file or directory
     ");
     let unchanged = fs::read_to_string(directory.path().join("invalid.gd")).unwrap();
@@ -163,10 +168,11 @@ fn standard_input() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(stdout(&output), "");
     insta::assert_snapshot!(stderr(&output), @"
-    STDIN:1: Error: Expected a declaration in the class body, found `if` (syntax-error)
-       |
-     1 | if x: pass
-       | ^^
+    syntax-error: Expected a declaration in the class body, found `if`
+     --> STDIN:1:1
+      |
+    1 | if x: pass
+      | ^^
     ");
 
     let output = format_stdin(directory.path(), &["-"], "func f(): pass");
@@ -211,7 +217,7 @@ fn config_file() {
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
         stdout(&output),
-        "reformatted ./scripts/script.gd\n1 file reformatted, 0 files left unchanged.\n"
+        "reformatted scripts/script.gd\n1 file reformatted, 0 files left unchanged.\n"
     );
     assert_eq!(
         fs::read_to_string(&script).unwrap(),

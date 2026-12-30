@@ -8,6 +8,9 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+annotate-snippets = { workspace = true }
+anstream = { workspace = true }
+anstyle = { workspace = true }
 anyhow = { workspace = true }
 clap = { workspace = true }
 nagg_formatter = { workspace = true }

@@ -6,8 +6,8 @@
 - The parser follows Godot, so it accepts scripts that gdtoolkit can't parse and
   rejects some that gdtoolkit accepts, such as those with invalid escapes in
   strings or parameters after a rest parameter.
-- Parse errors are reported as `path:line: Error: message (syntax-error)` or
-  `(invalid-dedent)`, followed by the offending line.
+- Parse errors are called `syntax-error` or `invalid-dedent`, and are shown with
+  the code around them.
 - Invalid arguments and configs exit with 2 instead of 1.
 - Without paths, the commands use the current directory.
 - There is no `--dump-default-config`.
@@ -33,8 +33,11 @@
 ## `nagg check`
 
 - Parse errors count as problems and are included in the GitLab report.
+- Problems are printed to standard output, with a column and the code around
+  them. `--output-format concise` prints
+  `path:line:column: rule-name: message` instead. The rule names stay the same,
+  but messages can be different.
 - Problems are sorted by line.
-- Some rules use different message wording (the rule names stay the same).
 - [`comparison-with-itself`](rules/comparison-with-itself.md) finds comparisons
   anywhere in an expression.
 - [`no-else-return`](rules/no-else-return.md) and
@@ -60,7 +63,16 @@ four or sixteen there. gdtoolkit's `gdparse` and `gdlint` accept that output.
 `nagg check` reports the bracket.
 
 ```text
-lambda_in_array.gd:11: Error: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 16 (invalid-dedent)
+invalid-dedent: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 16
+  --> lambda_in_array.gd:11:1
+   |
+ 9 |                 node.show()
+10 |                 node.set_process(true)
+11 |         ]
+   | ^^^^^^^^^
+12 |     }
+   |
+   = help: Godot ignores the indentation of brackets when a multiline lambda ends. Move the closing bracket to the end of the lambda's last line, or put a comma after the lambda's last statement
 ```
 
 `nagg format` ends the lambda with a comma, after which indentation is free

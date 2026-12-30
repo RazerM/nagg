@@ -3,37 +3,109 @@ use std::fmt::Write;
 
 use md5::{Digest, Md5};
 use nagg_linter::DiagnosticKind;
+use nagg_source_file::LineIndex;
 use serde::Serialize;
 
-use super::Outcome;
+use super::{Outcome, OutputFormat};
 use crate::files::relative_to_current_directory;
-use crate::snippet::write_snippet;
+use crate::output::{GREEN, Location, Problem, display_path, fixable_marker, paint};
 
-/// Unreadable files and parse errors are always printed; other problems are
-/// omitted in GitLab mode.
-pub(super) fn write_messages(outcome: &Outcome, is_gitlab: bool, output: &mut String) {
-    let path = outcome.path.display();
-    let (source, diagnostics) = match &outcome.result {
-        Ok(checked) => (checked.source.text(), &checked.diagnostics),
-        Err(reason) => {
-            let _ = writeln!(output, "Cannot open file '{path}': {reason}");
-            return;
+pub(super) struct Printer {
+    pub(super) format: OutputFormat,
+    pub(super) has_color: bool,
+    /// Whether to mark the problems that `--fix` can fix.
+    pub(super) shows_fixable: bool,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Counts {
+    pub(super) problems: usize,
+    pub(super) fixed: usize,
+    pub(super) fixable: usize,
+}
+
+impl Printer {
+    /// Unreadable files and parse errors are always printed; other problems are
+    /// omitted in GitLab mode.
+    pub(super) fn render_problems(&self, outcome: &Outcome) -> String {
+        let mut output = String::new();
+        if matches!(&outcome.result, Ok(checked) if checked.diagnostics.is_empty()) {
+            return output;
         }
-    };
-    for diagnostic in diagnostics {
-        let is_parse_error = matches!(diagnostic.kind, DiagnosticKind::ParseError(_));
-        if is_gitlab && !is_parse_error {
-            continue;
+        let path = &display_path(&outcome.path);
+        let checked = match &outcome.result {
+            Ok(checked) => checked,
+            Err(reason) => {
+                let problem = Problem {
+                    path,
+                    name: "io-error",
+                    message: reason,
+                    location: None,
+                    is_fixable: false,
+                    help: None,
+                };
+                self.write_problem(&problem, &mut output);
+                return output;
+            }
+        };
+        let source = checked.text.as_str();
+        let line_index = LineIndex::from_source_text(source);
+        for diagnostic in &checked.diagnostics {
+            let is_parse_error = matches!(diagnostic.kind, DiagnosticKind::ParseError(_));
+            if self.format == OutputFormat::Gitlab && !is_parse_error {
+                continue;
+            }
+            let problem = Problem {
+                path,
+                name: diagnostic.kind.name(),
+                message: &diagnostic.message,
+                location: Some(Location {
+                    source,
+                    line_index: &line_index,
+                    range: diagnostic.range,
+                    shows_code: is_parse_error || !diagnostic.range.is_empty(),
+                }),
+                is_fixable: self.shows_fixable && diagnostic.fix.is_some(),
+                help: diagnostic.kind.help(),
+            };
+            self.write_problem(&problem, &mut output);
         }
-        let _ = writeln!(
-            output,
-            "{path}:{}: Error: {} ({})",
-            diagnostic.line,
-            diagnostic.message,
-            diagnostic.kind.name()
-        );
-        if is_parse_error {
-            write_snippet(source, diagnostic.range, diagnostic.kind.help(), output);
+        output
+    }
+
+    fn write_problem(&self, problem: &Problem, output: &mut String) {
+        if self.format == OutputFormat::Concise {
+            problem.write_concise(self.has_color, output);
+        } else {
+            problem.write_full(self.has_color, output);
+        }
+    }
+
+    pub(super) fn write_summary(&self, counts: Counts, output: &mut String) {
+        let Counts {
+            problems,
+            fixed,
+            fixable,
+        } = counts;
+        let total = problems + fixed;
+        let noun = if total == 1 { "problem" } else { "problems" };
+        let _ = if fixed > 0 {
+            writeln!(
+                output,
+                "Found {total} {noun} ({fixed} fixed, {problems} remaining)."
+            )
+        } else if problems > 0 {
+            writeln!(output, "Found {total} {noun}.")
+        } else {
+            let message = paint("All checks passed!", GREEN.bold(), self.has_color);
+            writeln!(output, "{message}")
+        };
+        if self.shows_fixable && fixable > 0 {
+            let marker = fixable_marker(self.has_color);
+            let _ = writeln!(
+                output,
+                "{marker} {fixable} fixable with the `--fix` option."
+            );
         }
     }
 }

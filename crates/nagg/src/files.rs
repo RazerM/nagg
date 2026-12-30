@@ -53,16 +53,27 @@ fn find_scripts_in_directory(
 fn is_in_excluded_directory(path: &Path, excluded_directories: &HashSet<String>) -> bool {
     // The directories above the current one don't count.
     let path = relative_to_current_directory(path);
-    path.parent().is_some_and(|directory| {
-        directory.components().any(|component| {
-            matches!(component, Component::Normal(name)
-                if name.to_str().is_some_and(|name| excluded_directories.contains(name)))
-        })
+    let mut directories = Vec::new();
+    for component in path.parent().into_iter().flat_map(Path::components) {
+        match component {
+            Component::Normal(name) => directories.push(name),
+            // The script isn't in a directory that its path leaves again.
+            Component::ParentDir => {
+                directories.pop();
+            }
+            _ => {}
+        }
+    }
+    directories.into_iter().any(|name| {
+        name.to_str()
+            .is_some_and(|name| excluded_directories.contains(name))
     })
 }
 
 /// Removes `.` and `..` where possible and makes paths inside the current
-/// directory relative to it.
+/// directory relative to it. A `..` after a link stays, because it leads to the
+/// parent of the link's target. It also stays after a missing directory, to show
+/// why the path is wrong.
 pub(crate) fn relative_to_current_directory(path: &Path) -> PathBuf {
     let mut normalized = PathBuf::new();
     for component in path.components() {
@@ -72,7 +83,8 @@ pub(crate) fn relative_to_current_directory(path: &Path) -> PathBuf {
                 if matches!(
                     normalized.components().next_back(),
                     Some(Component::Normal(_))
-                ) =>
+                ) && normalized.is_dir()
+                    && !normalized.is_symlink() =>
             {
                 normalized.pop();
             }
@@ -106,5 +118,50 @@ pub(crate) fn describe_io_error(error: &io::Error) -> String {
     match description.find(" (os error") {
         Some(index) => description[..index].to_string(),
         None => description,
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::fs;
+    use std::os::unix::fs::symlink;
+
+    use tempfile::TempDir;
+
+    use super::*;
+
+    #[test]
+    fn parents_of_links_and_missing_directories_are_kept() {
+        let directory = TempDir::new().unwrap();
+        fs::create_dir(directory.path().join("target")).unwrap();
+        symlink("target", directory.path().join("link")).unwrap();
+        let normalize = |path: &str| relative_to_current_directory(&directory.path().join(path));
+
+        assert_eq!(
+            normalize("target/.././script.gd"),
+            directory.path().join("script.gd")
+        );
+        assert_eq!(
+            normalize("link/../script.gd"),
+            directory.path().join("link/../script.gd")
+        );
+        assert_eq!(
+            normalize("missing/../script.gd"),
+            directory.path().join("missing/../script.gd")
+        );
+    }
+
+    #[test]
+    fn directories_that_a_path_leaves_are_not_excluded() {
+        let directory = TempDir::new().unwrap();
+        fs::create_dir(directory.path().join("target")).unwrap();
+        symlink("target", directory.path().join("link")).unwrap();
+        let excluded_directories = HashSet::from(["link".to_string()]);
+        let is_excluded = |path: &str| {
+            is_in_excluded_directory(&directory.path().join(path), &excluded_directories)
+        };
+
+        assert!(is_excluded("link/script.gd"));
+        assert!(!is_excluded("link/../script.gd"));
     }
 }

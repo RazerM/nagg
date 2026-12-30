@@ -12,6 +12,7 @@ use rayon::prelude::*;
 
 use crate::config::{ConfigFile, ConfigSource, NaggConfig, default_excluded_directories};
 use crate::files::{describe_io_error, find_scripts, write_atomically};
+use crate::output::write_text;
 use crate::threads::initialize_thread_pool;
 
 /// Format scripts.
@@ -118,7 +119,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     } else {
         errors.push_str(&summary);
     }
-    stderr().lock().write_all(errors.as_bytes())?;
+    write_text(stderr().lock(), &errors)?;
     stdout().lock().write_all(messages.as_bytes())?;
 
     let has_unformatted = !writes_files && formatted_count > 0;
@@ -234,7 +235,7 @@ fn format_stdin(settings: &Settings) -> Result<ExitCode> {
         outcome => {
             let mut message = String::new();
             printer::write_outcome(Path::new("STDIN"), &outcome, false, false, &mut message);
-            eprint!("{message}");
+            write_text(stderr().lock(), &message)?;
             return Ok(ExitCode::FAILURE);
         }
     };

@@ -8,18 +8,23 @@ fn check(directory: &Path, arguments: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_nagg"))
         .arg("check")
         .args(arguments)
+        .env_remove("CLICOLOR_FORCE")
         .current_dir(directory)
         .output()
         .unwrap()
 }
 
-fn stdout(output: &Output) -> &str {
-    std::str::from_utf8(&output.stdout).unwrap()
+fn stdout(output: &Output) -> String {
+    with_unix_wording(&output.stdout)
+}
+
+fn stderr(output: &Output) -> String {
+    with_unix_wording(&output.stderr)
 }
 
 /// Windows has other path separators and error messages.
-fn stderr(output: &Output) -> String {
-    let output = std::str::from_utf8(&output.stderr).unwrap();
+fn with_unix_wording(output: &[u8]) -> String {
+    let output = std::str::from_utf8(output).unwrap();
     if cfg!(windows) {
         output.replace('\\', "/").replace(
             "The system cannot find the file specified.",
@@ -38,7 +43,7 @@ fn valid_script() {
     let output = check(directory.path(), &["script.gd"]);
 
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(stdout(&output), "Success: no problems found\n");
+    assert_eq!(stdout(&output), "All checks passed!\n");
     assert_eq!(stderr(&output), "");
 }
 
@@ -55,13 +60,37 @@ fn problems_are_sorted_by_file_and_line() {
     let output = check(directory.path(), &["second.gd", "first.gd"]);
 
     assert_eq!(output.status.code(), Some(1));
-    assert_eq!(stdout(&output), "");
-    insta::assert_snapshot!(stderr(&output), @"
-    second.gd:1: Error: Class-scope variable name `Xx` is not valid (class-variable-name)
-    first.gd:1: Error: Class-scope variable name `Second` is not valid (class-variable-name)
-    first.gd:2: Error: Definition out of order (class-definitions-order)
-    first.gd:2: Error: Constant name `third` is not valid (constant-name)
-    Failure: 4 problems found
+    assert_eq!(stderr(&output), "");
+    insta::assert_snapshot!(stdout(&output), @"
+    class-variable-name: Class-scope variable name `Xx` is not valid
+     --> second.gd:1:5
+      |
+    1 | var Xx = 1
+      |     ^^
+
+    class-variable-name: Class-scope variable name `Second` is not valid
+     --> first.gd:1:5
+      |
+    1 | var Second = 1
+      |     ^^^^^^
+    2 | const third = 1
+      |
+
+    class-definitions-order: Definition out of order
+     --> first.gd:2:1
+      |
+    1 | var Second = 1
+    2 | const third = 1
+      | ^^^^^^^^^^^
+
+    constant-name: Constant name `third` is not valid
+     --> first.gd:2:7
+      |
+    1 | var Second = 1
+    2 | const third = 1
+      |       ^^^^^
+
+    Found 4 problems.
     ");
 }
 
@@ -77,14 +106,158 @@ fn parse_errors_show_the_line() {
     let output = check(directory.path(), &["script.gd"]);
 
     assert_eq!(output.status.code(), Some(1));
-    insta::assert_snapshot!(stderr(&output), @"
-    script.gd:5: Error: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 12 (invalid-dedent)
-       |
-     5 |         ]
-       | ^^^^^^^^^
-       = help: Godot ignores the indentation of brackets when a multiline lambda ends. Move the closing bracket to the end of the lambda's last line, or put a comma after the lambda's last statement
-    Failure: 1 problem found
+    insta::assert_snapshot!(stdout(&output), @"
+    invalid-dedent: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 12
+     --> script.gd:5:1
+      |
+    3 |         func():
+    4 |             pass
+    5 |         ]
+      | ^^^^^^^^^
+      |
+      = help: Godot ignores the indentation of brackets when a multiline lambda ends. Move the closing bracket to the end of the lambda's last line, or put a comma after the lambda's last statement
+
+    Found 1 problem.
     ");
+}
+
+/// Tabs are four columns wide, some characters take up two, and the last
+/// problem is on the empty line after the final newline.
+#[test]
+fn code_is_aligned() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("script.gd"),
+        "extends Node\n\nfunc jump():\n\tprint(\"跳\") if 1 == 1 else print()\n\t[\n\t\t1,\n\t\t2,\n\t\t3,\n\t\t4,\n\t\t5,\n\t\t6,\n\t]\n\n\nvar last\n",
+    )
+    .unwrap();
+    fs::write(directory.path().join("unfinished.gd"), "func jump():\n").unwrap();
+
+    let output = check(directory.path(), &["script.gd", "unfinished.gd"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @r#"
+    expression-not-assigned: Expression has no effect
+     --> script.gd:4:2
+      |
+    3 | func jump():
+    4 |     print("跳") if 1 == 1 else print()
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    5 |     [
+    6 |         1,
+      |
+
+    comparison-with-itself: Redundant comparison
+     --> script.gd:4:16
+      |
+    3 | func jump():
+    4 |     print("跳") if 1 == 1 else print()
+      |                    ^^^^^^
+    5 |     [
+    6 |         1,
+      |
+
+    expression-not-assigned: Expression has no effect
+      --> script.gd:5:2
+       |
+     3 |   func jump():
+     4 |       print("跳") if 1 == 1 else print()
+     5 | /     [
+     6 | |         1,
+     7 | |         2,
+     8 | |         3,
+    ...  |
+    11 | |         6,
+    12 | |     ]
+       | |_____^
+
+    class-definitions-order: Definition out of order
+      --> script.gd:15:1
+       |
+    15 | var last
+       | ^^^^^^^^
+
+    syntax-error: Expected an indented block after the function header, found the end of the file
+     --> unfinished.gd:2:1
+      |
+    1 | func jump():
+    2 |
+      | ^
+
+    Found 5 problems.
+    "#);
+}
+
+#[test]
+fn problems_with_the_whole_script_have_no_code() {
+    let directory = TempDir::new().unwrap();
+    fs::write(directory.path().join("gdlintrc"), "max-file-lines: 1\n").unwrap();
+    fs::write(directory.path().join("script.gd"), "var x\nvar y\n").unwrap();
+
+    let output = check(directory.path(), &["script.gd"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    max-file-lines: File has more than 1 line
+     --> script.gd:2:1
+
+    Found 1 problem.
+    ");
+}
+
+#[test]
+fn messages_stay_on_one_line() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("script.gd"),
+        "const First = preload(\"a\nb\")\nconst Second = preload(\"a\nb\")\n",
+    )
+    .unwrap();
+
+    let output = check(directory.path(), &["--output-format=concise", "script.gd"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    // `stdout` replaces backslashes on Windows.
+    let stdout = std::str::from_utf8(&output.stdout).unwrap();
+    insta::assert_snapshot!(stdout, @r#"
+    script.gd:3:24: duplicated-load: Duplicate load of `"a\nb"`
+    Found 1 problem.
+    "#);
+}
+
+#[test]
+fn color() {
+    let directory = TempDir::new().unwrap();
+    fs::write(directory.path().join("script.gd"), "var x\npass\n").unwrap();
+    let check_with = |variable: &str| {
+        Command::new(env!("CARGO_BIN_EXE_nagg"))
+            .args(["check", "script.gd"])
+            .env_remove("NO_COLOR")
+            .env_remove("CLICOLOR_FORCE")
+            .env(variable, "1")
+            .current_dir(directory.path())
+            .output()
+            .unwrap()
+    };
+
+    let output = check_with("CLICOLOR_FORCE");
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output).replace('\u{1b}', "␛"), @"
+    ␛[1m␛[31munnecessary-pass:␛[0m [␛[36m*␛[0m] ␛[1mUnnecessary `pass` statement␛[0m
+     ␛[1m␛[94m--> ␛[0mscript.gd:2:1
+      ␛[1m␛[94m|␛[0m
+    ␛[1m␛[94m1␛[0m ␛[1m␛[94m|␛[0m var x
+    ␛[1m␛[94m2␛[0m ␛[1m␛[94m|␛[0m pass
+      ␛[1m␛[94m|␛[0m ␛[1m␛[91m^^^^␛[0m
+
+    Found 1 problem.
+    [␛[36m*␛[0m] 1 fixable with the `--fix` option.
+    ");
+
+    let output = check_with("NO_COLOR");
+
+    assert!(!stdout(&output).contains('\u{1b}'));
 }
 
 #[test]
@@ -94,10 +267,12 @@ fn missing_file() {
     let output = check(directory.path(), &["nonexistent.gd"]);
 
     assert_eq!(output.status.code(), Some(1));
-    assert_eq!(stdout(&output), "");
-    insta::assert_snapshot!(stderr(&output), @"
-    Cannot open file 'nonexistent.gd': No such file or directory
-    Failure: 1 problem found
+    assert_eq!(stderr(&output), "");
+    insta::assert_snapshot!(stdout(&output), @"
+    io-error: No such file or directory
+     --> nonexistent.gd
+
+    Found 1 problem.
     ");
 }
 
@@ -117,9 +292,14 @@ fn directories_are_searched_except_excluded_ones() {
 
     let output = check(directory.path(), &[".", "addons/script.gd"]);
 
-    insta::assert_snapshot!(stderr(&output), @"
-    ./game/actors/script.gd:1: Error: Class-scope variable name `Xx` is not valid (class-variable-name)
-    Failure: 1 problem found
+    insta::assert_snapshot!(stdout(&output), @"
+    class-variable-name: Class-scope variable name `Xx` is not valid
+     --> game/actors/script.gd:1:5
+      |
+    1 | var Xx = 1
+      |     ^^
+
+    Found 1 problem.
     ");
 }
 
@@ -140,10 +320,19 @@ fn config_of_a_parent_directory_is_used() {
 
     let output = check(&directory.path().join("game"), &["script.gd"]);
 
-    insta::assert_snapshot!(stderr(&output), @"
-    script.gd:3: Error: File has more than 2 lines (max-file-lines)
-    script.gd:3: Error: Class-scope variable name `Xx` is not valid (class-variable-name)
-    Failure: 2 problems found
+    insta::assert_snapshot!(stdout(&output), @"
+    max-file-lines: File has more than 2 lines
+     --> script.gd:3:1
+
+    class-variable-name: Class-scope variable name `Xx` is not valid
+     --> script.gd:3:5
+      |
+    1 | const lower = 1
+    2 | var X = 1
+    3 | var Xx = 1
+      |     ^^
+
+    Found 2 problems.
     ");
 }
 
@@ -185,10 +374,25 @@ fn nagg_config() {
     let output = check(directory.path(), &[]);
 
     assert_eq!(output.status.code(), Some(1));
-    insta::assert_snapshot!(stderr(&output), @"
-    ./game/script.gd:1: Error: Line is longer than 12 characters (max-line-length)
-    ./game/script.gd:3: Error: Class-scope variable name `Xx` is not valid (class-variable-name)
-    Failure: 2 problems found
+    insta::assert_snapshot!(stdout(&output), @"
+    max-line-length: Line is longer than 12 characters
+     --> game/script.gd:1:13
+      |
+    1 | const lower = 1
+      |             ^^^
+    2 | var X = 1
+    3 | var Xx = 1
+      |
+
+    class-variable-name: Class-scope variable name `Xx` is not valid
+     --> game/script.gd:3:5
+      |
+    1 | const lower = 1
+    2 | var X = 1
+    3 | var Xx = 1
+      |     ^^
+
+    Found 2 problems.
     ");
 }
 
@@ -220,35 +424,33 @@ fn fix() {
     fs::write(&invalid, "var Value = 1 \nvar = 2\n").unwrap();
     let partly_fixable = directory.path().join("partly_fixable.gd");
     fs::write(&partly_fixable, "\n \nvar Value = 1\n").unwrap();
-    let arguments = ["fixable.gd", "invalid.gd", "partly_fixable.gd"];
+    let arguments = [
+        "--output-format=concise",
+        "fixable.gd",
+        "invalid.gd",
+        "partly_fixable.gd",
+    ];
 
     let output = check(directory.path(), &arguments);
 
     assert_eq!(output.status.code(), Some(1));
-    insta::assert_snapshot!(stderr(&output), @"
-    fixable.gd:2: Error: Unnecessary `pass` statement (unnecessary-pass)
-    fixable.gd:3: Error: Trailing whitespace (trailing-whitespace)
-    invalid.gd:2: Error: Expected a name after `var`, found `=` (syntax-error)
-       |
-     2 | var = 2
-       |     ^
-    partly_fixable.gd:2: Error: Trailing whitespace (trailing-whitespace)
-    partly_fixable.gd:3: Error: Class-scope variable name `Value` is not valid (class-variable-name)
-    Failure: 5 problems found
-    3 problems can be fixed with --fix
+    insta::assert_snapshot!(stdout(&output), @"
+    fixable.gd:2:2: unnecessary-pass: [*] Unnecessary `pass` statement
+    fixable.gd:3:10: trailing-whitespace: [*] Trailing whitespace
+    invalid.gd:2:5: syntax-error: Expected a name after `var`, found `=`
+    partly_fixable.gd:2:1: trailing-whitespace: [*] Trailing whitespace
+    partly_fixable.gd:3:5: class-variable-name: Class-scope variable name `Value` is not valid
+    Found 5 problems.
+    [*] 3 fixable with the `--fix` option.
     ");
 
     let output = check(directory.path(), &[&["--fix"], &arguments[..]].concat());
 
     assert_eq!(output.status.code(), Some(1));
-    insta::assert_snapshot!(stderr(&output), @"
-    invalid.gd:2: Error: Expected a name after `var`, found `=` (syntax-error)
-       |
-     2 | var = 2
-       |     ^
-    partly_fixable.gd:3: Error: Class-scope variable name `Value` is not valid (class-variable-name)
-    Fixed 3 problems
-    Failure: 2 problems found
+    insta::assert_snapshot!(stdout(&output), @"
+    invalid.gd:2:5: syntax-error: Expected a name after `var`, found `=`
+    partly_fixable.gd:3:5: class-variable-name: Class-scope variable name `Value` is not valid
+    Found 5 problems (3 fixed, 2 remaining).
     ");
     assert_eq!(
         fs::read_to_string(&fixable).unwrap(),
@@ -266,8 +468,27 @@ fn fix() {
     let output = check(directory.path(), &["--fix", "fixable.gd"]);
 
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(stdout(&output), "Success: no problems found\n");
+    assert_eq!(stdout(&output), "All checks passed!\n");
     assert_eq!(stderr(&output), "");
+}
+
+#[test]
+fn problems_are_shown_after_fixing_carriage_returns() {
+    let directory = TempDir::new().unwrap();
+    let script = directory.path().join("script.gd");
+    fs::write(&script, "var x = \"a\r\r\nb\" \r\nvar Bad").unwrap();
+
+    let output = check(
+        directory.path(),
+        &["--fix", "--output-format=concise", "script.gd"],
+    );
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    script.gd:1:11: trailing-whitespace: Trailing whitespace
+    script.gd:3:5: class-variable-name: Class-scope variable name `Bad` is not valid
+    Found 3 problems (1 fixed, 2 remaining).
+    ");
 }
 
 #[test]
@@ -314,6 +535,45 @@ fn gitlab_report() {
 }
 
 #[test]
+fn gitlab_report_with_parse_errors() {
+    let directory = TempDir::new().unwrap();
+    fs::write(directory.path().join("script.gd"), "var = 2\n").unwrap();
+
+    let output = check(
+        directory.path(),
+        &["--output-format=gitlab", "missing.gd", "script.gd"],
+    );
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stderr(&output), @"
+    io-error: No such file or directory
+     --> missing.gd
+
+    syntax-error: Expected a name after `var`, found `=`
+     --> script.gd:1:5
+      |
+    1 | var = 2
+      |     ^
+    ");
+    insta::assert_snapshot!(stdout(&output), @r#"
+    [
+      {
+        "description": "Expected a name after `var`, found `=`",
+        "check_name": "syntax-error",
+        "fingerprint": "b5cc897862a81e498ff2722aa04fafdd",
+        "severity": "major",
+        "location": {
+          "path": "script.gd",
+          "lines": {
+            "begin": 1
+          }
+        }
+      }
+    ]
+    "#);
+}
+
+#[test]
 fn gitlab_report_without_problems() {
     let directory = TempDir::new().unwrap();
     fs::write(directory.path().join("script.gd"), "pass").unwrap();
@@ -335,9 +595,14 @@ fn current_directory_is_the_default() {
     let output = check(directory.path(), &[]);
 
     assert_eq!(output.status.code(), Some(1));
-    insta::assert_snapshot!(stderr(&output), @"
-    ./script.gd:1: Error: Class-scope variable name `Xx` is not valid (class-variable-name)
-    Failure: 1 problem found
+    insta::assert_snapshot!(stdout(&output), @"
+    class-variable-name: Class-scope variable name `Xx` is not valid
+     --> script.gd:1:5
+      |
+    1 | var Xx = 1
+      |     ^^
+
+    Found 1 problem.
     ");
 }
 

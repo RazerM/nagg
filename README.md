@@ -40,11 +40,30 @@ default.
 
 ```sh
 nagg check scripts
+nagg check --output-format concise scripts
 nagg check --output-format gitlab scripts > report.json
 nagg format scripts
 nagg format --check scripts
 nagg format --diff scripts
 ```
+
+`nagg check` shows the code for each problem, and marks the ones that `--fix` can
+fix with `[*]`:
+
+```text
+class-variable-name: Class-scope variable name `Health` is not valid
+ --> scripts/player.gd:3:5
+  |
+1 | extends Node
+2 |
+3 | var Health := 3
+  |     ^^^^^^
+
+Found 1 problem.
+```
+
+With `--output-format concise`, each problem is on one line. The output has
+colours in a terminal, unless `NO_COLOR` is set.
 
 Exits with 1 if there are problems, unformatted scripts or files that can't be
 read, and 2 if the arguments or config are invalid.
@@ -169,7 +188,7 @@ others:
   tokenizer and parser (ported from Godot 4.8), and the checks behind the
   additional rules.
 - [Ruff](https://github.com/astral-sh/ruff) by Astral: the architecture of the
-  workspace, parser, linter and formatter.
+  workspace, parser, linter and formatter, and the layout of the output.
 
 Nagg isn't affiliated with any of these projects.
 

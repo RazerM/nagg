@@ -1,7 +1,6 @@
 mod options;
 mod printer;
 
-use std::fmt::Write as _;
 use std::io::{Write, stderr, stdout};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -12,8 +11,10 @@ use nagg_linter::{Diagnostic, FixResult, Settings, lint, lint_and_fix};
 use nagg_source_file::{LineIndex, SourceFile};
 use rayon::prelude::*;
 
+use self::printer::{Counts, Printer};
 use crate::config::{ConfigFile, ConfigSource, NaggConfig, default_excluded_directories};
 use crate::files::{describe_io_error, find_scripts, write_atomically};
+use crate::output::{has_color, write_text};
 use crate::threads::initialize_thread_pool;
 
 /// Check scripts for problems.
@@ -35,8 +36,11 @@ pub(crate) struct Arguments {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
 enum OutputFormat {
+    /// Show the code of each problem.
     #[default]
-    Text,
+    Full,
+    /// One line per problem.
+    Concise,
     /// A code quality report for GitLab.
     Gitlab,
 }
@@ -47,15 +51,13 @@ struct Outcome {
 }
 
 struct Checked {
-    /// After applying the fixes.
-    source: SourceFile,
+    /// The normalised text, after applying the fixes.
+    text: String,
     diagnostics: Vec<Diagnostic>,
     fixed_count: usize,
 }
 
 pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
-    let is_gitlab = arguments.output_format == OutputFormat::Gitlab;
-
     let current_directory = std::env::current_dir().context("Cannot find the current directory")?;
     let mut settings = Settings::default();
     let mut excluded_directories = default_excluded_directories();
@@ -94,49 +96,45 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         })
         .collect();
 
-    let problem_count: usize = outcomes
-        .iter()
-        .map(|outcome| match &outcome.result {
-            Ok(checked) => checked.diagnostics.len(),
-            Err(_) => 1,
-        })
-        .sum();
-    let exit_code = ExitCode::from(u8::from(problem_count > 0));
-
-    let mut messages = String::new();
-    for outcome in &outcomes {
-        printer::write_messages(outcome, is_gitlab, &mut messages);
-    }
     let checked = || {
         outcomes
             .iter()
             .filter_map(|outcome| outcome.result.as_ref().ok())
     };
-    let fixed_count: usize = checked().map(|checked| checked.fixed_count).sum();
-    if fixed_count > 0 {
-        let _ = writeln!(messages, "Fixed {}", count_problems(fixed_count));
-    }
-    stderr().lock().write_all(messages.as_bytes())?;
+    let diagnostics = || checked().flat_map(|checked| &checked.diagnostics);
+    let unreadable_count = outcomes.len() - checked().count();
+    let counts = Counts {
+        problems: diagnostics().count() + unreadable_count,
+        fixed: checked().map(|checked| checked.fixed_count).sum(),
+        fixable: diagnostics()
+            .filter(|diagnostic| diagnostic.fix.is_some())
+            .count(),
+    };
+
+    let is_gitlab = arguments.output_format == OutputFormat::Gitlab;
+    let printer = Printer {
+        format: arguments.output_format,
+        has_color: if is_gitlab {
+            has_color(&stderr())
+        } else {
+            has_color(&stdout())
+        },
+        shows_fixable: !arguments.fix,
+    };
+    let mut output = outcomes
+        .par_iter()
+        .map(|outcome| printer.render_problems(outcome))
+        .collect::<Vec<_>>()
+        .concat();
     if is_gitlab {
+        write_text(stderr().lock(), &output)?;
         let report = serde_json::to_string_pretty(&printer::gitlab_issues(&outcomes))?;
         writeln!(stdout(), "{report}")?;
-    } else if problem_count > 0 {
-        let fixable_count = checked()
-            .flat_map(|checked| &checked.diagnostics)
-            .filter(|diagnostic| diagnostic.fix.is_some())
-            .count();
-        eprintln!("Failure: {} found", count_problems(problem_count));
-        if fixable_count > 0 && !arguments.fix {
-            eprintln!("{} can be fixed with --fix", count_problems(fixable_count));
-        }
     } else {
-        writeln!(stdout(), "Success: no problems found")?;
+        printer.write_summary(counts, &mut output);
+        write_text(stdout().lock(), &output)?;
     }
-    Ok(exit_code)
-}
-
-fn count_problems(count: usize) -> String {
-    format!("{count} problem{}", if count == 1 { "" } else { "s" })
+    Ok(ExitCode::from(u8::from(counts.problems > 0)))
 }
 
 fn check_file(path: &Path, settings: &Settings, applies_fixes: bool) -> Result<Checked, String> {
@@ -146,7 +144,7 @@ fn check_file(path: &Path, settings: &Settings, applies_fixes: bool) -> Result<C
         let line_index = LineIndex::from_source_text(source.text());
         let diagnostics = lint(source.text(), &line_index, settings);
         return Ok(Checked {
-            source,
+            text: source.into_text(),
             diagnostics,
             fixed_count: 0,
         });
@@ -158,7 +156,7 @@ fn check_file(path: &Path, settings: &Settings, applies_fixes: bool) -> Result<C
     } = lint_and_fix(source.text(), settings);
     if fixed_count == 0 {
         return Ok(Checked {
-            source,
+            text: source.into_text(),
             diagnostics,
             fixed_count,
         });
@@ -166,7 +164,7 @@ fn check_file(path: &Path, settings: &Settings, applies_fixes: bool) -> Result<C
     write_atomically(path, source.encode(&text).as_bytes())
         .map_err(|error| describe_io_error(&error))?;
     Ok(Checked {
-        source: SourceFile::new(text),
+        text,
         diagnostics,
         fixed_count,
     })

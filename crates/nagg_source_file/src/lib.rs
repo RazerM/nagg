@@ -56,6 +56,10 @@ impl SourceFile {
         &self.text
     }
 
+    pub fn into_text(self) -> String {
+        self.text
+    }
+
     pub fn line_ending(&self) -> LineEnding {
         self.line_ending
     }

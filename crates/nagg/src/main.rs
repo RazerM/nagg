@@ -2,7 +2,7 @@ mod check;
 mod config;
 mod files;
 mod format;
-mod snippet;
+mod output;
 mod threads;
 
 use std::process::ExitCode;

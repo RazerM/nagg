@@ -73,7 +73,7 @@ Parts of this software are derived from the following projects:
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
 
-- Ruff (https://github.com/astral-sh/ruff), for the design of the parser, linter and formatter, licensed as follows:
+- Ruff (https://github.com/astral-sh/ruff), for the design of the parser, linter, formatter and output, licensed as follows:
 
   MIT License
 
