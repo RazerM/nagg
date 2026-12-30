@@ -47,6 +47,7 @@ declare_rules! {
     AnnotationArgumentsNumber => "annotation-arguments-number",
     DuplicatedAnnotation => "duplicated-annotation",
     MisplacedAnnotation => "misplaced-annotation",
+    MisplacedExtends => "misplaced-extends",
     // Class
     ClassDefinitionsOrder => "class-definitions-order",
     // Design

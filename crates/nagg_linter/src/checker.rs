@@ -82,6 +82,7 @@ impl<'a> Checker<'a> {
         rules::duplicated_load::duplicated_load(self, module);
         rules::duplicated_name::duplicated_name(self, module);
         rules::annotations::annotations(self, module);
+        rules::misplaced_extends::script_extends(self, module);
         rules::max_public_methods::max_public_methods(self, None, &module.body);
         rules::class_definitions_order::class_definitions_order(self, None, &module.body);
         self.check_body(&module.body);
@@ -143,6 +144,7 @@ impl<'a> Visitor<'a> for Checker<'a> {
             }
             Stmt::If(node) => rules::no_elif_return::no_elif_return(self, node),
             Stmt::Class(node) => {
+                rules::misplaced_extends::inner_class_extends(self, node);
                 let name = Some(node.name);
                 rules::max_public_methods::max_public_methods(self, name, &node.body.body);
                 rules::class_definitions_order::class_definitions_order(

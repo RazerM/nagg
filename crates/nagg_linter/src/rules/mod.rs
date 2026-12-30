@@ -13,6 +13,7 @@ pub(crate) mod max_file_lines;
 pub(crate) mod max_line_length;
 pub(crate) mod max_public_methods;
 pub(crate) mod max_returns;
+pub(crate) mod misplaced_extends;
 pub(crate) mod mixed_tabs_and_spaces;
 pub(crate) mod names;
 pub(crate) mod names_in_scope;

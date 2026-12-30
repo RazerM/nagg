@@ -14,6 +14,7 @@ Godot can't load scripts with these problems.
 | [`duplicated-name`](rules/duplicated-name.md)                         | Names declared twice in a class, enum, parameter list or block                |
 | [`inconsistent-indentation`](rules/inconsistent-indentation.md)       | Lines indented with spaces in a script that uses tabs, or the other way round |
 | [`misplaced-annotation`](rules/misplaced-annotation.md)               | Annotations where they can't be, such as `@tool` after `extends`              |
+| [`misplaced-extends`](rules/misplaced-extends.md)                     | `extends` and `class_name` after other members, or used twice                 |
 | [`not-in-loop`](rules/not-in-loop.md)                                 | `break` and `continue` outside of a loop                                      |
 | [`unknown-annotation`](rules/unknown-annotation.md)                   | Annotations that Godot 4.8 doesn't have                                       |
 
