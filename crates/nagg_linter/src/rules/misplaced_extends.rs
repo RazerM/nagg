@@ -14,6 +14,10 @@ pub(crate) fn script_extends(checker: &mut Checker, module: &Module) {
         let (keyword, is_repeated) = match statement {
             Stmt::Annotation(_) | Stmt::Expr(_) => continue,
             Stmt::ClassName(node) => {
+                if node.superclass.is_some() && has_extends {
+                    report(checker, "extends", "can only be used once", statement);
+                    continue;
+                }
                 let is_repeated = has_class_name;
                 has_class_name = true;
                 has_extends |= node.superclass.is_some();

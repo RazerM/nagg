@@ -99,6 +99,7 @@ misplaced_extends_after_member.gd:2:1-2:16: `class_name` has to come before the 
 misplaced_extends_after_member.gd:2:1-2:16: Definition out of order (class-definitions-order)
 misplaced_extends_after_member.gd:3:1-3:13: `extends` has to come before the members of the class (misplaced-extends)
 misplaced_extends_after_member.gd:3:1-3:13: Definition out of order (class-definitions-order)
+misplaced_extends_twice.gd:2:1-2:31: `extends` can only be used once (misplaced-extends)
 names_in_lambdas.gd:3:33-3:44: Function argument name `BadArgument` is not valid (function-argument-name)
 names_in_lambdas.gd:4:6-4:17: Function-scope variable name `BadVariable` is not valid (function-variable-name)
 names_in_lambdas.gd:5:6-5:12: Unused variable `unused` (unused-variable)
