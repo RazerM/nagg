@@ -1,6 +1,7 @@
 //! Rule settings, with the defaults of gdtoolkit.
 
 use std::fmt;
+use std::sync::OnceLock;
 
 use crate::{Rule, RuleSet};
 
@@ -65,7 +66,28 @@ impl Settings {
 }
 
 #[derive(Clone, Debug)]
-pub struct NamePatterns(Vec<(Rule, NamePattern)>);
+pub struct NamePatterns(Vec<(Rule, LazyPattern)>);
+
+/// Small scripts only use a few of the naming rules. Compile the defaults
+/// on first use, but always validate configured patterns up front.
+#[derive(Clone)]
+struct LazyPattern {
+    default: String,
+    compiled: OnceLock<NamePattern>,
+}
+
+impl LazyPattern {
+    fn get(&self) -> &NamePattern {
+        self.compiled
+            .get_or_init(|| NamePattern::new(&self.default).expect("default patterns are valid"))
+    }
+}
+
+impl fmt::Debug for LazyPattern {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.get().fmt(formatter)
+    }
+}
 
 impl NamePatterns {
     /// Default pattern of a rule, or `None` if the rule doesn't check names.
@@ -93,7 +115,7 @@ impl NamePatterns {
 
     pub fn set(&mut self, rule: Rule, pattern: NamePattern) {
         if let Some((_, current)) = self.0.iter_mut().find(|(other, _)| *other == rule) {
-            *current = pattern;
+            current.compiled = OnceLock::from(pattern);
         }
     }
 
@@ -101,7 +123,7 @@ impl NamePatterns {
         self.0
             .iter()
             .find(|(other, _)| *other == rule)
-            .is_none_or(|(_, pattern)| pattern.is_match(name))
+            .is_none_or(|(_, pattern)| pattern.get().is_match(name))
     }
 }
 
@@ -111,8 +133,10 @@ impl Default for NamePatterns {
             Rule::ALL
                 .iter()
                 .filter_map(|rule| {
-                    let pattern = Self::default_pattern(*rule)?;
-                    let pattern = NamePattern::new(&pattern).expect("default patterns are valid");
+                    let pattern = LazyPattern {
+                        default: Self::default_pattern(*rule)?,
+                        compiled: OnceLock::new(),
+                    };
                     Some((*rule, pattern))
                 })
                 .collect(),
