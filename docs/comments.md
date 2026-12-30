@@ -1,0 +1,35 @@
+# Comments
+
+Comments turn off [rules](rules.md) or formatting for part of a script:
+
+```gdscript
+# nagg: ignore[function-arguments-number] The engine calls it like this.
+func setup(first, second, third):
+	var Data = load_data()  # nagg: ignore[function-variable-name]
+
+# nagg: disable[max-line-length]
+const LONG = "..."
+# nagg: enable[max-line-length]
+
+# nagg: file-ignore[max-public-methods]
+```
+
+| Comment                       | Applies to                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| `ignore` on its own line      | The next statement with its annotations. If it has a body, only its header. |
+| `ignore` at the end of a line | That line                                                                   |
+| `disable`                     | The lines up to an `enable` with the same rules and indentation             |
+| `file-ignore`                 | The whole script (must not be indented)                                     |
+
+The brackets take one or more comma-separated rule names, and an optional reason
+can follow. Use `format` to skip formatting; the formatter leaves the code as it
+is and only adjusts its indentation. Because it can't skip part of a statement,
+an end-of-line `ignore[format]` applies to the whole statement.
+
+[`invalid-suppression-comment`](rules/invalid-suppression-comment.md) and
+[`unused-suppression-comment`](rules/unused-suppression-comment.md) check
+`# nagg:` comments for mistakes and unused rules.
+
+gdtoolkit's comments still work (`# gdlint: disable=...`, `# gdlint: enable=...`,
+`# gdlint: ignore=...`, `# gdformat: off` and `# gdformat: on`) and aren't
+checked by those rules.

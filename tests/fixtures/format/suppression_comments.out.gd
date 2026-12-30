@@ -1,0 +1,47 @@
+extends Node
+
+# nagg: ignore[format] The columns line up.
+const MATRIX = [
+    1,   0,
+    0,   1,
+]
+var formatted = 1
+var ignored     =   1  # nagg: ignore[format]
+var multiline   =   [  1,
+    2  ]  # nagg: ignore[format]
+
+# nagg: ignore[format]
+@export
+var annotated   =   1
+
+# nagg: disable[format]
+var first       =   1
+var second      =   [ 1,2 ]
+# nagg: enable[format]
+var after = 1
+
+
+class Inner:
+	extends Node
+
+	# nagg: ignore[format, function-name] Only the header.
+	func Header( a,b ):
+		print(a, b)
+
+	# nagg: ignore[format]
+	func inline( a,b ):   return a+b
+
+
+func block(a, b):
+	if a:
+		# nagg: disable[format]
+		print( [ 1,
+		    2 ], """
+    text""" )
+		if b:
+			print( b )
+	print(a)
+	# nagg: ignore[format]
+	if a :  return
+	print( a ) ; print( b )  # nagg: ignore[format]
+	print(a)

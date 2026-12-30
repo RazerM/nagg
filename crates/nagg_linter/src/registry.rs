@@ -63,6 +63,9 @@ declare_rules! {
     // Miscellaneous
     NoElifReturn => "no-elif-return",
     NoElseReturn => "no-else-return",
+    // Comments
+    InvalidSuppressionComment => "invalid-suppression-comment",
+    UnusedSuppressionComment => "unused-suppression-comment",
 }
 
 impl Rule {

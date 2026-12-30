@@ -113,7 +113,14 @@ fn format_parsed(source: &str, parsed: &Parsed, options: &FormatOptions) -> Stri
     let line_index = LineIndex::from_source_text(source);
     let mut formatter = formatter::Formatter::new(source, &line_index, &parsed.comments, *options);
     formatter.module(&parsed.module);
-    unformatted::restore_unformatted_regions(source, formatter.finish())
+    let formatted = unformatted::restore_suppressed_code(
+        source,
+        parsed,
+        &line_index,
+        formatter.finish(),
+        options.indent,
+    );
+    unformatted::restore_unformatted_regions(source, formatted)
 }
 
 /// Checks that no comment is lost. Comments that end up on the same line merge

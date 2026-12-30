@@ -12,6 +12,7 @@ mod fix;
 mod registry;
 mod rules;
 pub mod settings;
+mod suppressions;
 
 pub use diagnostic::{Diagnostic, DiagnosticKind};
 pub use fix::{Edit, Fix, FixResult, lint_and_fix};
@@ -48,7 +49,13 @@ pub fn lint(source: &str, line_index: &LineIndex, settings: &Settings) -> Vec<Di
     checker.check_module();
     rules::check_lines(&mut checker, &parsed);
 
-    let mut diagnostics = checker.into_diagnostics();
+    let mut diagnostics = suppressions::apply_suppressions(
+        checker.into_diagnostics(),
+        source,
+        &parsed,
+        line_index,
+        settings,
+    );
     if !diagnostics.is_empty() {
         let directives = Directives::from_source(source);
         diagnostics.retain(|diagnostic| {

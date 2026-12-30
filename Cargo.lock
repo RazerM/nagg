@@ -443,6 +443,7 @@ dependencies = [
  "nagg_ast",
  "nagg_parser",
  "nagg_source_file",
+ "nagg_suppression",
  "text-size",
 ]
 
@@ -456,6 +457,7 @@ dependencies = [
  "nagg_ast",
  "nagg_parser",
  "nagg_source_file",
+ "nagg_suppression",
  "regex",
  "text-size",
 ]
@@ -477,6 +479,17 @@ name = "nagg_source_file"
 version = "0.1.0"
 dependencies = [
  "memchr",
+ "text-size",
+]
+
+[[package]]
+name = "nagg_suppression"
+version = "0.1.0"
+dependencies = [
+ "memchr",
+ "nagg_ast",
+ "nagg_parser",
+ "nagg_source_file",
  "text-size",
 ]
 

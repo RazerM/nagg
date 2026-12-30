@@ -1,0 +1,18 @@
+[package]
+name = "nagg_suppression"
+description = "Comments that turn off rules and formatting in GDScript"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+nagg_ast = { workspace = true }
+nagg_parser = { workspace = true }
+nagg_source_file = { workspace = true }
+memchr = { workspace = true }
+text-size = { workspace = true }
+
+[lints]
+workspace = true

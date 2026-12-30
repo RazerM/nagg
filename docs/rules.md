@@ -1,7 +1,8 @@
 # Rules
 
 All rules are on by default. Disable rules with
-[`disable`](configuration.md#disable) in `nagg.toml`.
+[`disable`](configuration.md#disable) in `nagg.toml` or a
+[comment](comments.md).
 
 Rules marked with 🛠️ can be fixed with `nagg check --fix`.
 
@@ -72,3 +73,12 @@ Each of these checks one kind of name against a
 | [`loop-variable-name`](rules/loop-variable-name.md)                         | `for` loop variables                                  |     |
 | [`signal-name`](rules/signal-name.md)                                       | Signals                                               |     |
 | [`sub-class-name`](rules/sub-class-name.md)                                 | Inner classes                                         |     |
+
+## Comments
+
+These check [`# nagg:` comments](comments.md).
+
+| Rule                                                                  | Finds                                 |     |
+| --------------------------------------------------------------------- | ------------------------------------- | --- |
+| [`invalid-suppression-comment`](rules/invalid-suppression-comment.md) | Mistakes such as unknown rules        |     |
+| [`unused-suppression-comment`](rules/unused-suppression-comment.md)   | Comments that don't suppress anything | 🛠️  |

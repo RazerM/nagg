@@ -12,6 +12,7 @@ fancy-regex = { workspace = true }
 nagg_ast = { workspace = true }
 nagg_parser = { workspace = true }
 nagg_source_file = { workspace = true }
+nagg_suppression = { workspace = true }
 memchr = { workspace = true }
 regex = { workspace = true }
 text-size = { workspace = true }
