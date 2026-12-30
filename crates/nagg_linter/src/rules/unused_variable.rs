@@ -23,7 +23,7 @@ pub(crate) fn unused_variable(checker: &mut Checker, scope: TextRange, body: &Su
         if checker.names.count(scope, name) == declarations {
             checker.report(
                 Rule::UnusedVariable,
-                format!("Unused variable \"{name}\""),
+                format!("Unused variable `{name}`"),
                 variable.range(),
             );
         }

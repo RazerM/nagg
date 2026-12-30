@@ -74,7 +74,7 @@ pub(crate) fn inner_class_extends(checker: &mut Checker, class: &StmtClass) {
 fn report(checker: &mut Checker, keyword: &str, problem: &str, statement: &Stmt) {
     checker.report(
         Rule::MisplacedExtends,
-        format!("\"{keyword}\" {problem}"),
+        format!("`{keyword}` {problem}"),
         statement.range(),
     );
 }

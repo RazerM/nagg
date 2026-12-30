@@ -24,7 +24,7 @@ pub(crate) fn max_public_methods(checker: &mut Checker, class: Option<Identifier
         };
         let message = match class {
             Some(name) => format!(
-                "Class \"{}\" has more than {maximum} public {noun}",
+                "Class `{}` has more than {maximum} public {noun}",
                 name.text(checker.source)
             ),
             None => format!("Script has more than {maximum} public {noun}"),

@@ -129,7 +129,7 @@ impl<'a> AnnotationVisitor<'a> {
     }
 
     fn report_misplaced(&mut self, annotation: &'a StmtAnnotation, problem: &str) {
-        let message = format!("\"@{}\" {problem}", self.name(annotation));
+        let message = format!("`@{}` {problem}", self.name(annotation));
         self.problems
             .push((Rule::MisplacedAnnotation, message, annotation));
     }
@@ -141,7 +141,7 @@ impl<'a> AnnotationVisitor<'a> {
         let Some(AnnotationInfo { targets, arguments }) = annotation_info(name) else {
             self.problems.push((
                 Rule::UnknownAnnotation,
-                format!("Unknown annotation \"@{name}\""),
+                format!("Unknown annotation `@{name}`"),
                 annotation,
             ));
             return None;
@@ -166,7 +166,7 @@ impl<'a> AnnotationVisitor<'a> {
             };
             self.problems.push((
                 Rule::AnnotationArgumentsNumber,
-                format!("\"@{name}\" takes {limit}{expected} {noun}, not {count}"),
+                format!("`@{name}` takes {limit}{expected} {noun}, not {count}"),
                 annotation,
             ));
         }
@@ -199,8 +199,8 @@ impl<'a> AnnotationVisitor<'a> {
                 });
             let message = match conflict {
                 None => continue,
-                Some(other) if other == name => format!("\"@{name}\" can only be used once"),
-                Some(other) => format!("\"@{name}\" can't be used together with \"@{other}\""),
+                Some(other) if other == name => format!("`@{name}` can only be used once"),
+                Some(other) => format!("`@{name}` can't be used together with `@{other}`"),
             };
             self.problems
                 .push((Rule::DuplicatedAnnotation, message, annotation));
@@ -257,7 +257,7 @@ impl<'a> AnnotationVisitor<'a> {
                         } else {
                             self.report_misplaced(
                                 annotation,
-                                "has to come after \"extends\" and \"class_name\"",
+                                "has to come after `extends` and `class_name`",
                             );
                         }
                     }
@@ -287,10 +287,7 @@ impl<'a> AnnotationVisitor<'a> {
     }
 
     fn report_not_in_header(&mut self, annotation: &'a StmtAnnotation) {
-        self.report_misplaced(
-            annotation,
-            "has to come before \"extends\" and \"class_name\"",
-        );
+        self.report_misplaced(annotation, "has to come before `extends` and `class_name`");
     }
 
     fn check_inner_class(&mut self, body: &'a [Stmt]) {
@@ -332,7 +329,7 @@ impl<'a> AnnotationVisitor<'a> {
                 self.apply_pending(Targets::FUNCTION, "a function");
             }
             Stmt::Enum(_) => self.apply_pending(Targets::NONE, "an enum"),
-            Stmt::Extends(_) => self.apply_pending(Targets::NONE, "\"extends\""),
+            Stmt::Extends(_) => self.apply_pending(Targets::NONE, "`extends`"),
             Stmt::Class(node) => {
                 self.apply_pending(Targets::CLASS, "a class");
                 self.check_inner_class(&node.body.body);
@@ -374,7 +371,7 @@ impl<'a> Visitor<'a> for AnnotationVisitor<'a> {
                             } else {
                                 self.report_misplaced(
                                     annotation,
-                                    "can't be between the branches of a \"match\"",
+                                    "can't be between the branches of a `match`",
                                 );
                             }
                         }

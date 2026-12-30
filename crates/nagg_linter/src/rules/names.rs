@@ -104,7 +104,7 @@ fn check_name(checker: &mut Checker, rule: Rule, identifier: Identifier) {
     };
     checker.report(
         rule,
-        format!("{description} name \"{name}\" is not valid"),
+        format!("{description} name `{name}` is not valid"),
         identifier.range(),
     );
 }

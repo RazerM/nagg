@@ -56,13 +56,13 @@ fn problems_are_sorted_by_file_and_line() {
 
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(stdout(&output), "");
-    insta::assert_snapshot!(stderr(&output), @r#"
-    second.gd:1: Error: Class-scope variable name "Xx" is not valid (class-variable-name)
-    first.gd:1: Error: Class-scope variable name "Second" is not valid (class-variable-name)
+    insta::assert_snapshot!(stderr(&output), @"
+    second.gd:1: Error: Class-scope variable name `Xx` is not valid (class-variable-name)
+    first.gd:1: Error: Class-scope variable name `Second` is not valid (class-variable-name)
     first.gd:2: Error: Definition out of order (class-definitions-order)
-    first.gd:2: Error: Constant name "third" is not valid (constant-name)
+    first.gd:2: Error: Constant name `third` is not valid (constant-name)
     Failure: 4 problems found
-    "#);
+    ");
 }
 
 #[test]
@@ -117,10 +117,10 @@ fn directories_are_searched_except_excluded_ones() {
 
     let output = check(directory.path(), &[".", "addons/script.gd"]);
 
-    insta::assert_snapshot!(stderr(&output), @r#"
-    ./game/actors/script.gd:1: Error: Class-scope variable name "Xx" is not valid (class-variable-name)
+    insta::assert_snapshot!(stderr(&output), @"
+    ./game/actors/script.gd:1: Error: Class-scope variable name `Xx` is not valid (class-variable-name)
     Failure: 1 problem found
-    "#);
+    ");
 }
 
 #[test]
@@ -140,11 +140,11 @@ fn config_of_a_parent_directory_is_used() {
 
     let output = check(&directory.path().join("game"), &["script.gd"]);
 
-    insta::assert_snapshot!(stderr(&output), @r#"
+    insta::assert_snapshot!(stderr(&output), @"
     script.gd:3: Error: File has more than 2 lines (max-file-lines)
-    script.gd:3: Error: Class-scope variable name "Xx" is not valid (class-variable-name)
+    script.gd:3: Error: Class-scope variable name `Xx` is not valid (class-variable-name)
     Failure: 2 problems found
-    "#);
+    ");
 }
 
 #[test]
@@ -185,11 +185,11 @@ fn nagg_config() {
     let output = check(directory.path(), &[]);
 
     assert_eq!(output.status.code(), Some(1));
-    insta::assert_snapshot!(stderr(&output), @r#"
+    insta::assert_snapshot!(stderr(&output), @"
     ./game/script.gd:1: Error: Line is longer than 12 characters (max-line-length)
-    ./game/script.gd:3: Error: Class-scope variable name "Xx" is not valid (class-variable-name)
+    ./game/script.gd:3: Error: Class-scope variable name `Xx` is not valid (class-variable-name)
     Failure: 2 problems found
-    "#);
+    ");
 }
 
 #[test]
@@ -225,31 +225,31 @@ fn fix() {
     let output = check(directory.path(), &arguments);
 
     assert_eq!(output.status.code(), Some(1));
-    insta::assert_snapshot!(stderr(&output), @r#"
-    fixable.gd:2: Error: Unnecessary "pass" statement (unnecessary-pass)
+    insta::assert_snapshot!(stderr(&output), @"
+    fixable.gd:2: Error: Unnecessary `pass` statement (unnecessary-pass)
     fixable.gd:3: Error: Trailing whitespace (trailing-whitespace)
     invalid.gd:2: Error: Expected a name after `var`, found `=` (syntax-error)
        |
      2 | var = 2
        |     ^
     partly_fixable.gd:2: Error: Trailing whitespace (trailing-whitespace)
-    partly_fixable.gd:3: Error: Class-scope variable name "Value" is not valid (class-variable-name)
+    partly_fixable.gd:3: Error: Class-scope variable name `Value` is not valid (class-variable-name)
     Failure: 5 problems found
     3 problems can be fixed with --fix
-    "#);
+    ");
 
     let output = check(directory.path(), &[&["--fix"], &arguments[..]].concat());
 
     assert_eq!(output.status.code(), Some(1));
-    insta::assert_snapshot!(stderr(&output), @r#"
+    insta::assert_snapshot!(stderr(&output), @"
     invalid.gd:2: Error: Expected a name after `var`, found `=` (syntax-error)
        |
      2 | var = 2
        |     ^
-    partly_fixable.gd:3: Error: Class-scope variable name "Value" is not valid (class-variable-name)
+    partly_fixable.gd:3: Error: Class-scope variable name `Value` is not valid (class-variable-name)
     Fixed 3 problems
     Failure: 2 problems found
-    "#);
+    ");
     assert_eq!(
         fs::read_to_string(&fixable).unwrap(),
         "func jump():\r\n\tprint(1)\r\n"
@@ -286,9 +286,9 @@ fn gitlab_report() {
     insta::assert_snapshot!(stdout(&output), @r#"
     [
       {
-        "description": "Class-scope variable name \"Xx\" is not valid",
+        "description": "Class-scope variable name `Xx` is not valid",
         "check_name": "class-variable-name",
-        "fingerprint": "8abf640bcd811cfb3b24c5087d6ad142",
+        "fingerprint": "402dacdfb5dcc00829227ae6b9c060b6",
         "severity": "major",
         "location": {
           "path": "script.gd",
@@ -298,9 +298,9 @@ fn gitlab_report() {
         }
       },
       {
-        "description": "Class-scope variable name \"Xx\" is not valid",
+        "description": "Class-scope variable name `Xx` is not valid",
         "check_name": "class-variable-name",
-        "fingerprint": "df7c0386aa25eacd74b36d471d7c1798",
+        "fingerprint": "db60711b5007ac9079c7097491f01559",
         "severity": "major",
         "location": {
           "path": "script.gd",
@@ -335,10 +335,10 @@ fn current_directory_is_the_default() {
     let output = check(directory.path(), &[]);
 
     assert_eq!(output.status.code(), Some(1));
-    insta::assert_snapshot!(stderr(&output), @r#"
-    ./script.gd:1: Error: Class-scope variable name "Xx" is not valid (class-variable-name)
+    insta::assert_snapshot!(stderr(&output), @"
+    ./script.gd:1: Error: Class-scope variable name `Xx` is not valid (class-variable-name)
     Failure: 1 problem found
-    "#);
+    ");
 }
 
 #[test]

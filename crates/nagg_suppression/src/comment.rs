@@ -71,21 +71,21 @@ impl fmt::Display for SuppressionErrorKind {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::UnknownAction => formatter.write_str(
-                "Expected \"ignore[...]\", \"disable[...]\", \"enable[...]\" or \"file-ignore[...]\" after \"nagg:\"",
+                "Expected `ignore[...]`, `disable[...]`, `enable[...]` or `file-ignore[...]` after `nagg:`",
             ),
-            Self::MissingBracket => formatter.write_str("Expected \"]\" after rule names"),
+            Self::MissingBracket => formatter.write_str("Expected `]` after rule names"),
             Self::MissingName => {
                 formatter.write_str("Expected at least one rule name between the brackets")
             }
             Self::FollowsCode(action) => {
-                write!(formatter, "\"{}\" has to be on its own line", action.name())
+                write!(formatter, "`{}` has to be on its own line", action.name())
             }
-            Self::IndentedFileIgnore => formatter.write_str("\"file-ignore\" can't be indented"),
+            Self::IndentedFileIgnore => formatter.write_str("`file-ignore` can't be indented"),
             Self::UnmatchedDisable => formatter.write_str(
-                "\"disable\" has no matching \"enable\" with the same rules and indentation",
+                "`disable` has no matching `enable` with the same rules and indentation",
             ),
             Self::UnmatchedEnable => formatter.write_str(
-                "\"enable\" has no matching \"disable\" with the same rules and indentation",
+                "`enable` has no matching `disable` with the same rules and indentation",
             ),
         }
     }

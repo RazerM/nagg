@@ -36,7 +36,7 @@ pub(crate) fn class_definitions_order(
                 } else {
                     let message = match class {
                         Some(name) => format!(
-                            "Definition out of order in class \"{}\"",
+                            "Definition out of order in class `{}`",
                             name.text(checker.source)
                         ),
                         None => "Definition out of order".to_string(),
@@ -50,7 +50,7 @@ pub(crate) fn class_definitions_order(
             }
             _ => checker.report(
                 Rule::ClassDefinitionsOrder,
-                format!("Option \"class-definitions-order\" doesn't include \"{section}\""),
+                format!("Option `class-definitions-order` doesn't include `{section}`"),
                 declaration_range(statement),
             ),
         }

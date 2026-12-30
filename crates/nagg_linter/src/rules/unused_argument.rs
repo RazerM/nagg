@@ -12,7 +12,7 @@ pub(crate) fn unused_argument(checker: &mut Checker, function: &StmtFunction) {
         if !name.starts_with('_') && checker.names.count(function.range(), name) == 1 {
             checker.report(
                 Rule::UnusedArgument,
-                format!("Unused function argument \"{name}\""),
+                format!("Unused function argument `{name}`"),
                 parameter.name.range(),
             );
         }

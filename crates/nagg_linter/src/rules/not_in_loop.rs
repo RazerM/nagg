@@ -10,7 +10,7 @@ pub(crate) fn not_in_loop(checker: &mut Checker, statement: &Stmt) {
     let keyword = &checker.source[statement.range()];
     checker.report(
         Rule::NotInLoop,
-        format!("\"{keyword}\" outside of a loop"),
+        format!("`{keyword}` outside of a loop"),
         statement.range(),
     );
 }

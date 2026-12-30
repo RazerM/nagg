@@ -16,7 +16,7 @@ pub(crate) fn function_arguments_number(checker: &mut Checker, function: &StmtFu
         checker.report(
             Rule::FunctionArgumentsNumber,
             format!(
-                "Function \"{}\" has more than {maximum} {noun}",
+                "Function `{}` has more than {maximum} {noun}",
                 function.name.text(checker.source)
             ),
             TextRange::new(function.range.start(), function.name.range.end()),

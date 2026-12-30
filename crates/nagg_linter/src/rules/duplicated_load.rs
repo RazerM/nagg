@@ -26,7 +26,7 @@ pub(crate) fn duplicated_load(checker: &mut Checker, module: &Module) {
         if !seen.insert(text.trim_matches(['"', '\''])) {
             checker.report(
                 Rule::DuplicatedLoad,
-                format!("Duplicate load of {text}"),
+                format!("Duplicate load of `{text}`"),
                 path.range,
             );
         }

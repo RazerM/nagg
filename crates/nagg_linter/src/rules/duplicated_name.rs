@@ -25,7 +25,7 @@ pub(crate) fn duplicated_name(checker: &mut Checker, module: &Module) {
         checker.report(
             Rule::DuplicatedName,
             format!(
-                "\"{name}\" is already the name of {} on line {line}",
+                "`{name}` is already the name of {} on line {line}",
                 duplicate.first.description
             ),
             duplicate.identifier.range(),

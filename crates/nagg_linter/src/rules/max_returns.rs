@@ -24,7 +24,7 @@ pub(crate) fn max_returns(checker: &mut Checker, function: &StmtFunction) {
         checker.report(
             Rule::MaxReturns,
             format!(
-                "Function \"{}\" has more than {maximum} return {noun}",
+                "Function `{}` has more than {maximum} return {noun}",
                 function.name.text(checker.source)
             ),
             TextRange::at(last.start(), TextSize::of("return")),

@@ -27,7 +27,7 @@ pub(crate) fn unnecessary_pass(checker: &mut Checker, body: &[Stmt]) {
             };
             checker.report_with_fix(
                 Rule::UnnecessaryPass,
-                "Unnecessary \"pass\" statement",
+                "Unnecessary `pass` statement",
                 statement.range(),
                 fix,
             );

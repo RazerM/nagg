@@ -455,7 +455,7 @@ impl<'src> Lexer<'src> {
             _ => {
                 self.advance(character.len_utf8());
                 self.push_error(
-                    format!("Invalid character {character:?}"),
+                    format!("Invalid character `{}`", character.escape_debug()),
                     self.range(start),
                 );
                 return None;

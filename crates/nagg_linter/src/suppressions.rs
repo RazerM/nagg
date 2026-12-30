@@ -74,7 +74,7 @@ pub(crate) fn apply_suppressions(
             } else if name != FORMAT {
                 report(
                     Rule::InvalidSuppressionComment,
-                    format!("Unknown rule \"{name}\""),
+                    format!("Unknown rule `{name}`"),
                     *range,
                     None,
                 );
@@ -95,7 +95,7 @@ pub(crate) fn apply_suppressions(
         }
         let names: Vec<String> = unused
             .iter()
-            .map(|index| format!("\"{}\"", &source[suppression.comment.names[*index]]))
+            .map(|index| format!("`{}`", &source[suppression.comment.names[*index]]))
             .collect();
         let list = match names.as_slice() {
             [only] => only.clone(),
