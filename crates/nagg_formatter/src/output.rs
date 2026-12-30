@@ -343,8 +343,8 @@ impl Insertion {
 
 /// Number of columns `text` takes up. Tabs count as four, like gdtoolkit does.
 pub(crate) fn text_width(text: &str) -> usize {
-    if text.is_ascii() {
-        text.len() + 3 * text.bytes().filter(|byte| *byte == b'\t').count()
+    if text.bytes().all(|byte| byte.is_ascii() && byte != b'\t') {
+        text.len()
     } else {
         text.chars()
             .map(|character| if character == '\t' { 4 } else { 1 })
