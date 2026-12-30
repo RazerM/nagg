@@ -9,3 +9,8 @@ string are ignored.
 
 Godot rejects mixed indentation outside brackets, and the indentation looks
 different depending on the width of a tab.
+
+## See also
+
+- [`inconsistent-indentation`](inconsistent-indentation.md) covers scripts where
+  some lines use tabs and others use spaces.

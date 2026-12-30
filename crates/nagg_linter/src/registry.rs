@@ -52,6 +52,7 @@ declare_rules! {
     TrailingWhitespace => "trailing-whitespace",
     MaxLineLength => "max-line-length",
     MixedTabsAndSpaces => "mixed-tabs-and-spaces",
+    InconsistentIndentation => "inconsistent-indentation",
     // Miscellaneous
     NoElifReturn => "no-elif-return",
     NoElseReturn => "no-else-return",

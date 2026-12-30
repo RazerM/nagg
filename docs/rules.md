@@ -3,6 +3,14 @@
 All rules are on by default. Disable rules with
 [`disable`](configuration.md#disable) in `nagg.toml`.
 
+## Errors
+
+Godot can't load scripts with these problems.
+
+| Rule                                                            | Finds                                                                         |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [`inconsistent-indentation`](rules/inconsistent-indentation.md) | Lines indented with spaces in a script that uses tabs, or the other way round |
+
 ## Likely mistakes
 
 | Rule                                                          | Finds                                     |

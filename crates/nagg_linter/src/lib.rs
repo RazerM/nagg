@@ -43,7 +43,7 @@ pub fn lint(source: &str, line_index: &LineIndex, settings: &Settings) -> Vec<Di
     };
     let mut checker = Checker::new(source, &parsed.module, line_index, settings);
     checker.check_module();
-    rules::check_lines(&mut checker);
+    rules::check_lines(&mut checker, &parsed);
 
     let mut diagnostics = checker.into_diagnostics();
     if !diagnostics.is_empty() {
