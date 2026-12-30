@@ -12,8 +12,8 @@ pub enum Expr {
     /// `$Path/To/Node` or `%UniqueName`
     GetNode(TextRange),
     Paren(Box<ExprParen>),
-    Array(ExprArray),
-    Dictionary(ExprDictionary),
+    Array(Box<ExprArray>),
+    Dictionary(Box<ExprDictionary>),
     Call(Box<ExprCall>),
     Attribute(Box<ExprAttribute>),
     Subscript(Box<ExprSubscript>),

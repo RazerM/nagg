@@ -382,11 +382,11 @@ impl Parser<'_> {
             })?;
         self.pop_multiline();
         let close = self.expect(TokenKind::BracketClose, "or `,` after the element")?;
-        Ok(Expr::Array(ExprArray {
+        Ok(Expr::Array(Box::new(ExprArray {
             range: open.range.cover(close.range),
             elements,
             has_trailing_comma,
-        }))
+        })))
     }
 
     fn parse_dictionary(&mut self) -> Result<Expr> {
@@ -429,12 +429,12 @@ impl Parser<'_> {
         })?;
         self.pop_multiline();
         let close = self.expect(TokenKind::BraceClose, "or `,` after the value")?;
-        Ok(Expr::Dictionary(ExprDictionary {
+        Ok(Expr::Dictionary(Box::new(ExprDictionary {
             range: open.range.cover(close.range),
             style: style.unwrap_or(DictionaryStyle::Colon),
             entries,
             has_trailing_comma,
-        }))
+        })))
     }
 
     /// Parses `$A/B`, `$"A/B"`, `%Unique` and combinations such as `$A/%B`.
@@ -553,11 +553,11 @@ impl Parser<'_> {
                     parser.pop_multiline();
                     let close =
                         parser.expect(TokenKind::BracketClose, "or `,` after the pattern")?;
-                    Ok(Expr::Array(ExprArray {
+                    Ok(Expr::Array(Box::new(ExprArray {
                         range: token.range.cover(close.range),
                         elements,
                         has_trailing_comma,
-                    }))
+                    })))
                 }
                 TokenKind::BraceOpen => {
                     parser.push_multiline(true);
@@ -566,12 +566,12 @@ impl Parser<'_> {
                         parser.parse_list(TokenKind::BraceClose, Self::parse_pattern_entry)?;
                     parser.pop_multiline();
                     let close = parser.expect(TokenKind::BraceClose, "or `,` after the pattern")?;
-                    Ok(Expr::Dictionary(ExprDictionary {
+                    Ok(Expr::Dictionary(Box::new(ExprDictionary {
                         range: token.range.cover(close.range),
                         style: DictionaryStyle::Colon,
                         entries,
                         has_trailing_comma,
-                    }))
+                    })))
                 }
                 _ => parser.parse_expression("a pattern"),
             }
