@@ -1,0 +1,97 @@
+# Differences from gdtoolkit
+
+## Both commands
+
+- Files are processed in parallel. Messages stay in the order of the files.
+- The parser follows Godot, so it accepts scripts that gdtoolkit can't parse and
+  rejects some that gdtoolkit accepts, such as those with invalid escapes in
+  strings or parameters after a rest parameter.
+- Parse errors are reported as `path:line: Error: message (syntax-error)` or
+  `(invalid-dedent)`, followed by the offending line.
+- Invalid arguments and configs exit with 2 instead of 1.
+- Without paths, the commands use the current directory.
+- There is no `--dump-default-config`.
+
+## `nagg format`
+
+- Multiline lambdas in brackets end in a way that Godot accepts. See
+  [below](#multiline-lambdas-inside-brackets).
+- Comments stay with the code they are next to in the source. gdtoolkit can move
+  a comment into another lambda, or fail because it would lose one.
+- Safety checks (`safety_checks` in gdtoolkit) are on by default: the output
+  must parse, keep the same syntax tree and comments, and not change if
+  formatted again. On failure, the file is left unchanged and the command fails.
+  Turn them off with `--fast` or `safety-checks = false`.
+- Files are written atomically, so an interrupted run won't leave a file
+  half-written.
+- Backslashes in raw strings are kept. gdtoolkit removes them from escaped
+  quotes, which changes the value.
+- Comments in empty brackets are indented, comments after an annotation's
+  opening parenthesis stay on that line, and long calls in `match` patterns are
+  split.
+
+## `nagg check`
+
+- Parse errors count as problems and are included in the GitLab report.
+- Problems are sorted by line.
+- Some rules use different message wording (the rule names stay the same).
+- [`comparison-with-itself`](rules/comparison-with-itself.md) finds comparisons
+  anywhere in an expression.
+- [`no-else-return`](rules/no-else-return.md) and
+  [`no-elif-return`](rules/no-elif-return.md) don't treat `_ when condition` as
+  a branch that always matches.
+- [`unnecessary-pass`](rules/unnecessary-pass.md) accepts
+  `class Inner extends Node: pass`.
+- The [rules for errors](rules.md#errors) and [for comments](rules.md#comments)
+  are additional.
+
+## Multiline lambdas inside brackets
+
+Godot ignores most indentation inside brackets. When a multiline lambda ends,
+the next line has to return to the level of an enclosing block, or stay at the
+level of the lambda's own body. Brackets don't establish a level.
+
+The [valid input](../tests/fixtures/valid/lambda_in_array.gd) contains a lambda
+inside an array in a dictionary. Running `gdformat -s 4 -` on this input with
+gdtoolkit 4.8.0 produces the [invalid output](../tests/fixtures/invalid/lambda_in_array.gd).
+The bracket on line 11 is indented eight spaces, but Godot only accepts zero,
+four or sixteen there. gdtoolkit's `gdparse` and `gdlint` accept that output.
+
+`nagg check` reports the bracket.
+
+```text
+lambda_in_array.gd:11: Error: Unindent to column 8 after a multiline lambda doesn't match an enclosing block, expected 0, 4 or 16 (invalid-dedent)
+```
+
+`nagg format` ends the lambda with a comma, after which indentation is free
+again.
+
+```gdscript
+        [
+            func(node):
+                node.show()
+                node.set_process(true),
+        ]
+```
+
+Where a comma isn't possible, the bracket goes on the lambda's last line. A
+lambda that ends in a `match` is the exception, because only a line with less
+indentation ends a `match`.
+
+To check the fixtures with Godot, run these commands from the repository root.
+
+```sh
+godot --headless --check-only --script tests/fixtures/valid/lambda_in_array.gd
+godot --headless --check-only --script tests/fixtures/invalid/lambda_in_array.gd
+```
+
+Check the output for `Unindent doesn't match the previous indentation level`
+on the second script only. Godot 4.8 stable can exit with status zero even
+when it reports a parse error.
+
+## Known gaps
+
+Godot rejects some scripts that `nagg check` accepts. Nagg doesn't resolve types
+or other files, and doesn't check inherited names, annotation argument types,
+export/type compatibility, or unbalanced `@warning_ignore_start` and
+`@warning_ignore_restore` pairs.
