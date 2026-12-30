@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use nagg_ast::{Identifier, MatchItem, Ranged, Stmt, Suite, TextRange};
 
 use crate::Rule;
@@ -10,17 +12,15 @@ pub(crate) fn unused_variable(checker: &mut Checker, scope: TextRange, body: &Su
     let mut variables = Vec::new();
     collect_variables(&body.body, &mut variables);
     let source = checker.source;
+    // The same name can be declared in several blocks.
+    let mut unused: HashMap<&str, usize> = HashMap::new();
+    for variable in &variables {
+        *unused.entry(variable.text(source)).or_default() += 1;
+    }
+    checker.names.remove_used(scope, &mut unused);
     for variable in &variables {
         let name = variable.text(source);
-        if name.starts_with('_') {
-            continue;
-        }
-        // The same name can be declared in several blocks.
-        let declarations = variables
-            .iter()
-            .filter(|other| other.text(source) == name)
-            .count();
-        if checker.names.count(scope, name) == declarations {
+        if unused.contains_key(name) && !name.starts_with('_') {
             checker.report(
                 Rule::UnusedVariable,
                 format!("Unused variable `{name}`"),

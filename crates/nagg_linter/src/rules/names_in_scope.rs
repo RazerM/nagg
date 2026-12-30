@@ -1,5 +1,7 @@
 //! Every name in a script, for finding declarations without uses.
 
+use std::collections::HashMap;
+
 use nagg_ast::visitor::{Visitor, walk_expression, walk_module, walk_statement};
 use nagg_ast::{
     Expr, ExprGetNode, Identifier, Module, NodePathPart, Parameters, PropertyKind, Stmt,
@@ -30,14 +32,39 @@ impl<'src> NameOccurrences<'src> {
     }
 
     pub(crate) fn count(&self, range: TextRange, name: &str) -> usize {
+        self.in_range(range)
+            .filter(|(_, other)| *other == name)
+            .count()
+    }
+
+    fn in_range(&self, range: TextRange) -> impl Iterator<Item = &(TextSize, &'src str)> {
         let start = self
             .names
             .partition_point(|(start, _)| *start < range.start());
         self.names[start..]
             .iter()
-            .take_while(|(start, _)| *start < range.end())
-            .filter(|(_, other)| *other == name)
-            .count()
+            .take_while(move |(start, _)| *start < range.end())
+    }
+
+    /// Counts down how often each name is declared for its occurrences in
+    /// `range`, and removes the names that occur more often.
+    pub(crate) fn remove_used(
+        &self,
+        range: TextRange,
+        declarations: &mut HashMap<&'src str, usize>,
+    ) {
+        if declarations.is_empty() {
+            return;
+        }
+        for (_, name) in self.in_range(range) {
+            match declarations.get_mut(name) {
+                Some(0) => {
+                    declarations.remove(name);
+                }
+                Some(count) => *count -= 1,
+                None => {}
+            }
+        }
     }
 }
 
@@ -109,7 +136,14 @@ impl<'a> Visitor<'a> for Collector<'_> {
             Expr::Name(name) => self.add(*name),
             Expr::Attribute(node) => {
                 self.visit_expression(&node.value);
-                self.add(node.attribute);
+                // Can't be a parameter or local variable after `self`.
+                let is_member = matches!(
+                    &node.value,
+                    Expr::Name(name) if name.text(self.source) == "self"
+                );
+                if !is_member {
+                    self.add(node.attribute);
+                }
                 return;
             }
             Expr::GetNode(node) => self.add_node_path(node),

@@ -1,0 +1,19 @@
+extends Node
+
+var speed := 1
+
+
+func hidden_member(speed: int) -> void:
+	print(self.speed)
+
+
+func several_blocks(is_first: bool) -> void:
+	if is_first:
+		var unused := 1
+	else:
+		var unused := 2
+	if is_first:
+		var used := 1
+	else:
+		var used := 2
+		print(used)
