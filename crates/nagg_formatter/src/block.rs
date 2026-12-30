@@ -15,8 +15,8 @@ pub(crate) enum BlockItem<'a> {
     /// What follows the `:` of a variable.
     Property {
         property: &'a Property,
-        /// End of the variable before the `:`.
-        variable_end: TextSize,
+        /// The variable up to the `:`.
+        variable: TextRange,
     },
     Delegate {
         delegate: &'a PropertyDelegate,
@@ -34,10 +34,9 @@ impl Ranged for BlockItem<'_> {
             Self::Statement(statement) => statement.range(),
             Self::Superclass(superclass) => superclass.range,
             // The lines above the first accessor belong to the property.
-            Self::Property {
-                property,
-                variable_end,
-            } => TextRange::new(*variable_end, property.range.end()),
+            Self::Property { property, variable } => {
+                TextRange::new(variable.end(), property.range.end())
+            }
             Self::Delegate { delegate, .. } => delegate.range,
             Self::Accessor(accessor) => accessor.range,
             Self::MatchAnnotation(annotation) => annotation.range,
@@ -92,16 +91,19 @@ enum Gap {
 }
 
 impl Formatter<'_> {
-    /// Writes `items` at the current level. `previous_line` is the source line
-    /// that the block follows. Returns the last source line of the block,
+    /// Writes `items`, the block after `header`, at the current level. Returns the last source line of the block,
     /// including comments after the last statement.
     pub(crate) fn block(
         &mut self,
         items: &[BlockItem],
         scope: BlockScope,
-        mut previous_line: usize,
+        header: Option<TextRange>,
     ) -> usize {
         let ends_lambda = self.ends_lambda;
+        // Only the block of a script without any code has no items.
+        let block_start = items.first().map(Ranged::start).unwrap_or_default();
+        let mut previous_line = header.map_or(0, |header| self.line(header.end()));
+        let block_indentation = self.block_indentation(header, block_start);
         let mut previous: Option<&BlockItem> = None;
         let mut annotations: Vec<&StmtAnnotation> = Vec::new();
         for (index, item) in items.iter().enumerate() {
@@ -143,13 +145,11 @@ impl Formatter<'_> {
         }
         self.ends_lambda = ends_lambda;
 
-        // Only the block of a script without any code has no items.
-        let block_start = items.first().map(Ranged::start).unwrap_or_default();
         if ends_lambda && let Some(last) = items.last() {
-            self.keep_comments_in_lambda(block_start, last.end());
+            self.keep_comments_in_lambda(block_indentation, last.end());
             return previous_line;
         }
-        let end_line = self.block_end_line(previous_line, block_start);
+        let end_line = self.block_end_line(previous_line, block_indentation);
         let mut gap = self.gap(previous_line, end_line);
         while gap.last() == Some(&Gap::Blank) {
             gap.pop();
@@ -208,20 +208,24 @@ impl Formatter<'_> {
         self.level = level;
     }
 
-    /// The first line that isn't part of a block any more, going by the
-    /// indentation of its first statement. Blank lines at the end of the block
-    /// aren't part of it either.
-    fn block_end_line(&self, last_line: usize, first_statement: TextSize) -> usize {
+    /// The first line that isn't part of a block any more. Comments after the
+    /// last statement are part of it if they are indented deeply enough. Blank
+    /// lines at the end of the block aren't part of it.
+    fn block_end_line(&self, last_line: usize, block_indentation: usize) -> usize {
         // The line after the last newline has no text.
         let line_count = self.line_index.line_count() - usize::from(self.source.ends_with('\n'));
         if last_line >= line_count || self.level == 0 {
             return line_count + 1;
         }
-        let block_indentation = self.block_indentation(first_statement);
         let mut end_line = last_line + 1;
         while end_line <= line_count {
             let line = &self.source[self.line_index.line_range(end_line)];
-            if !line.trim().is_empty() && indentation_width(line) < block_indentation {
+            let is_part = match line.trim_start().bytes().next() {
+                None => true,
+                Some(b'#') => indentation_width(line) >= block_indentation,
+                Some(_) => false,
+            };
+            if !is_part {
                 break;
             }
             end_line += 1;
@@ -237,16 +241,17 @@ impl Formatter<'_> {
     }
 
     /// Indentation in the source that a line needs to be part of a block.
-    fn block_indentation(&self, first_statement: TextSize) -> usize {
+    fn block_indentation(&self, header: Option<TextRange>, first_statement: TextSize) -> usize {
         let line_range = self.line_index.line_range(self.line(first_statement));
         let indentation = indentation_width(&self.source[line_range]);
         let before = TextRange::new(line_range.start(), first_statement);
         if self.source[before].trim().is_empty() {
             indentation
         } else {
-            // The block starts on the line of its header, so any line that is
-            // indented deeper than that belongs to it.
-            indentation + 1
+            // The block starts on the last line of its header, so any line that
+            // is indented deeper than the first line belongs to it.
+            let header_line = self.line(header.map_or(first_statement, TextRange::start));
+            indentation_width(&self.source[self.line_index.line_range(header_line)]) + 1
         }
     }
 
@@ -254,8 +259,7 @@ impl Formatter<'_> {
     ///
     /// What follows the lambda has to go on the line of its last statement, so
     /// these comments are only put in once that has been written.
-    fn keep_comments_in_lambda(&mut self, first_statement: TextSize, last_end: TextSize) {
-        let block_indentation = self.block_indentation(first_statement);
+    fn keep_comments_in_lambda(&mut self, block_indentation: usize, last_end: TextSize) {
         let mut comment = self.comments.first_after(last_end);
         let mut position = last_end;
         let mut is_after_comma = false;

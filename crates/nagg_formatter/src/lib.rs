@@ -48,6 +48,8 @@ pub enum FormatError {
     MixedIndentation,
     /// Formatting didn't stabilise within `MAX_PASSES` passes.
     Unstable,
+    /// The formatted script has a comment more often than the source.
+    RepeatedComment(String),
     /// The formatted script is missing a comment.
     MissingComment(String),
 }
@@ -60,6 +62,7 @@ impl fmt::Display for FormatError {
             Self::MixedIndentation => formatter.write_str("formatted code mixes tabs and spaces"),
             Self::TreeDiffers => formatter.write_str("formatted code has a different syntax tree"),
             Self::Unstable => formatter.write_str("formatting didn't stabilise"),
+            Self::RepeatedComment(_) => formatter.write_str("formatting repeated a comment"),
             Self::MissingComment(_) => formatter.write_str("formatting dropped a comment"),
         }
     }
@@ -132,7 +135,7 @@ pub fn format_parsed(source: &str, parsed: &Parsed, options: &FormatOptions) -> 
     unformatted::restore_unformatted_regions(source, parsed, &line_index, formatted, options.indent)
 }
 
-/// Checks that no comment is lost. Comments that end up on the same line merge
+/// Checks that no comment is lost or repeated. Comments that end up on the same line merge
 /// into one.
 fn check_comments(
     source: &str,
@@ -174,5 +177,8 @@ fn check_comments(
         remaining[index] = &comment[start + text.len()..];
         remaining.push(&comment[..start]);
     }
-    Ok(())
+    match remaining.iter().find(|text| !text.trim().is_empty()) {
+        Some(text) => Err(FormatError::RepeatedComment(text.trim().to_owned())),
+        None => Ok(()),
+    }
 }

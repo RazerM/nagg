@@ -469,10 +469,10 @@ impl Formatter<'_> {
 
         self.lambda_header(lambda);
         let items: Vec<BlockItem> = lambda.body.body.iter().map(BlockItem::Statement).collect();
-        let previous_line = self.line(lambda.header_end);
+        let header = TextRange::new(lambda.range.start(), lambda.header_end);
         let outer_ends_lambda = std::mem::replace(&mut self.ends_lambda, true);
         let outer_in_pattern = std::mem::replace(&mut self.in_pattern, false);
-        self.in_block(|formatter| formatter.block(&items, BlockScope::Function, previous_line));
+        self.in_block(|formatter| formatter.block(&items, BlockScope::Function, Some(header)));
         self.ends_lambda = outer_ends_lambda;
         self.in_pattern = outer_in_pattern;
         self.end_lambda();

@@ -10,7 +10,7 @@ use crate::list::{Brackets, last_character};
 
 impl Formatter<'_> {
     pub(crate) fn module(&mut self, module: &Module) {
-        self.block(&class_items(None, &module.body), BlockScope::Script, 0);
+        self.block(&class_items(None, &module.body), BlockScope::Script, None);
     }
 
     /// Writes an item on the current line. Returns its last source line,
@@ -68,7 +68,7 @@ impl Formatter<'_> {
                 self.token(while_statement.range.start(), "while ");
                 self.branch(
                     &while_statement.test,
-                    while_statement.header_end,
+                    TextRange::new(while_statement.range.start(), while_statement.header_end),
                     &while_statement.body,
                 )
             }
@@ -82,7 +82,7 @@ impl Formatter<'_> {
                 self.write(" in ");
                 self.branch(
                     &for_statement.iterable,
-                    for_statement.header_end,
+                    TextRange::new(for_statement.range.start(), for_statement.header_end),
                     &for_statement.body,
                 )
             }
@@ -242,9 +242,9 @@ impl Formatter<'_> {
         self.source_token(class.name.range);
         // The superclass is written after the `:` but precedes it in the source.
         self.write(":");
-        let previous_line = self.line(class.header_end);
+        let header = TextRange::new(class.range.start(), class.header_end);
         let items = class_items(class.superclass.as_ref(), &class.body.body);
-        self.in_block(|formatter| formatter.block(&items, BlockScope::Class, previous_line))
+        self.in_block(|formatter| formatter.block(&items, BlockScope::Class, Some(header)))
     }
 
     fn function(&mut self, function: &StmtFunction) -> usize {
@@ -262,32 +262,35 @@ impl Formatter<'_> {
         self.parameters(&function.parameters, Suffix::of_width(suffix_width));
         self.return_type(function.returns);
         match &function.body {
-            Some(body) => self.suite(function.header_end, body),
+            Some(body) => {
+                let header = TextRange::new(function.range.start(), function.header_end);
+                self.suite(header, body)
+            }
             None => self.line(function.range.end()),
         }
     }
 
     fn if_branch(&mut self, branch: &IfBranch, index: usize) -> usize {
+        let header = TextRange::new(branch.range.start(), branch.header_end);
         if let Some(test) = &branch.test {
             let keyword = if index == 0 { "if " } else { "elif " };
             self.token(branch.range.start(), keyword);
-            self.branch(test, branch.header_end, &branch.body)
+            self.branch(test, header, &branch.body)
         } else {
             self.token(branch.range.start(), "else");
-            self.suite(branch.header_end, &branch.body)
+            self.suite(header, &branch.body)
         }
     }
 
-    fn branch(&mut self, test: &Expr, header_end: TextSize, body: &Suite) -> usize {
+    fn branch(&mut self, test: &Expr, header: TextRange, body: &Suite) -> usize {
         self.header_expression(test);
-        self.suite(header_end, body)
+        self.suite(header, body)
     }
 
-    fn suite(&mut self, header_end: TextSize, body: &Suite) -> usize {
-        self.token(header_end - TextSize::new(1), ":");
-        let previous_line = self.line(header_end);
+    fn suite(&mut self, header: TextRange, body: &Suite) -> usize {
+        self.token(last_character(header), ":");
         let items: Vec<BlockItem> = body.body.iter().map(BlockItem::Statement).collect();
-        self.in_block(|formatter| formatter.block(&items, BlockScope::Function, previous_line))
+        self.in_block(|formatter| formatter.block(&items, BlockScope::Function, Some(header)))
     }
 
     fn match_statement(&mut self, statement: &StmtMatch) -> usize {
@@ -303,9 +306,9 @@ impl Formatter<'_> {
                 MatchItem::Branch(branch) => BlockItem::MatchBranch(branch),
             })
             .collect();
-        let previous_line = self.line(statement.header_end);
+        let header = TextRange::new(statement.range.start(), statement.header_end);
         let last_line =
-            self.in_block(|formatter| formatter.block(&items, BlockScope::Function, previous_line));
+            self.in_block(|formatter| formatter.block(&items, BlockScope::Function, Some(header)));
         self.end_match();
         last_line
     }
@@ -330,11 +333,12 @@ impl Formatter<'_> {
             self.write(" when ");
             self.header_expression(guard);
         }
-        self.suite(branch.header_end, &branch.body)
+        let header = TextRange::new(branch.range.start(), branch.header_end);
+        self.suite(header, &branch.body)
     }
 
     /// Writes what follows the `:` of a variable, starting on a new line.
-    pub(crate) fn property(&mut self, property: &Property, previous_line: usize) -> usize {
+    pub(crate) fn property(&mut self, property: &Property, variable: TextRange) -> usize {
         let items: Vec<BlockItem> = match &property.kind {
             PropertyKind::Delegates { delegates, .. } => delegates
                 .iter()
@@ -348,7 +352,7 @@ impl Formatter<'_> {
                 accessors.iter().map(BlockItem::Accessor).collect()
             }
         };
-        self.in_block(|formatter| formatter.block(&items, BlockScope::Class, previous_line))
+        self.in_block(|formatter| formatter.block(&items, BlockScope::Class, Some(variable)))
     }
 
     fn accessor(&mut self, accessor: &PropertyAccessor) -> usize {
@@ -360,7 +364,8 @@ impl Formatter<'_> {
         } else if accessor.has_parentheses {
             self.write("()");
         }
-        self.suite(accessor.header_end, &accessor.body)
+        let header = TextRange::new(accessor.range.start(), accessor.header_end);
+        self.suite(header, &accessor.body)
     }
 }
 
@@ -393,7 +398,7 @@ fn class_items<'a>(superclass: Option<&'a Superclass>, body: &'a [Stmt]) -> Vec<
                     .as_ref()
                     .map(|property| BlockItem::Property {
                         property,
-                        variable_end: end_of_declaration(variable),
+                        variable: TextRange::new(variable.start(), end_of_declaration(variable)),
                     }),
             );
         }

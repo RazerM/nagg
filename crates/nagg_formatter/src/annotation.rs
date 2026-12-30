@@ -109,8 +109,8 @@ impl Formatter<'_> {
         annotations: &[&StmtAnnotation],
         item: &BlockItem,
     ) -> usize {
-        if let BlockItem::Property { property, .. } = item {
-            return self.property(property, self.line(item.start()));
+        if let BlockItem::Property { property, variable } = item {
+            return self.property(property, *variable);
         }
         let Some(first_annotation) = annotations.first() else {
             self.start_statement();
