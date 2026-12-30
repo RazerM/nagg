@@ -128,7 +128,7 @@ fn code_is_aligned() {
     let directory = TempDir::new().unwrap();
     fs::write(
         directory.path().join("script.gd"),
-        "extends Node\n\nfunc jump():\n\tprint(\"跳\") if 1 == 1 else print()\n\t[\n\t\t1,\n\t\t2,\n\t\t3,\n\t\t4,\n\t\t5,\n\t\t6,\n\t]\n\n\nvar last\n",
+        "extends Node\n\nfunc jump():\n\t[\"a\", \"跳\"] if 1 == 1 else [\"abc\"]\n\t[\n\t\t1,\n\t\t2,\n\t\t3,\n\t\t4,\n\t\t5,\n\t\t6,\n\t]\n\n\nvar last\n",
     )
     .unwrap();
     fs::write(directory.path().join("unfinished.gd"), "func jump():\n").unwrap();
@@ -141,7 +141,7 @@ fn code_is_aligned() {
      --> script.gd:4:2
       |
     3 | func jump():
-    4 |     print("跳") if 1 == 1 else print()
+    4 |     ["a", "跳"] if 1 == 1 else ["abc"]
       |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     5 |     [
     6 |         1,
@@ -151,7 +151,7 @@ fn code_is_aligned() {
      --> script.gd:4:16
       |
     3 | func jump():
-    4 |     print("跳") if 1 == 1 else print()
+    4 |     ["a", "跳"] if 1 == 1 else ["abc"]
       |                    ^^^^^^
     5 |     [
     6 |         1,
@@ -161,7 +161,7 @@ fn code_is_aligned() {
       --> script.gd:5:2
        |
      3 |   func jump():
-     4 |       print("跳") if 1 == 1 else print()
+     4 |       ["a", "跳"] if 1 == 1 else ["abc"]
      5 | /     [
      6 | |         1,
      7 | |         2,

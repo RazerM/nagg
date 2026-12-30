@@ -42,6 +42,8 @@
 - Problems are sorted by line.
 - [`comparison-with-itself`](rules/comparison-with-itself.md) finds comparisons
   anywhere in an expression.
+- [`expression-not-assigned`](rules/expression-not-assigned.md) accepts calls
+  after `and` and `or`, and in `a if condition else b`.
 - [`no-else-return`](rules/no-else-return.md) and
   [`no-elif-return`](rules/no-elif-return.md) don't treat `_ when condition` as
   a branch that always matches.
