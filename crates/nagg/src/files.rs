@@ -28,20 +28,25 @@ fn find_scripts_in_directory(
     let Ok(entries) = std::fs::read_dir(directory) else {
         return;
     };
-    let mut entries: Vec<_> = entries.filter_map(Result::ok).collect();
-    entries.sort_by_key(std::fs::DirEntry::file_name);
+    let mut entries: Vec<_> = entries
+        .filter_map(Result::ok)
+        .map(|entry| (entry.file_name(), entry))
+        .collect();
+    entries.sort_unstable_by(|(left, _), (right, _)| left.cmp(right));
     let mut directories = Vec::new();
-    for entry in entries {
-        let name = entry.file_name();
+    for (name, entry) in entries {
+        let file_type = entry.file_type().ok();
         // Links to directories aren't followed, because they can be circular.
-        if entry.file_type().is_ok_and(|file_type| file_type.is_dir()) {
+        if file_type.is_some_and(|kind| kind.is_dir()) {
             if !name
                 .to_str()
                 .is_some_and(|name| excluded_directories.contains(name))
             {
                 directories.push(entry.path());
             }
-        } else if name.as_encoded_bytes().ends_with(b".gd") && !entry.path().is_dir() {
+        } else if name.as_encoded_bytes().ends_with(b".gd")
+            && (file_type.is_some_and(|kind| kind.is_file()) || !entry.path().is_dir())
+        {
             scripts.push(entry.path());
         }
     }
