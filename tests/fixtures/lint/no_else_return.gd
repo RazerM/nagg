@@ -46,3 +46,12 @@ func constants(value: int) -> void:
 	else:
 		const LIMIT := 2
 		print(LIMIT)
+
+
+func binding(value: int) -> int:
+	if value > 0:
+		match value:
+			var other:
+				return other
+	else:
+		return 0

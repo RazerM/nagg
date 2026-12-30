@@ -32,9 +32,12 @@ fn match_always_returns(statement: &StmtMatch) -> bool {
         if !always_returns(&branch.body) {
             return false;
         }
-        // A wildcard with a guard doesn't match everything.
+        // A pattern with a guard doesn't match everything.
         has_wildcard |= branch.guard.is_none()
-            && matches!(branch.patterns.as_slice(), [Expr::PatternWildcard(_)]);
+            && matches!(
+                branch.patterns.as_slice(),
+                [Expr::PatternWildcard(_) | Expr::PatternBinding(_)]
+            );
     }
     has_wildcard
 }
