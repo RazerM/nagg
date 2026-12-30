@@ -1,0 +1,21 @@
+[package]
+name = "nagg_parser"
+description = "Lexer and parser for GDScript, following Godot's indentation rules"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+nagg_ast = { workspace = true }
+memchr = { workspace = true }
+text-size = { workspace = true }
+unicode-ident = { workspace = true }
+
+[dev-dependencies]
+nagg_source_file = { workspace = true }
+insta = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "nagg_source_file"
+description = "Source text, line endings and line/column lookup"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+memchr = { workspace = true }
+text-size = { workspace = true }
+
+[lints]
+workspace = true

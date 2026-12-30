@@ -1,0 +1,94 @@
+//! Source text shared by the parser, linter and formatter.
+//!
+//! The parser only ever sees `\n` line endings and no byte order mark.
+//! [`SourceFile`] strips both on the way in and [`SourceFile::encode`] puts
+//! them back, so tools that rewrite a file don't change its encoding.
+
+mod line_index;
+
+pub use line_index::{LineColumn, LineIndex};
+
+use std::string::FromUtf8Error;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LineEnding {
+    Lf,
+    CrLf,
+}
+
+#[derive(Clone, Debug)]
+pub struct SourceFile {
+    text: String,
+    line_ending: LineEnding,
+    has_byte_order_mark: bool,
+}
+
+const BYTE_ORDER_MARK: char = '\u{feff}';
+
+impl SourceFile {
+    pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, FromUtf8Error> {
+        String::from_utf8(bytes).map(Self::new)
+    }
+
+    pub fn new(mut text: String) -> Self {
+        let has_byte_order_mark = text.starts_with(BYTE_ORDER_MARK);
+        if has_byte_order_mark {
+            text.remove(0);
+        }
+        let mut line_ending = LineEnding::Lf;
+        if memchr::memchr(b'\r', text.as_bytes()).is_some() {
+            let crlf_count = text.matches("\r\n").count();
+            let line_feed_count = memchr::memchr_iter(b'\n', text.as_bytes()).count();
+            // A file with mixed line endings is normalised to `\n`.
+            if crlf_count == line_feed_count && crlf_count > 0 {
+                line_ending = LineEnding::CrLf;
+            }
+            text = text.replace("\r\n", "\n");
+        }
+        Self {
+            text,
+            line_ending,
+            has_byte_order_mark,
+        }
+    }
+
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    pub fn line_ending(&self) -> LineEnding {
+        self.line_ending
+    }
+
+    /// Restores this file's line endings and byte order mark on `text`.
+    pub fn encode(&self, text: &str) -> String {
+        let mut encoded = String::with_capacity(text.len() + 3);
+        if self.has_byte_order_mark {
+            encoded.push(BYTE_ORDER_MARK);
+        }
+        match self.line_ending {
+            LineEnding::Lf => encoded.push_str(text),
+            LineEnding::CrLf => encoded.push_str(&text.replace('\n', "\r\n")),
+        }
+        encoded
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crlf_and_byte_order_mark_round_trip() {
+        let source = SourceFile::new("\u{feff}pass\r\npass\r\n".to_string());
+        assert_eq!(source.text(), "pass\npass\n");
+        assert_eq!(source.encode("pass\n"), "\u{feff}pass\r\n");
+    }
+
+    #[test]
+    fn mixed_line_endings_become_line_feeds() {
+        let source = SourceFile::new("pass\r\npass\n".to_string());
+        assert_eq!(source.text(), "pass\npass\n");
+        assert_eq!(source.encode("pass\n"), "pass\n");
+    }
+}
