@@ -15,3 +15,8 @@ var ReportedAgain := 1
 var DisabledFromNextLine := 1  # gdlint: disable=class-variable-name,signal-name
 var LastOne := 1
 signal Last
+# gdlint: enable=class-variable-name
+var text := """
+# gdlint: disable=class-variable-name
+"""
+var AfterString := 1

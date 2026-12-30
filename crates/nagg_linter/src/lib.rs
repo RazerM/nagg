@@ -67,7 +67,7 @@ pub fn lint_parsed(
         settings,
     );
     if !diagnostics.is_empty() {
-        let directives = Directives::from_source(source);
+        let directives = Directives::from_comments(source, &parsed.comments, line_index);
         diagnostics.retain(|diagnostic| {
             !directives.is_suppressed(diagnostic.kind.name(), diagnostic.line)
         });

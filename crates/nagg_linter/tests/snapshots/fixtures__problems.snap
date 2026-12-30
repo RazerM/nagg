@@ -46,6 +46,7 @@ directives.gd:5:5-5:13: Class-scope variable name `Reported` is not valid (class
 directives.gd:14:5-14:18: Class-scope variable name `ReportedAgain` is not valid (class-variable-name)
 directives.gd:15:5-15:25: Class-scope variable name `DisabledFromNextLine` is not valid (class-variable-name)
 directives.gd:17:1-17:12: Definition out of order (class-definitions-order)
+directives.gd:22:5-22:16: Class-scope variable name `AfterString` is not valid (class-variable-name)
 duplicated_annotation.gd:4:1-4:6: `@tool` can only be used once (duplicated-annotation)
 duplicated_annotation.gd:5:1-5:25: `@icon` can only be used once (duplicated-annotation)
 duplicated_annotation.gd:6:1-6:10: `@abstract` can only be used once (duplicated-annotation)

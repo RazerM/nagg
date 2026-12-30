@@ -7,6 +7,9 @@
 
 use std::ops::RangeInclusive;
 
+use nagg_ast::Comment;
+use nagg_source_file::LineIndex;
+
 #[derive(Debug, Default)]
 pub(crate) struct Directives<'src> {
     suppressions: Vec<(&'src str, RangeInclusive<usize>)>,
@@ -20,21 +23,24 @@ enum Action {
 }
 
 impl<'src> Directives<'src> {
-    pub(crate) fn from_source(source: &'src str) -> Self {
+    pub(crate) fn from_comments(
+        source: &'src str,
+        comments: &[Comment],
+        line_index: &LineIndex,
+    ) -> Self {
         if memchr::memmem::find(source.as_bytes(), b"gdlint").is_none() {
             return Self::default();
         }
         let mut suppressions = Vec::new();
         let mut disabled: Vec<(&str, usize)> = Vec::new();
-        for (index, text) in source.lines().enumerate() {
-            let line = index + 1;
-            for (action, names) in parse_line(text) {
+        for comment in comments {
+            let line = line_index.line(comment.range.start());
+            for (action, names) in parse_comment(&source[comment.range]) {
                 for name in names {
                     match action {
                         Action::Ignore => suppressions.push((name, line..=line + 1)),
                         Action::Disable => {
-                            let follows_code = !text.trim_start().starts_with('#');
-                            disabled.push((name, line + usize::from(follows_code)));
+                            disabled.push((name, line + usize::from(!comment.is_own_line)));
                         }
                         Action::Enable => disabled.retain(|(disabled_name, start)| {
                             let ends_here = *disabled_name == name && *start <= line;
@@ -62,14 +68,14 @@ impl<'src> Directives<'src> {
     }
 }
 
-/// Finds the first directive of each kind in a line.
-fn parse_line(line: &str) -> impl Iterator<Item = (Action, impl Iterator<Item = &str>)> {
+/// Finds the first directive of each kind in a comment.
+fn parse_comment(comment: &str) -> impl Iterator<Item = (Action, impl Iterator<Item = &str>)> {
     [Action::Enable, Action::Ignore, Action::Disable]
         .into_iter()
         .filter_map(move |action| {
-            let names = line
+            let names = comment
                 .match_indices('#')
-                .find_map(|(index, _)| parse_directive(&line[index + 1..], action))?;
+                .find_map(|(index, _)| parse_directive(&comment[index + 1..], action))?;
             Some((action, names.split(',').map(str::trim)))
         })
 }
