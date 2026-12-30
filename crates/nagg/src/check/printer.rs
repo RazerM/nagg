@@ -143,7 +143,11 @@ pub(super) fn gitlab_issues(outcomes: &[Outcome]) -> Vec<GitlabIssue<'_>> {
             // Line numbers are left out, so that fingerprints stay the same
             // when code moves.
             let name = diagnostic.kind.name();
-            let key = format!("{path}:{name}:{}", diagnostic.message);
+            let message = match diagnostic.message.rsplit_once(" on line ") {
+                Some((message, _)) => message,
+                None => &diagnostic.message,
+            };
+            let key = format!("{path}:{name}:{message}");
             let occurrence = occurrences.entry(key.clone()).or_default();
             *occurrence += 1;
             let digest = Md5::digest(format!("{key}:{occurrence}"));

@@ -552,6 +552,36 @@ fn gitlab_report() {
 }
 
 #[test]
+fn gitlab_fingerprints_stay_the_same_when_code_moves() {
+    let directory = TempDir::new().unwrap();
+    let script = directory.path().join("script.gd");
+    let arguments = ["--output-format=gitlab", "script.gd"];
+    fs::write(&script, "var state\nsignal state\n").unwrap();
+
+    let output = check(directory.path(), &arguments);
+
+    let mut before: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    fs::write(&script, "\nvar state\nsignal state\n").unwrap();
+
+    let output = check(directory.path(), &arguments);
+
+    let mut after: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let before: Vec<_> = before
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .map(|issue| issue["fingerprint"].take())
+        .collect();
+    let after: Vec<_> = after
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .map(|issue| issue["fingerprint"].take())
+        .collect();
+    assert_eq!(before, after);
+}
+
+#[test]
 fn gitlab_report_with_parse_errors() {
     let directory = TempDir::new().unwrap();
     fs::write(directory.path().join("script.gd"), "var = 2\n").unwrap();
