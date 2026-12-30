@@ -42,12 +42,14 @@ impl SourceFile {
         if memchr::memchr(b'\r', text.as_bytes()).is_some() {
             let crlf_count = text.matches("\r\n").count();
             let line_feed_count = memchr::memchr_iter(b'\n', text.as_bytes()).count();
-            // A file with mixed line endings is normalised to `\n`.
-            if crlf_count == line_feed_count && crlf_count > 0 {
+            let is_mixed = crlf_count > 0 && crlf_count < line_feed_count;
+            let normalized = text.replace("\r\n", "\n");
+            // A file with mixed line endings is normalised to `\n`, unless a
+            // carriage return before a line ending would become part of it.
+            if crlf_count > 0 && (!is_mixed || normalized.contains("\r\n")) {
                 line_ending = LineEnding::CrLf;
             }
-            let normalized = text.replace("\r\n", "\n");
-            if line_ending == LineEnding::Lf && crlf_count > 0 {
+            if is_mixed {
                 mixed_text = Some(text);
             }
             text = normalized;
@@ -74,7 +76,11 @@ impl SourceFile {
 
     /// The contents of the file, with its line endings and byte order mark.
     pub fn original(&self) -> String {
-        self.encode(self.mixed_text.as_deref().unwrap_or(&self.text))
+        match &self.mixed_text {
+            Some(text) if self.has_byte_order_mark => format!("{BYTE_ORDER_MARK}{text}"),
+            Some(text) => text.clone(),
+            None => self.encode(&self.text),
+        }
     }
 
     /// Restores this file's line endings and byte order mark on `text`.
@@ -109,5 +115,16 @@ mod tests {
         assert_eq!(source.text(), "pass\npass\n");
         assert_eq!(source.original(), "pass\r\npass\n");
         assert_eq!(source.encode("pass\n"), "pass\n");
+    }
+
+    #[test]
+    fn carriage_returns_before_mixed_line_endings_are_kept() {
+        let source = SourceFile::new("\u{feff}\"\r\r\n\"\npass\n".to_string());
+        assert_eq!(source.text(), "\"\r\n\"\npass\n");
+        assert_eq!(source.original(), "\u{feff}\"\r\r\n\"\npass\n");
+
+        let encoded = source.encode(source.text());
+        assert_eq!(encoded, "\u{feff}\"\r\r\n\"\r\npass\r\n");
+        assert_eq!(SourceFile::new(encoded).text(), source.text());
     }
 }
