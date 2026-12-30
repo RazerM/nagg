@@ -304,7 +304,7 @@ impl Parser<'_> {
                         range,
                         precedence,
                         first: left,
-                        rest: Vec::new(),
+                        rest: Vec::with_capacity(1),
                     }),
                 };
                 binary.range = range;
