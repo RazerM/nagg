@@ -1,6 +1,6 @@
 //! Every name in a script, for finding declarations without uses.
 
-use nagg_ast::visitor::{Visitor, walk_expression, walk_module, walk_parameters, walk_statement};
+use nagg_ast::visitor::{Visitor, walk_expression, walk_module, walk_statement};
 use nagg_ast::{Expr, Identifier, Module, Parameters, PropertyKind, Stmt};
 use text_size::{TextRange, TextSize};
 
@@ -21,9 +21,10 @@ impl<'src> NameOccurrences<'src> {
             names: Vec::new(),
         };
         walk_module(&mut collector, module);
-        let mut names = collector.names;
-        names.sort_unstable_by_key(|(start, _)| *start);
-        Self { names }
+        debug_assert!(collector.names.is_sorted_by_key(|(start, _)| *start));
+        Self {
+            names: collector.names,
+        }
     }
 
     pub(crate) fn count(&self, range: TextRange, name: &str) -> usize {
@@ -38,6 +39,7 @@ impl<'src> NameOccurrences<'src> {
     }
 }
 
+/// Visit names in source order so that scope lookups can use binary search.
 struct Collector<'src> {
     source: &'src str,
     names: Vec<(TextSize, &'src str)>,
@@ -70,6 +72,9 @@ impl<'a> Visitor<'a> for Collector<'_> {
             Stmt::Annotation(node) => self.add(node.name),
             Stmt::Var(node) => {
                 self.add(node.name);
+                if let Some(value) = &node.value {
+                    self.visit_expression(value);
+                }
                 if let Some(property) = &node.property
                     && let PropertyKind::Accessors(accessors) = &property.kind
                 {
@@ -77,8 +82,10 @@ impl<'a> Visitor<'a> for Collector<'_> {
                         if let Some(parameter) = accessor.parameter {
                             self.add(parameter);
                         }
+                        self.visit_suite(&accessor.body);
                     }
                 }
+                return;
             }
             Stmt::Const(node) => self.add(node.name),
             Stmt::Function(node) => self.add(node.name),
@@ -91,14 +98,20 @@ impl<'a> Visitor<'a> for Collector<'_> {
     fn visit_parameters(&mut self, parameters: &'a Parameters) {
         for parameter in &parameters.parameters {
             self.add(parameter.name);
+            if let Some(default) = &parameter.default {
+                self.visit_expression(default);
+            }
         }
-        walk_parameters(self, parameters);
     }
 
     fn visit_expression(&mut self, expression: &'a Expr) {
         match expression {
             Expr::Name(name) => self.add(*name),
-            Expr::Attribute(node) => self.add(node.attribute),
+            Expr::Attribute(node) => {
+                self.visit_expression(&node.value);
+                self.add(node.attribute);
+                return;
+            }
             Expr::GetNode(range) => self.add_node_path(*range),
             Expr::PatternBinding(node) => self.add(node.name),
             Expr::Lambda(node) => {
