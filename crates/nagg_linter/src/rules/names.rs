@@ -66,7 +66,7 @@ enum Loader {
 
 /// How `value` loads a resource, if that is all it does.
 fn loader(value: Option<&Expr>, source: &str) -> Option<Loader> {
-    let Some(Expr::Call(call)) = value else {
+    let Some(Expr::Call(call)) = value.map(Expr::without_parentheses) else {
         return None;
     };
     let Expr::Name(callee) = &call.callee else {
