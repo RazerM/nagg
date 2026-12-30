@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 use std::fmt::{Display, Write as _};
-use std::io::{self, Write as _};
+use std::io::{self, Write as _, stderr};
 use std::path::Path;
 
 use annotate_snippets::renderer::DEFAULT_LINE_NUM_STYLE;
@@ -34,6 +34,14 @@ pub(crate) fn write_text(mut stream: impl RawStream + AsLockedWrite, text: &str)
         AutoStream::auto(stream).write_all(text.as_bytes())
     } else {
         stream.write_all(text.as_bytes())
+    }
+}
+
+/// Writes to standard error. If nobody reads it, standard output still matters.
+pub(crate) fn write_errors(text: &str) -> io::Result<()> {
+    match write_text(stderr(), text) {
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+        result => result,
     }
 }
 

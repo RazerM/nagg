@@ -607,6 +607,43 @@ fn current_directory_is_the_default() {
 }
 
 #[test]
+fn closed_pipes_are_not_an_error() {
+    let directory = TempDir::new().unwrap();
+    // The problems don't fit in the buffer of a pipe, because the processes of
+    // other tests can keep the reader open for a moment.
+    fs::write(
+        directory.path().join("script.gd"),
+        "var Xx = 1\n".repeat(2_000),
+    )
+    .unwrap();
+    let closed_pipe = || {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        writer
+    };
+
+    let output = Command::new(env!("CARGO_BIN_EXE_nagg"))
+        .args(["check", "script.gd"])
+        .current_dir(directory.path())
+        .stdout(closed_pipe())
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(stderr(&output), "");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_nagg"))
+        .args(["check", "--output-format=gitlab", "missing.gd"])
+        .current_dir(directory.path())
+        .stderr(closed_pipe())
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(stdout(&output), "[]\n");
+}
+
+#[test]
 fn usage_errors() {
     let directory = TempDir::new().unwrap();
 

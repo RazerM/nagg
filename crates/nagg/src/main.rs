@@ -5,6 +5,7 @@ mod format;
 mod output;
 mod threads;
 
+use std::io;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
@@ -32,6 +33,13 @@ fn main() -> ExitCode {
         Command::Format(arguments) => format::run(&arguments),
     };
     result.unwrap_or_else(|error| {
+        let is_broken_pipe = error
+            .downcast_ref::<io::Error>()
+            .is_some_and(|error| error.kind() == io::ErrorKind::BrokenPipe);
+        if is_broken_pipe {
+            // Whoever reads the output has seen enough of it.
+            return ExitCode::SUCCESS;
+        }
         eprintln!("{error:#}");
         ExitCode::from(2)
     })

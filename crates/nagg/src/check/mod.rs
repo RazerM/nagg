@@ -14,7 +14,7 @@ use rayon::prelude::*;
 use self::printer::{Counts, Printer};
 use crate::config::{ConfigFile, ConfigSource, NaggConfig, default_excluded_directories};
 use crate::files::{describe_io_error, find_scripts, write_atomically};
-use crate::output::{has_color, write_text};
+use crate::output::{has_color, write_errors, write_text};
 use crate::threads::initialize_thread_pool;
 
 /// Check scripts for problems.
@@ -64,8 +64,13 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     let config = ConfigSource::find(&current_directory, "gdlintrc");
     if arguments.verbose {
         match &config {
-            Some(config) => eprintln!("Config file found: '{}'", config.path().display()),
-            None => eprintln!("No config file found. Using default config..."),
+            Some(config) => {
+                write_errors(&format!(
+                    "Config file found: '{}'\n",
+                    config.path().display()
+                ))?;
+            }
+            None => write_errors("No config file found. Using default config...\n")?,
         }
     }
     if let Some(source) = config {
@@ -84,7 +89,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
             result.with_context(|| format!("Invalid config file '{}'", source.path().display()))?;
     }
     if arguments.verbose {
-        eprintln!("Loaded config: {settings:#?}");
+        write_errors(&format!("Loaded config: {settings:#?}\n"))?;
     }
 
     initialize_thread_pool();
@@ -127,7 +132,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         .collect::<Vec<_>>()
         .concat();
     if is_gitlab {
-        write_text(stderr().lock(), &output)?;
+        write_errors(&output)?;
         let report = serde_json::to_string_pretty(&printer::gitlab_issues(&outcomes))?;
         writeln!(stdout(), "{report}")?;
     } else {
