@@ -25,7 +25,7 @@ pub(crate) fn no_elif_return(checker: &mut Checker, statement: &StmtIf) {
         checker.report_with_fix(
             Rule::NoElifReturn,
             "Unnecessary \"elif\" after \"return\"",
-            branch.range(),
+            keyword,
             Some(fix),
         );
     }

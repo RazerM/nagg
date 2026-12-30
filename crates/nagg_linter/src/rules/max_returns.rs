@@ -1,4 +1,4 @@
-use nagg_ast::{MatchItem, Ranged, Stmt, StmtFunction, StmtReturn};
+use nagg_ast::{MatchItem, Ranged, Stmt, StmtFunction, StmtReturn, TextRange, TextSize};
 
 use crate::Rule;
 use crate::checker::Checker;
@@ -27,7 +27,7 @@ pub(crate) fn max_returns(checker: &mut Checker, function: &StmtFunction) {
                 "Function \"{}\" has more than {maximum} return {noun}",
                 function.name.text(checker.source)
             ),
-            last.range(),
+            TextRange::at(last.start(), TextSize::of("return")),
         );
     }
 }

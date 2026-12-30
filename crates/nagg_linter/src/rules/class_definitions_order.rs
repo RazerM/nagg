@@ -1,4 +1,4 @@
-use nagg_ast::{Identifier, Ranged, Stmt, StmtVar};
+use nagg_ast::{Identifier, Ranged, Stmt, StmtVar, TextRange, TextSize};
 
 use crate::Rule;
 use crate::checker::Checker;
@@ -41,16 +41,37 @@ pub(crate) fn class_definitions_order(
                         ),
                         None => "Definition out of order".to_string(),
                     };
-                    checker.report(Rule::ClassDefinitionsOrder, message, statement.range());
+                    checker.report(
+                        Rule::ClassDefinitionsOrder,
+                        message,
+                        declaration_range(statement),
+                    );
                 }
             }
             _ => checker.report(
                 Rule::ClassDefinitionsOrder,
                 format!("Option \"class-definitions-order\" doesn't include \"{section}\""),
-                statement.range(),
+                declaration_range(statement),
             ),
         }
     }
+}
+
+/// A member up to its name, without its value or body.
+fn declaration_range(statement: &Stmt) -> TextRange {
+    let range = statement.range();
+    let name = match statement {
+        Stmt::Signal(node) => node.name,
+        Stmt::Const(node) => node.name,
+        Stmt::Var(node) => node.name,
+        Stmt::Function(node) => node.name,
+        Stmt::Enum(node) => match node.name {
+            Some(name) => name,
+            None => return TextRange::at(range.start(), TextSize::of("enum")),
+        },
+        _ => return range,
+    };
+    TextRange::new(range.start(), name.range.end())
 }
 
 /// The section a member belongs to. `pass` and inner classes can be anywhere.

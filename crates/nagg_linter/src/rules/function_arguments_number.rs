@@ -1,4 +1,4 @@
-use nagg_ast::{Ranged, StmtFunction};
+use nagg_ast::{StmtFunction, TextRange};
 
 use crate::Rule;
 use crate::checker::Checker;
@@ -19,7 +19,7 @@ pub(crate) fn function_arguments_number(checker: &mut Checker, function: &StmtFu
                 "Function \"{}\" has more than {maximum} {noun}",
                 function.name.text(checker.source)
             ),
-            function.range(),
+            TextRange::new(function.range.start(), function.name.range.end()),
         );
     }
 }

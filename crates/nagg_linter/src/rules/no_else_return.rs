@@ -26,7 +26,7 @@ pub(crate) fn no_else_return(checker: &mut Checker, body: &[Stmt]) {
             checker.report_with_fix(
                 Rule::NoElseReturn,
                 "Unnecessary \"else\" after \"return\"",
-                last.range(),
+                TextRange::at(last.start(), TextSize::of("else")),
                 fix,
             );
         }

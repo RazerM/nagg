@@ -1,3 +1,5 @@
+use text_size::{TextRange, TextSize};
+
 use crate::Rule;
 use crate::checker::Checker;
 
@@ -25,8 +27,23 @@ pub(crate) fn max_line_length(checker: &mut Checker) {
             checker.report(
                 Rule::MaxLineLength,
                 format!("Line is longer than {maximum} {noun}"),
-                range,
+                TextRange::new(range.start() + excess_start(text, checker), range.end()),
             );
         }
     }
+}
+
+/// Where the part of a line that doesn't fit starts.
+fn excess_start(line: &str, checker: &Checker) -> TextSize {
+    let mut length = 0;
+    line.chars()
+        .take_while(|character| {
+            length += match character {
+                '\t' => checker.settings.tab_characters,
+                _ => 1,
+            };
+            length <= checker.settings.max_line_length
+        })
+        .map(TextSize::of)
+        .sum()
 }
