@@ -88,6 +88,20 @@ pub struct ExprString {
     pub kind: StringKind,
 }
 
+impl ExprString {
+    /// The text between the quotes, with its escapes.
+    pub fn content<'src>(&self, source: &'src str) -> &'src str {
+        let text = &source[self.range];
+        let quoted = match self.kind {
+            StringKind::Regular => text,
+            StringKind::Raw | StringKind::StringName | StringKind::NodePath => &text[1..],
+        };
+        let is_long = quoted.starts_with("\"\"\"") || quoted.starts_with("'''");
+        let quote_length = if is_long { 3 } else { 1 };
+        &quoted[quote_length..quoted.len() - quote_length]
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct ExprGetNode {
     pub range: TextRange,

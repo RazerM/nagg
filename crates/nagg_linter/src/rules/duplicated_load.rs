@@ -25,7 +25,10 @@ pub(crate) fn duplicated_load(checker: &mut Checker, module: &Module) {
     let mut seen = HashSet::new();
     for path in paths {
         let text = &checker.source[path.range];
-        if !seen.insert(text.trim_matches(['"', '\''])) {
+        let content = path.content(checker.source);
+        // A backslash doesn't start an escape in a raw string.
+        let is_raw = path.kind == StringKind::Raw && content.contains('\\');
+        if !seen.insert((content, is_raw)) {
             checker.report(
                 Rule::DuplicatedLoad,
                 format!("Duplicate load of `{text}`"),
@@ -45,8 +48,8 @@ impl<'a> Visitor<'a> for Loads<'_> {
         if let Expr::Call(call) = expression
             && let Expr::Name(callee) = &call.callee
             && matches!(callee.text(self.source), "load" | "preload")
-            && let Some(Expr::String(path)) = call.arguments.arguments.first()
-            && path.kind == StringKind::Regular
+            && let Some(argument) = call.arguments.arguments.first()
+            && let Expr::String(path) = argument.without_parentheses()
         {
             self.paths.push(*path);
         }
