@@ -1,0 +1,124 @@
+use std::path::{Path, PathBuf};
+
+use nagg_formatter::{FormatError, FormatOptions, Indent, format, format_safely};
+
+/// Pairs from gdtoolkit that are formatted differently on purpose.
+///
+/// - `bug_136_empty_comma_separated_list`: comments in empty lists are
+///   indented.
+/// - `bug_326_multistatement_lambda_corner_case` and
+///   `bug_339_multiline_lambda`: a comma ends a multiline lambda if the bracket
+///   after it can't. gdtoolkit's output isn't valid in Godot.
+/// - `multiline_annotations_w_comments`: comments stay on the line of the
+///   bracket they follow, like in calls.
+/// - `multiline_match_statements`: calls in patterns are split if they are too
+///   long.
+/// - `rstrings`: backslashes in raw strings are kept, because they are part of
+///   the value.
+const INTENTIONAL_DIFFERENCES: [&str; 6] = [
+    "bug_136_empty_comma_separated_list",
+    "bug_326_multistatement_lambda_corner_case",
+    "bug_339_multiline_lambda",
+    "multiline_annotations_w_comments",
+    "multiline_match_statements",
+    "rstrings",
+];
+
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
+}
+
+/// The inputs in `directory` with their expected outputs, by name.
+fn pairs(directory: &str) -> Vec<(String, String, String)> {
+    let mut pairs: Vec<_> = std::fs::read_dir(fixtures().join(directory))
+        .unwrap()
+        .filter_map(|entry| {
+            let path = entry.unwrap().path();
+            let name = path.file_name()?.to_str()?.strip_suffix(".in.gd")?;
+            let input = std::fs::read_to_string(&path).unwrap();
+            let expected =
+                std::fs::read_to_string(path.with_file_name(format!("{name}.out.gd"))).unwrap();
+            Some((name.to_string(), input, expected))
+        })
+        .collect();
+    pairs.sort();
+    pairs
+}
+
+#[test]
+fn pairs_match() {
+    let options = FormatOptions::default();
+    for (name, input, expected) in pairs("format") {
+        assert_eq!(format_safely(&input, &options).unwrap(), expected, "{name}");
+        assert_eq!(format(&expected, &options).unwrap(), expected, "{name}");
+    }
+}
+
+#[test]
+fn gdtoolkit_pairs_match() {
+    let options = FormatOptions::default();
+    for (name, input, expected) in pairs("gdtoolkit/format") {
+        if INTENTIONAL_DIFFERENCES.contains(&name.as_str()) {
+            continue;
+        }
+        assert_eq!(format_safely(&input, &options).unwrap(), expected, "{name}");
+        assert_eq!(format(&expected, &options).unwrap(), expected, "{name}");
+    }
+}
+
+#[test]
+fn intentional_differences_from_gdtoolkit() {
+    let options = FormatOptions::default();
+    for (name, input, expected) in pairs("gdtoolkit/format") {
+        if INTENTIONAL_DIFFERENCES.contains(&name.as_str()) {
+            let formatted = format_safely(&input, &options).unwrap();
+            assert_ne!(formatted, expected, "{name}");
+            insta::assert_snapshot!(name, formatted);
+        }
+    }
+}
+
+#[test]
+fn pairs_are_safe_at_other_widths() {
+    for directory in ["format", "gdtoolkit/format"] {
+        for (name, input, _) in pairs(directory) {
+            for line_length in [1, 30, 60] {
+                let options = FormatOptions {
+                    line_length,
+                    indent: Indent::Spaces(4),
+                };
+                if let Err(error) = format_safely(&input, &options) {
+                    panic!("{name} at {line_length}: {error:?}");
+                }
+            }
+        }
+    }
+}
+
+/// gdtoolkit turns the valid script into the invalid one.
+#[test]
+fn lambda_in_array_stays_valid() {
+    let options = FormatOptions {
+        indent: Indent::Spaces(4),
+        ..FormatOptions::default()
+    };
+    let valid = std::fs::read_to_string(fixtures().join("valid/lambda_in_array.gd")).unwrap();
+    let invalid = std::fs::read_to_string(fixtures().join("invalid/lambda_in_array.gd")).unwrap();
+
+    insta::assert_snapshot!(format_safely(&valid, &options).unwrap());
+    assert!(matches!(
+        format_safely(&invalid, &options),
+        Err(FormatError::Parse(_))
+    ));
+}
+
+/// Every nested call has two possible layouts.
+#[test]
+fn nested_chains_take_polynomial_time() {
+    let mut source = String::from("some_value");
+    for _ in 0..60 {
+        source = format!("object.method({source}, argument)");
+    }
+
+    format_safely(&format!("var x = {source}\n"), &FormatOptions::default()).unwrap();
+}

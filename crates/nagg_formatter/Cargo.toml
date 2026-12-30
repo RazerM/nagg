@@ -1,0 +1,20 @@
+[package]
+name = "nagg_formatter"
+description = "Formatter for GDScript"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+nagg_ast = { workspace = true }
+nagg_parser = { workspace = true }
+nagg_source_file = { workspace = true }
+text-size = { workspace = true }
+
+[dev-dependencies]
+insta = { workspace = true }
+
+[lints]
+workspace = true

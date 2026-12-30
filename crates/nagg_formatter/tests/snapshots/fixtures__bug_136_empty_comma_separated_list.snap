@@ -1,0 +1,13 @@
+---
+source: crates/nagg_formatter/tests/fixtures.rs
+expression: formatted
+---
+var x = [
+	# TODO: fix indent
+]
+
+
+func foo():
+	var y = [
+		# TODO: fix indent
+	]

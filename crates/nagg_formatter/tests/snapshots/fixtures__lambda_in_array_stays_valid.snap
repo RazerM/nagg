@@ -1,0 +1,16 @@
+---
+source: crates/nagg_formatter/tests/fixtures.rs
+expression: "format_safely(&valid, &options).unwrap()"
+---
+extends SceneTree
+
+
+func callbacks() -> Dictionary:
+    return {
+        "start":
+        [
+            func(node):
+                node.show()
+                node.set_process(true),
+        ]
+    }

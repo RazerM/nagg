@@ -96,6 +96,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nagg_formatter"
+version = "0.1.0"
+dependencies = [
+ "insta",
+ "nagg_ast",
+ "nagg_parser",
+ "nagg_source_file",
+ "text-size",
+]
+
+[[package]]
 name = "nagg_parser"
 version = "0.1.0"
 dependencies = [

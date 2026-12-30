@@ -11,6 +11,7 @@ repository = "https://github.com/RazerM/nagg"
 
 [workspace.dependencies]
 nagg_ast = { path = "crates/nagg_ast" }
+nagg_parser = { path = "crates/nagg_parser" }
 nagg_source_file = { path = "crates/nagg_source_file" }
 
 insta = "1.49.0"
