@@ -75,6 +75,7 @@ duplicated_name.gd:61:10-61:15: `first` is already the name of a pattern variabl
 duplicated_name.gd:61:10-61:15: Constant name `first` is not valid (constant-name)
 duplicated_name.gd:74:7-74:12: `value` is already the name of a parameter on line 68 (duplicated-name)
 duplicated_name.gd:75:7-75:15: `callback` is already the name of a variable on line 69 (duplicated-name)
+export_groups.gd: no problems
 inconsistent_indentation.gd:10:1-10:5: Indented with spaces, but the first indented line uses tabs (inconsistent-indentation)
 inconsistent_indentation.gd:11:1-11:9: Indented with spaces, but the first indented line uses tabs (inconsistent-indentation)
 inconsistent_indentation.gd:22:1-22:13: Indented with spaces, but the first indented line uses tabs (inconsistent-indentation)

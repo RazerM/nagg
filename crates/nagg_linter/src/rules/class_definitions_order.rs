@@ -20,6 +20,11 @@ pub(crate) fn class_definitions_order(
     for statement in body {
         if let Stmt::Annotation(annotation) = statement {
             let name = annotation.name.text(checker.source);
+            // Groups are for the exported variables after them, but don't export
+            // a variable.
+            if matches!(name, "export_category" | "export_group" | "export_subgroup") {
+                continue;
+            }
             if name != "tool" {
                 annotations.push(name);
                 continue;
