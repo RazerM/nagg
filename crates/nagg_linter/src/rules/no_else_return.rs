@@ -54,7 +54,8 @@ fn remove_else(checker: &Checker, branch: &IfBranch, is_last_statement: bool) ->
     let else_line = line_index.line(branch.start());
     let else_line_range = line_index.line_range(else_line);
     let indentation = &source[TextRange::new(else_line_range.start(), branch.start())];
-    if !indentation.trim().is_empty() {
+    // A line continuation can put the `:` on another line.
+    if !indentation.trim().is_empty() || branch.header_end > else_line_range.end() {
         return None;
     }
 

@@ -77,3 +77,11 @@ func less_indentation(value: int) -> Array:
 		return [
 	value,
 		]
+
+
+func continued_header(value: int) -> int:
+	if value == 1:
+		return 1
+	else \
+	:
+		return 2
