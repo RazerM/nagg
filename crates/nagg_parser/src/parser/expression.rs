@@ -159,6 +159,15 @@ impl Parser<'_> {
         ExprString { range, kind }
     }
 
+    /// Whether the next token is a string, not a `StringName` or `NodePath`.
+    pub(super) fn at_plain_string(&self) -> bool {
+        self.at(TokenKind::String)
+            && matches!(
+                self.string(self.current.range).kind,
+                StringKind::Regular | StringKind::Raw
+            )
+    }
+
     /// Whether the name is one that can't be called or assigned to.
     fn is_value_keyword(&self, name: Identifier) -> bool {
         matches!(name.text(self.source), "self" | "true" | "false" | "null")
@@ -484,12 +493,11 @@ impl Parser<'_> {
                 state = State::Slash;
             }
             if self.at(TokenKind::String) {
-                let string = self.string(self.current.range);
-                if !matches!(string.kind, StringKind::Regular | StringKind::Raw) {
+                if !self.at_plain_string() {
                     return Err(self.unexpected("a node path"));
                 }
-                self.advance();
-                parts.push(NodePathPart::String(string));
+                let range = self.advance().range;
+                parts.push(NodePathPart::String(self.string(range)));
                 state = State::Name;
             } else if self.current.kind.is_node_name() {
                 parts.push(NodePathPart::Token(self.advance().range));

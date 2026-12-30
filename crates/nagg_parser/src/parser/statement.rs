@@ -116,7 +116,7 @@ impl Parser<'_> {
                 Ok(Stmt::Pass(range))
             }
             // Standalone strings are allowed as docstrings.
-            TokenKind::String => {
+            TokenKind::String if self.at_plain_string() => {
                 let value = self.parse_expression("a string")?;
                 self.end_statement("string")?;
                 Ok(Stmt::Expr(StmtExpr {
@@ -162,7 +162,7 @@ impl Parser<'_> {
         let start = self.current.range.start();
         let mut path = None;
         let mut names = Vec::new();
-        if self.at(TokenKind::String) {
+        if self.at_plain_string() {
             path = Some(self.advance().range);
         } else {
             names.push(self.expect_identifier("a class name or path after `extends`")?);
