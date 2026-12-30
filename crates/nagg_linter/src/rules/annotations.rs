@@ -100,7 +100,7 @@ pub(crate) fn annotations(checker: &mut Checker, module: &Module) {
         Rule::AnnotationArgumentsNumber,
         Rule::DuplicatedAnnotation,
     ];
-    if !rules.into_iter().any(|rule| checker.is_enabled(rule)) {
+    if !rules.into_iter().any(|rule| checker.is_enabled(rule)) || !checker.source.contains('@') {
         return;
     }
     let mut visitor = AnnotationVisitor {

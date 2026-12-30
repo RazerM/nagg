@@ -7,7 +7,9 @@ use crate::Rule;
 use crate::checker::Checker;
 
 pub(crate) fn duplicated_load(checker: &mut Checker, module: &Module) {
-    if !checker.is_enabled(Rule::DuplicatedLoad) {
+    if !checker.is_enabled(Rule::DuplicatedLoad)
+        || memchr::memmem::find(checker.source.as_bytes(), b"load").is_none()
+    {
         return;
     }
     let mut loads = Loads {
