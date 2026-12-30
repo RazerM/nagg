@@ -6,7 +6,7 @@ use crate::{Settings, lint};
 
 /// Maximum number of fix passes, since one fix (such as nested `else` branches)
 /// can unlock another.
-const MAX_PASSES: usize = 20;
+const MAX_PASSES: usize = 100;
 
 /// Replaces the text in `range` with `content`.
 #[derive(Clone, Debug)]
