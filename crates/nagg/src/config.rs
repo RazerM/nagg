@@ -1,4 +1,5 @@
-//! Finds and reads `nagg.toml`, and the `gdformatrc` file of gdtoolkit.
+//! Finds and reads `nagg.toml`, and the `gdlintrc` and `gdformatrc` files of
+//! gdtoolkit.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -10,7 +11,7 @@ pub(crate) const FILE_NAME: &str = "nagg.toml";
 
 pub(crate) enum ConfigSource {
     Nagg(PathBuf),
-    /// `gdformatrc`.
+    /// `gdlintrc` or `gdformatrc`.
     Gdtoolkit(PathBuf),
 }
 
@@ -44,6 +45,7 @@ fn find_file(directory: &Path, names: &[&str]) -> Option<PathBuf> {
 
 pub(crate) struct NaggConfig {
     general: ConfigFile,
+    pub(crate) check: ConfigFile,
     pub(crate) format: ConfigFile,
 }
 
@@ -60,10 +62,15 @@ impl NaggConfig {
             Some(toml::Value::Table(table)) => Ok(ConfigFile::from_toml(table)),
             Some(_) => bail!("'{name}' has to be a section"),
         };
+        let check = section("check")?;
         let format = section("format")?;
         let general = ConfigFile::from_toml(table);
         general.expect_options(&["exclude", "line-length"])?;
-        Ok(Self { general, format })
+        Ok(Self {
+            general,
+            check,
+            format,
+        })
     }
 
     pub(crate) fn line_length(&self) -> Result<Option<usize>> {
@@ -264,7 +271,7 @@ mod tests {
     #[test]
     fn nagg_config_has_sections() {
         let config = NaggConfig::parse(
-            "line-length = 80\nexclude = [\"addons\"]\n[format]\nindent-width = 2\n",
+            "line-length = 80\nexclude = [\"addons\"]\n[check]\nmax-returns = 3\n",
         )
         .unwrap();
         assert_eq!(config.line_length().unwrap(), Some(80));
@@ -272,15 +279,16 @@ mod tests {
             config.excluded_directories().unwrap(),
             HashSet::from([".git".to_string(), "addons".to_string()])
         );
-        assert_eq!(config.format.number("indent-width").unwrap(), Some(2));
+        assert_eq!(config.check.number("max-returns").unwrap(), Some(3));
+        assert_eq!(config.format.number("indent-width").unwrap(), None);
     }
 
     #[test]
     fn unknown_nagg_options_are_errors() {
         let error = NaggConfig::parse("line_length = 80\n").err().unwrap();
         assert_eq!(error.to_string(), "Unknown option 'line_length'");
-        let error = NaggConfig::parse("format = true\n").err().unwrap();
-        assert_eq!(error.to_string(), "'format' has to be a section");
+        let error = NaggConfig::parse("check = true\n").err().unwrap();
+        assert_eq!(error.to_string(), "'check' has to be a section");
     }
 
     #[test]

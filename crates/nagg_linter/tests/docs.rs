@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use nagg_linter::settings::NamePatterns;
 use nagg_linter::{Rule, Settings, lint};
 use nagg_source_file::LineIndex;
 
@@ -77,5 +78,19 @@ fn examples_have_the_problem() {
         let found = problems(example);
         assert!(found.contains(&rule.name()), "{}: {found:?}", rule.name());
         assert_eq!(problems(instead), [""; 0], "{}", rule.name());
+    }
+}
+
+#[test]
+fn configuration_has_the_default_patterns() {
+    let configuration = std::fs::read_to_string(docs_directory().join("configuration.md"))
+        .unwrap()
+        .replace("\r\n", "\n");
+    for rule in Rule::ALL {
+        let Some(pattern) = NamePatterns::default_pattern(*rule) else {
+            continue;
+        };
+        let option = format!("#### `{}`\n\n**Default**: `'{pattern}'`\n", rule.name());
+        assert!(configuration.contains(&option), "{option}");
     }
 }

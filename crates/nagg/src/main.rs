@@ -1,3 +1,4 @@
+mod check;
 mod config;
 mod files;
 mod format;
@@ -21,11 +22,13 @@ struct Arguments {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    Check(check::Arguments),
     Format(format::Arguments),
 }
 
 fn main() -> ExitCode {
     let result = match Arguments::parse().command {
+        Command::Check(arguments) => check::run(&arguments),
         Command::Format(arguments) => format::run(&arguments),
     };
     result.unwrap_or_else(|error| {
