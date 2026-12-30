@@ -23,8 +23,12 @@ const LONG = "..."
 
 The brackets take one or more comma-separated rule names, and an optional reason
 can follow. Use `format` to skip formatting; the formatter leaves the code as it
-is and only adjusts its indentation. Because it can't skip part of a statement,
-an end-of-line `ignore[format]` always applies to the whole statement.
+is and only adjusts its indentation. It can't skip part of a statement, so a
+comment inside a statement or at its end applies to the whole statement.
+
+The formatter also leaves a line with several statements as it is, such as
+`func f(): pass`, if a comment or `@warning_ignore` would otherwise only apply to
+one of them.
 
 [`invalid-suppression-comment`](rules/invalid-suppression-comment.md) and
 [`unused-suppression-comment`](rules/unused-suppression-comment.md) check

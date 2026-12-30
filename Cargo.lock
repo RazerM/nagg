@@ -497,6 +497,7 @@ name = "nagg_formatter"
 version = "0.1.0"
 dependencies = [
  "insta",
+ "memchr",
  "nagg_ast",
  "nagg_parser",
  "nagg_source_file",

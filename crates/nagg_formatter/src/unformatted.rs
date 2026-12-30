@@ -18,6 +18,9 @@ use crate::options::Indent;
 
 const FORMAT: &str = "format";
 
+/// Warnings about the header of a function, never its body.
+const FUNCTION_WARNINGS: [&str; 2] = ["native_method_override", "unused_parameter"];
+
 struct Script<'src> {
     text: &'src str,
     line_index: &'src LineIndex,
@@ -54,7 +57,7 @@ struct Excluded<'src> {
 }
 
 /// Replaces formatted code with the original for `# nagg: ignore[format]` and
-/// similar comments. Only the indentation of statements is still formatted, so
+/// similar comments, and for lines that can't be split. Only the indentation of statements is still formatted, so
 /// that they stay in the block they are in.
 pub(crate) fn restore_suppressed_code(
     source: &str,
@@ -64,7 +67,8 @@ pub(crate) fn restore_suppressed_code(
     indent: Indent,
 ) -> String {
     let suppressions = format_suppressions(source, parsed, line_index);
-    if suppressions.is_empty() {
+    let unsplittable = unsplittable_statements(source, parsed, line_index);
+    if suppressions.is_empty() && unsplittable.is_empty() {
         return formatted;
     }
     if suppressions
@@ -87,8 +91,13 @@ pub(crate) fn restore_suppressed_code(
 
     let mut regions: Vec<(RangeInclusive<usize>, RangeInclusive<usize>)> = suppressions
         .iter()
-        .filter_map(|suppression| {
-            let mut excluded = excluded(suppression, &source_script)?;
+        .filter_map(|suppression| excluded(suppression, &source_script))
+        .chain(
+            unsplittable
+                .iter()
+                .map(|first| excluded_statement(*first, &source_script)),
+        )
+        .map(|mut excluded| {
             // The end of a lambda can share a line with the code around it.
             while !(has_whole_lines(&excluded, &source_script)
                 && has_whole_lines(&excluded, &formatted_script))
@@ -99,33 +108,35 @@ pub(crate) fn restore_suppressed_code(
                 let end = excluded.headers.end.max(statement.end);
                 excluded.headers = statement.start..end;
             }
-            Some((
+            (
                 excluded_lines(&excluded, &source_script),
                 excluded_lines(&excluded, &formatted_script),
-            ))
+            )
         })
         .collect();
-    regions.sort_by_key(|(lines, _)| (*lines.start(), std::cmp::Reverse(*lines.end())));
+    regions.sort_by_key(|(lines, _)| *lines.start());
+    regions.dedup_by(|(next_source, next), (source, formatted)| {
+        let overlaps = next_source.start() <= source.end() || next.start() <= formatted.end();
+        if overlaps {
+            *source = *source.start()..=*source.end().max(next_source.end());
+            *formatted = *formatted.start()..=*formatted.end().max(next.end());
+        }
+        overlaps
+    });
 
     let strings = string_ranges(&parsed.module);
     let source_lines =
         indent_like_formatted(&source_script, &formatted_script, &strings, &indent.text());
     let formatted_lines: Vec<&str> = formatted.lines().collect();
     let mut output = String::with_capacity(formatted.len());
-    let mut next_source_line = 1;
     let mut next_line = 1;
     for (source_region, region) in regions {
-        // Comments can exclude something twice.
-        if *source_region.start() < next_source_line || *region.start() < next_line {
-            continue;
-        }
         push_lines(&mut output, &formatted_lines, next_line..*region.start());
-        next_source_line = source_region.end() + 1;
         next_line = region.end() + 1;
         push_lines(
             &mut output,
             &source_lines,
-            *source_region.start()..next_source_line,
+            *source_region.start()..source_region.end() + 1,
         );
     }
     push_lines(
@@ -219,6 +230,134 @@ fn format_suppressions(source: &str, parsed: &Parsed, line_index: &LineIndex) ->
     suppressions
 }
 
+/// The statements that can't be split into several lines, because an annotation
+/// or comment would then apply to only one of them.
+fn unsplittable_statements(source: &str, parsed: &Parsed, line_index: &LineIndex) -> Vec<usize> {
+    let has_any = |texts: &[&str]| {
+        texts
+            .iter()
+            .any(|text| memchr::memmem::find(source.as_bytes(), text.as_bytes()).is_some())
+    };
+    if !has_any(&["@warning_ignore", "##", "nagg:", "gdlint:"]) {
+        return Vec::new();
+    }
+    let headers = headers(&parsed.module, source);
+    let is_suppression = |comment: &str| comment.contains("nagg:") || comment.contains("gdlint:");
+    // Whether a comment in the brackets of a statement applies to a line with
+    // several elements.
+    let has_comment_for_elements = |index: usize| {
+        let header: &Header = &headers[index];
+        let first = parsed
+            .comments
+            .partition_point(|comment| comment.range.start() < header.range.start());
+        parsed.comments[first..]
+            .iter()
+            .take_while(|comment| comment.range.start() < header.range.end())
+            .filter(|comment| !comment.is_own_line && is_suppression(&source[comment.range]))
+            .any(|comment| {
+                let start = comment.range.start();
+                let is_in_lambda = headers
+                    .get(index + 1)
+                    .is_some_and(|next| next.range.start() < start);
+                let line_start = line_index.line_start(line_index.line(start));
+                let line = TextRange::new(line_start.max(header.range.start()), start);
+                !is_in_lambda && has_several_elements(&source[line])
+            })
+    };
+    let mut statements = Vec::new();
+    for (index, header) in headers.iter().enumerate() {
+        let line = line_index.line(header.range.end());
+        // Lambdas and superclasses are in the header of their statement.
+        let next = headers[index + 1..]
+            .iter()
+            .find(|next| next.range.start() >= header.range.end());
+        let has_next = next.is_some_and(|next| line_index.line(next.range.start()) == line);
+        if header.is_annotation {
+            continue;
+        }
+        let text = &source[header.range];
+        let is_function = text.starts_with("func") || text.starts_with("static func");
+        let annotation_count = headers[..index]
+            .iter()
+            .rev()
+            .take_while(|annotation| annotation.is_annotation)
+            .count();
+        let first = index - annotation_count;
+        let has_warning = headers[first..index]
+            .iter()
+            .map(|annotation| &source[annotation.range])
+            .filter(|annotation| annotation.starts_with("@warning_ignore"))
+            .any(|annotation| {
+                // An argument can also be a constant.
+                let arguments = annotation.split(['(', ')', ',']).skip(1);
+                let mut warnings = arguments
+                    .map(|argument| argument.trim().trim_matches(['"', '\'']))
+                    .filter(|argument| !argument.is_empty());
+                !(is_function && warnings.all(|warning| FUNCTION_WARNINGS.contains(&warning)))
+            });
+
+        let start = headers[first].range.start();
+        let next_comment = parsed
+            .comments
+            .partition_point(|comment| comment.range.start() < start);
+        let mut above_end = start;
+        let comment_above = parsed.comments[..next_comment]
+            .iter()
+            .rev()
+            .take_while(|comment| {
+                let between = TextRange::new(comment.range.end(), above_end);
+                above_end = comment.range.start();
+                comment.is_own_line && source[between].trim().is_empty()
+            })
+            .map(|comment| &source[comment.range])
+            .find(|text| is_suppression(text) && text.contains("ignore"));
+        // gdlint's comments only apply to the next line. Functions don't stay
+        // on the line of their annotations, except for `@abstract`.
+        let has_comment_above_annotation = is_function
+            && comment_above.is_some_and(|text| text.contains("gdlint:"))
+            && headers[first..index].iter().any(|annotation| {
+                line_index.line(annotation.range.end()) == line_index.line(header.range.start())
+                    && &source[annotation.range] != "@abstract"
+            });
+        let line_end = line_index.line_range(line).end();
+        let has_comment = parsed.comments[next_comment..]
+            .iter()
+            .take_while(|comment| comment.range.start() < line_end)
+            .last()
+            .filter(|comment| line_index.line(comment.range.start()) == line)
+            .is_some_and(|comment| {
+                let text = &source[comment.range];
+                is_suppression(text) || (is_function && text.starts_with("##"))
+            });
+        if has_next && (has_warning || has_comment || comment_above.is_some())
+            || has_comment_above_annotation
+            || has_comment_for_elements(index)
+        {
+            statements.push(index);
+        }
+    }
+    statements
+}
+
+/// Whether a line in brackets has a comma between elements. Commas in nested
+/// brackets don't count.
+fn has_several_elements(line: &str) -> bool {
+    let line = line.trim_end();
+    let mut depth = 0;
+    line.strip_suffix(',')
+        .unwrap_or(line)
+        .bytes()
+        .rev()
+        .any(|byte| {
+            match byte {
+                b')' | b']' | b'}' => depth += 1,
+                b'(' | b'[' | b'{' => depth -= 1,
+                _ => {}
+            }
+            byte == b',' && depth <= 0
+        })
+}
+
 fn excluded<'src>(suppression: &Suppression, source: &Script<'src>) -> Option<Excluded<'src>> {
     let Script {
         line_index,
@@ -229,6 +368,17 @@ fn excluded<'src>(suppression: &Suppression, source: &Script<'src>) -> Option<Ex
     if suppression.comment.action == Action::Disable {
         let first = first_header_from_line(headers, line_index, line);
         let last = first_header_from_line(headers, line_index, suppression.lines.end() + 1);
+        let enclosing = headers.iter().rposition(|header| {
+            let lines = header_lines(&[*header], line_index);
+            *lines.start() < line && line <= *lines.end()
+        });
+        if let Some(enclosing) = enclosing
+            && !(first < last && headers[first].range.start() < headers[enclosing].range.end())
+        {
+            let mut excluded = excluded_statement(enclosing, source);
+            excluded.headers.end = excluded.headers.end.max(last);
+            return Some(excluded);
+        }
         return (first < last).then(|| Excluded {
             headers: first..last,
             start: Some(source.line_text(line).trim()),
@@ -243,25 +393,35 @@ fn excluded<'src>(suppression: &Suppression, source: &Script<'src>) -> Option<Ex
     let is_above_statement = suppression.comment.is_own_line
         && next < headers.len()
         && source.header_line(next) <= *suppression.lines.end();
-    let mut first = if is_above_statement {
+    let first = if is_above_statement {
         next
     } else {
-        // The formatter can't leave out a part of a statement.
         headers
             .iter()
             .position(|header| header_lines(&[*header], line_index).contains(&line))?
     };
+    Some(excluded_statement(first, source))
+}
+
+/// Excludes a whole statement with everything else on its lines, because the
+/// formatter can't leave out a part of it.
+fn excluded_statement<'src>(mut first: usize, source: &Script<'src>) -> Excluded<'src> {
+    let Script {
+        line_index,
+        headers,
+        ..
+    } = source;
     while first > 0
         && (headers[first - 1].is_annotation
             || line_index.line(headers[first - 1].range.end()) == source.header_line(first))
     {
         first -= 1;
     }
-    Some(Excluded {
+    Excluded {
         headers: statement_headers(headers, line_index, first),
         start: None,
         end: None,
-    })
+    }
 }
 
 /// Whether nothing else is on the lines of the excluded statements.

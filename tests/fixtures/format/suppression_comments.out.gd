@@ -45,3 +45,19 @@ func block(a, b):
 	if a :  return
 	print( a ) ; print( b )  # nagg: ignore[format]
 	print(a)
+
+
+var parts   =   [
+    # nagg: disable[format]
+    1,2,
+    # nagg: enable[format]
+]
+
+# nagg: disable[format]
+var one     =   1
+# nagg: disable[format, class-variable-name]
+var Two     =   2
+# nagg: enable[format]
+var three   =   3
+# nagg: enable[format, class-variable-name]
+var four = 4
