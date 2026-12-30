@@ -142,17 +142,18 @@ for details and known gaps.
 
 ## Performance
 
-Wall time over a private Godot 4.8 project with 1,669 scripts and 652,560
-lines, on an Apple M1 Max with 10 cores:
+Median wall time to lint and check formatting on 1,873 scripts (228,114 lines)
+from five public Godot 4 projects. Lower is better. The scale is logarithmic.
 
-| Command                                   | gdtoolkit 4.8.0, 1 process | gdtoolkit 4.8.0, 4 processes | Nagg, 1 thread | Nagg, 4 threads |
-| ----------------------------------------- | -------------------------: | ---------------------------: | -------------: | --------------: |
-| `gdlint`, `nagg check`                    |                    129.7 s |                       28.9 s |          0.6 s |           0.2 s |
-| `gdformat --check`, `nagg format --check` |                    103.7 s |                       31.9 s |          0.6 s |           0.2 s |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/RazerM/nagg/main/scripts/benchmarks/dark.svg">
+  <img src="https://raw.githubusercontent.com/RazerM/nagg/main/scripts/benchmarks/light.svg" alt="On four threads, Nagg lints the scripts in 54.8 ms and checks formatting in 96.1 ms.">
+</picture>
 
-The gdtoolkit times are from a single run; the Nagg times are the median of
-three runs. Nearly all of the scripts were already formatted. Rewriting 1,553
-unformatted scripts from the same project takes 0.6 s on four threads.
+Measured with hyperfine 2.0.0 on four dedicated AMD EPYC 9555P vCPUs
+running Ubuntu 24.04. Each tool ran 11 times, except gdtoolkit, which ran
+three times. All used their default rules and formatting checks.
+[Reproduce the benchmarks](https://github.com/RazerM/nagg/tree/main/scripts/benchmarks).
 
 ## Development
 

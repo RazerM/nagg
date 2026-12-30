@@ -13,6 +13,47 @@ The lexer alone treats all line breaks inside brackets as insignificant.
 Linting and formatting start with a parsed script. Formatting measures one
 layout pass.
 
+## Command line
+
+The README shows Nagg at `f4d3346`, gdck 0.8.0 and gdstyle 0.8.1 (release
+builds with Rust 1.99.1), and gdtoolkit 4.8.0 on CPython 3.12.3. The machine
+was a Scaleway COMPUTE3-X4C-8G with four AMD EPYC 9555P vCPUs, 8 GiB of RAM
+and Ubuntu 24.04.5.
+
+After setup, with hyperfine 2.0.0 on `PATH`:
+
+```sh
+cargo build --locked --release
+cargo install --locked --git https://github.com/eth0net/gdck --rev 4fe3343828b13bf213941c7ec8345269b7b89f29 gdck
+cargo install --locked --git https://github.com/atelico/gdstyle --rev 9a6426c1bed5b72777ae86afdc9464a6d8a0177e gdstyle
+python3 -m venv target/benchmarks/venv
+. target/benchmarks/venv/bin/activate
+python -m pip install gdtoolkit==4.8.0
+python -B scripts/benchmarks/run.py
+python -B scripts/benchmarks/graph.py
+```
+
+Pass a tool name to `run.py` to update just its results. The graphs use the
+median wall time from the JSON files in `target/benchmarks`. Each command gets
+one untimed validation run, then 11 runs (three for gdtoolkit).
+
+For a quick comparison on small files, use
+`python -B scripts/benchmarks/run.py --fixtures`. This uses 337 of the
+[gdtoolkit fixtures](../../tests/fixtures/gdtoolkit) in this repository
+(8,161 lines). Like [gdck](https://github.com/eth0net/gdck/blob/4fe3343828b13bf213941c7ec8345269b7b89f29/tools/benchmark.py),
+we use scripts the tools can parse. We also require the formatters to pass
+their safety checks. Results go in `target/benchmarks/fixtures` and don't
+affect the graphs.
+
+Each run uses one process. gdtoolkit and gdck run serially. For Nagg and
+gdstyle we set `RAYON_NUM_THREADS` to 1 or 4.
+
+Each process reads the same unmodified scripts, including `addons`. No tool
+caches file results. gdtoolkit reuses its compiled grammar. The linters use
+their default rules, which differ. The formatters check without writing,
+with their default safety checks. How many scripts need reformatting depends
+on the tool. gdstyle also applies lint fixes when formatting.
+
 ## Corpus
 
 [setup.py](setup.py) downloads the `.gd` files at fixed revisions of five

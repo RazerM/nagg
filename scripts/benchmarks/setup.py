@@ -1,6 +1,7 @@
 """Fetch just the GDScript files, without importing or running the projects."""
 
 import hashlib
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -19,16 +20,51 @@ PROJECTS = {
 
 def verify(directory):
     digest = hashlib.sha256()
-    files = sorted(directory.rglob("*.gd"))
+    files = sorted(directory.rglob("*.gd"), key=lambda path: path.parts)
     lines = 0
     for path in files:
         contents = path.read_bytes()
         lines += len(contents.splitlines())
         digest.update(path.relative_to(directory).as_posix().encode() + b"\0")
         digest.update(contents + b"\0")
-    if digest.hexdigest() != "8f81e0b2ba4f2801bb628696675ab8cbc3ff63948b1eeba8a9c29e9511a31dda":
-        raise SystemExit(f"Unexpected corpus in {directory}. Move it aside and run setup.py.")
+    if (
+        digest.hexdigest()
+        != "8f81e0b2ba4f2801bb628696675ab8cbc3ff63948b1eeba8a9c29e9511a31dda"
+    ):
+        raise SystemExit(
+            f"Unexpected corpus in {directory}. Move it aside and run setup.py."
+        )
     print(f"{len(files):,} scripts, {lines:,} lines", flush=True)
+    return len(files)
+
+
+def copy_fixtures(directory):
+    """Use the gdtoolkit parser and formatter fixtures all four tools accept."""
+    excluded = {
+        "annotation_w_semicolon_corner_case_54280.gd",
+        "bare_return_in_lambdas.in.gd",
+        "bare_return_in_lambdas.out.gd",
+        "bug_143_comments_before_closing_bracket.in.gd",
+        "bug_143_comments_before_closing_bracket.out.gd",
+        "bug_326_multistatement_lambda_corner_case.out.gd",
+        "bug_339_multiline_lambda.out.gd",
+        "chained_comparison.gd",
+        "multiline_regular_strings.gd",
+        "multiline_regular_strings.in.gd",
+        "multiline_regular_strings.out.gd",
+        "weird_class_stmt_chain.gd",
+    }
+    fixtures = HERE.parents[1] / "tests" / "fixtures" / "gdtoolkit"
+    for group in ("valid", "format"):
+        shutil.copytree(
+            fixtures / group,
+            directory / group,
+            ignore=shutil.ignore_patterns(*excluded),
+        )
+    files = list(directory.rglob("*.gd"))
+    lines = sum(len(path.read_bytes().splitlines()) for path in files)
+    print(f"{len(files):,} fixtures, {lines:,} lines", flush=True)
+    return len(files)
 
 
 def download():
@@ -43,10 +79,20 @@ def download():
             url = f"https://github.com/{project}.git"
             subprocess.run([*git, "remote", "add", "origin", url], check=True)
             subprocess.run(
-                [*git, "fetch", "-q", "--depth=1", "--filter=blob:none", "origin", revision],
+                [
+                    *git,
+                    "fetch",
+                    "-q",
+                    "--depth=1",
+                    "--filter=blob:none",
+                    "origin",
+                    revision,
+                ],
                 check=True,
             )
-            subprocess.run([*git, "sparse-checkout", "set", "--no-cone", "*.gd"], check=True)
+            subprocess.run(
+                [*git, "sparse-checkout", "set", "--no-cone", "*.gd"], check=True
+            )
             subprocess.run([*git, "checkout", "-q", "--detach", revision], check=True)
             (repository / ".git").rename(Path(temporary) / name)
         for path in (HERE / "exclude.txt").read_text().splitlines():
