@@ -310,55 +310,75 @@ fn excluded_lines(excluded: &Excluded, script: &Script) -> RangeInclusive<usize>
     start..=end
 }
 
-/// Replaces the formatted lines between the comments with the original ones.
-/// The comments in the source and the output are matched by their order.
-pub(crate) fn restore_unformatted_regions(source: &str, formatted: String) -> String {
+/// Replaces the formatted lines between the comments with the original ones,
+/// except for the indentation of statements. The comments in the source and the
+/// output are matched by their order.
+pub(crate) fn restore_unformatted_regions(
+    source: &str,
+    parsed: &Parsed,
+    line_index: &LineIndex,
+    formatted: String,
+    indent: Indent,
+) -> String {
     if !source.contains("gdformat") {
         return formatted;
     }
-    let source_lines: Vec<&str> = source.lines().collect();
-    let source_regions = find_regions(&source_lines);
+    let source_regions = find_regions(source, parsed, line_index);
     if source_regions.is_empty() {
         return formatted;
     }
-
-    let mut lines: Vec<&str> = formatted.lines().collect();
-    let formatted_regions = find_regions(&lines);
-    for (source_region, formatted_region) in source_regions.into_iter().zip(formatted_regions).rev()
-    {
-        lines.splice(
-            formatted_region,
-            source_lines[source_region].iter().copied(),
-        );
+    // The checks of the output report why it isn't valid.
+    let Ok(formatted_parsed) = parse(&formatted) else {
+        return formatted;
+    };
+    let formatted_line_index = LineIndex::from_source_text(&formatted);
+    let formatted_regions = find_regions(&formatted, &formatted_parsed, &formatted_line_index);
+    let source_lines = indent_like_formatted(
+        &Script::new(source, parsed, line_index),
+        &Script::new(&formatted, &formatted_parsed, &formatted_line_index),
+        &string_ranges(&parsed.module),
+        &indent.text(),
+    );
+    let formatted_lines: Vec<&str> = formatted.lines().collect();
+    let mut output = String::with_capacity(formatted.len());
+    let mut next_line = 1;
+    for (source_region, region) in source_regions.into_iter().zip(formatted_regions) {
+        push_lines(&mut output, &formatted_lines, next_line..region.start);
+        push_lines(&mut output, &source_lines, source_region);
+        next_line = region.end;
     }
-    let mut restored = lines.join("\n");
-    restored.push('\n');
-    restored
+    push_lines(
+        &mut output,
+        &formatted_lines,
+        next_line..formatted_lines.len() + 1,
+    );
+    output
 }
 
 /// Lines between the comments. A region without an end extends to the end of
 /// the script.
-fn find_regions(lines: &[&str]) -> Vec<Range<usize>> {
+fn find_regions(text: &str, parsed: &Parsed, line_index: &LineIndex) -> Vec<Range<usize>> {
     let mut regions = Vec::new();
     let mut start = None;
-    for (index, line) in lines.iter().enumerate() {
-        match (directive(line), start) {
-            (Some("off"), None) => start = Some(index + 1),
+    for comment in parsed.comments.iter().filter(|comment| comment.is_own_line) {
+        let line = line_index.line(comment.range.start());
+        match (directive(&text[comment.range]), start) {
+            (Some("off"), None) => start = Some(line + 1),
             (Some("on"), Some(region_start)) => {
-                regions.push(region_start..index);
+                regions.push(region_start..line);
                 start = None;
             }
             _ => {}
         }
     }
     if let Some(start) = start {
-        regions.push(start..lines.len());
+        regions.push(start..text.lines().count() + 1);
     }
     regions
 }
 
-/// The state in a line like `# gdformat: off`.
-fn directive(line: &str) -> Option<&str> {
-    let (name, state) = line.trim().strip_prefix('#')?.split_once(':')?;
+/// The state in a comment like `# gdformat: off`.
+fn directive(comment: &str) -> Option<&str> {
+    let (name, state) = comment.trim().strip_prefix('#')?.split_once(':')?;
     (name.trim() == "gdformat").then_some(state.trim_start())
 }

@@ -112,6 +112,18 @@ fn lambda_in_array_stays_valid() {
     ));
 }
 
+/// Godot checks the indentation of the line after a lambda, even in brackets.
+#[test]
+fn excluded_code_with_mixed_indentation_is_rejected() {
+    let source =
+        "func f(list):\n    # nagg: ignore[format]\n    list.map(func(x): return x\n      )\n";
+
+    assert!(matches!(
+        format_safely(source, &FormatOptions::default()),
+        Err(FormatError::MixedIndentation)
+    ));
+}
+
 /// Every nested call has two possible layouts.
 #[test]
 fn nested_chains_take_polynomial_time() {

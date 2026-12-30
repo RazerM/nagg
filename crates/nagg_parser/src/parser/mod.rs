@@ -74,6 +74,7 @@ impl<'src> Parser<'src> {
         let LexerOutput {
             comments,
             inconsistent_indentation,
+            has_mixed_indentation,
             mut errors,
         } = self.lexer.finish();
         match result {
@@ -82,6 +83,7 @@ impl<'src> Parser<'src> {
                     module,
                     comments,
                     inconsistent_indentation,
+                    has_mixed_indentation,
                 });
             }
             Ok(_) => {}

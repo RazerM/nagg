@@ -42,6 +42,7 @@ pub fn tokens(source: &str) -> impl Iterator<Item = Token> {
 pub(crate) struct LexerOutput {
     pub(crate) comments: Vec<Comment>,
     pub(crate) inconsistent_indentation: Vec<TextRange>,
+    pub(crate) has_mixed_indentation: bool,
     pub(crate) errors: Vec<ParseError>,
 }
 
@@ -61,6 +62,7 @@ pub(crate) struct Lexer<'src> {
     /// First character of the first indented line.
     indent_character: Option<u8>,
     inconsistent_indentation: Vec<TextRange>,
+    has_mixed_indentation: bool,
     /// Stacks saved at the start of lambdas inside brackets.
     saved_indent_stacks: Vec<Vec<usize>>,
     brackets: Vec<u8>,
@@ -81,6 +83,7 @@ impl<'src> Lexer<'src> {
             indent_stack: Vec::new(),
             indent_character: None,
             inconsistent_indentation: Vec::new(),
+            has_mixed_indentation: false,
             saved_indent_stacks: Vec::new(),
             brackets: Vec::new(),
             comments: Vec::new(),
@@ -92,6 +95,7 @@ impl<'src> Lexer<'src> {
         LexerOutput {
             comments: self.comments,
             inconsistent_indentation: self.inconsistent_indentation,
+            has_mixed_indentation: self.has_mixed_indentation,
             errors: self.errors,
         }
     }
@@ -240,7 +244,9 @@ impl<'src> Lexer<'src> {
                 self.inconsistent_indentation
                     .push(self.range(indentation_start));
             }
-            let columns = self.source.as_bytes()[indentation_start..self.offset]
+            let characters = &self.source.as_bytes()[indentation_start..self.offset];
+            self.has_mixed_indentation |= characters.iter().any(|other| *other != character);
+            let columns = characters
                 .iter()
                 .map(|byte| if *byte == b'\t' { TAB_WIDTH } else { 1 })
                 .sum();

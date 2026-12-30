@@ -24,6 +24,9 @@ pub struct Parsed {
     /// script, or vice versa. Lines with insignificant indentation aren't
     /// included.
     pub inconsistent_indentation: Vec<TextRange>,
+    /// Whether tabs and spaces are mixed in the indentation of a line. Godot
+    /// rejects this if the indentation is significant.
+    pub has_mixed_indentation: bool,
 }
 
 /// Parses `source`, which has to use `\n` line endings.

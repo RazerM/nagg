@@ -44,6 +44,8 @@ pub enum FormatError {
     InvalidOutput(Vec<ParseError>),
     /// The formatted script has a different syntax tree.
     TreeDiffers,
+    /// The formatted script has indentation with tabs and with spaces.
+    MixedIndentation,
     /// Formatting didn't stabilise within `MAX_PASSES` passes.
     Unstable,
     /// The formatted script is missing a comment.
@@ -55,6 +57,7 @@ impl fmt::Display for FormatError {
         match self {
             Self::Parse(_) => formatter.write_str("the script has syntax errors"),
             Self::InvalidOutput(_) => formatter.write_str("formatted code has syntax errors"),
+            Self::MixedIndentation => formatter.write_str("formatted code mixes tabs and spaces"),
             Self::TreeDiffers => formatter.write_str("formatted code has a different syntax tree"),
             Self::Unstable => formatter.write_str("formatting didn't stabilise"),
             Self::MissingComment(_) => formatter.write_str("formatting dropped a comment"),
@@ -100,6 +103,11 @@ fn check_output(source: &str, parsed: &Parsed, formatted: &str) -> Result<Parsed
     {
         return Err(FormatError::TreeDiffers);
     }
+    if !formatted_parsed.inconsistent_indentation.is_empty()
+        || formatted_parsed.has_mixed_indentation
+    {
+        return Err(FormatError::MixedIndentation);
+    }
     check_comments(
         source,
         &parsed.comments,
@@ -121,7 +129,7 @@ pub fn format_parsed(source: &str, parsed: &Parsed, options: &FormatOptions) -> 
         formatter.finish(),
         options.indent,
     );
-    unformatted::restore_unformatted_regions(source, formatted)
+    unformatted::restore_unformatted_regions(source, parsed, &line_index, formatted, options.indent)
 }
 
 /// Checks that no comment is lost. Comments that end up on the same line merge
