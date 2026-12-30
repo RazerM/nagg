@@ -1,0 +1,52 @@
+[build-system]
+requires = ["maturin>=1.9.4,<2"]
+build-backend = "maturin"
+
+[project]
+name = "nagg"
+description = "A linter and formatter for GDScript, written in Rust"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Frazer McLean", email = "frazer@frazermclean.co.uk" },
+]
+keywords = ["gdscript", "godot", "linter", "formatter"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Topic :: Software Development :: Quality Assurance",
+]
+# The version comes from Cargo.toml.
+dynamic = ["version"]
+
+[project.urls]
+"Source Code" = "https://github.com/RazerM/nagg"
+
+[dependency-groups]
+dev = [
+    { include-group = "check-sdist" },
+]
+check-sdist = [
+    "check-sdist>=1.5.0",
+]
+
+[tool.maturin]
+bindings = "bin"
+manifest-path = "crates/nagg/Cargo.toml"
+strip = true
+locked = true
+sdist-generator = "git"
+
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "Cargo.lock" },
+    { file = "crates/*/Cargo.toml" },
+    { file = "crates/*/src/**/*.rs" },
+]
