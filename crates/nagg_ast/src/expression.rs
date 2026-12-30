@@ -10,7 +10,7 @@ pub enum Expr {
     Number(TextRange),
     String(ExprString),
     /// `$Path/To/Node` or `%UniqueName`
-    GetNode(TextRange),
+    GetNode(Box<ExprGetNode>),
     Paren(Box<ExprParen>),
     Array(Box<ExprArray>),
     Dictionary(Box<ExprDictionary>),
@@ -37,12 +37,10 @@ pub enum Expr {
 impl Ranged for Expr {
     fn range(&self) -> TextRange {
         match self {
-            Self::Number(range)
-            | Self::GetNode(range)
-            | Self::PatternRest(range)
-            | Self::PatternWildcard(range) => *range,
+            Self::Number(range) | Self::PatternRest(range) | Self::PatternWildcard(range) => *range,
             Self::Name(node) => node.range,
             Self::String(node) => node.range,
+            Self::GetNode(node) => node.range,
             Self::Paren(node) => node.range,
             Self::Array(node) => node.range,
             Self::Dictionary(node) => node.range,
@@ -88,6 +86,19 @@ pub enum StringKind {
 pub struct ExprString {
     pub range: TextRange,
     pub kind: StringKind,
+}
+
+#[derive(Clone, Debug)]
+pub struct ExprGetNode {
+    pub range: TextRange,
+    pub parts: Vec<NodePathPart>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum NodePathPart {
+    /// A name, `$`, `%` or `/`.
+    Token(TextRange),
+    String(ExprString),
 }
 
 #[derive(Clone, Debug)]

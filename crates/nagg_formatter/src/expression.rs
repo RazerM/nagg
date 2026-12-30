@@ -1,6 +1,6 @@
 use nagg_ast::{
-    DictionaryEntry, DictionaryStyle, EnumElement, Expr, ExprLambda, ExprString, Operator,
-    OperatorKind, Parameter, Parameters, Ranged, Stmt, TextRange, TextSize, TokenKind,
+    DictionaryEntry, DictionaryStyle, EnumElement, Expr, ExprLambda, ExprString, NodePathPart,
+    Operator, OperatorKind, Parameter, Parameters, Ranged, Stmt, TextRange, TextSize, TokenKind,
     TypeAnnotation, TypeHint,
 };
 
@@ -8,7 +8,7 @@ use crate::block::{BlockItem, BlockScope};
 use crate::formatter::{Formatter, Suffix};
 use crate::links::{contains_lambda, is_attribute_chain};
 use crate::list::{Brackets, last_character};
-use crate::string::{normalize_node_path, normalize_string};
+use crate::string::normalize_string;
 
 /// An operand of a chain, after the operator that joins it to the previous one.
 struct ChainOperand<'a> {
@@ -126,8 +126,13 @@ impl Formatter<'_> {
             Expr::Name(name) => self.source_token(name.range),
             Expr::Number(range) => self.source_token(*range),
             Expr::String(string) => self.string(string),
-            Expr::GetNode(range) => {
-                self.token(range.start(), &normalize_node_path(&self.source[*range]));
+            Expr::GetNode(node) => {
+                for part in &node.parts {
+                    match part {
+                        NodePathPart::Token(range) => self.source_token(*range),
+                        NodePathPart::String(string) => self.string(string),
+                    }
+                }
             }
             Expr::Paren(paren) => {
                 let inner = if self.in_pattern {

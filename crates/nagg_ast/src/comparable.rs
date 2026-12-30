@@ -5,9 +5,9 @@
 //! strings.
 
 use crate::{
-    AccessorKind, Arguments, DictionaryStyle, Expr, Identifier, MatchItem, Module, OperatorKind,
-    Parameters, Property, PropertyKind, Stmt, StmtAnnotation, StringKind, Suite, Superclass,
-    TextRange, TypeAnnotation, TypeHint,
+    AccessorKind, Arguments, DictionaryStyle, Expr, Identifier, MatchItem, Module, NodePathPart,
+    OperatorKind, Parameters, Property, PropertyKind, Stmt, StmtAnnotation, StringKind, Suite,
+    Superclass, TextRange, TypeAnnotation, TypeHint,
 };
 
 /// Whether two expressions from the same source are equivalent.
@@ -116,25 +116,6 @@ impl<'src> Writer<'src> {
         self.output.push('"');
     }
 
-    /// Writes a node path without the whitespace between its tokens.
-    fn get_node(&mut self, range: TextRange) {
-        let mut quote = None;
-        for character in self.source[range].chars() {
-            match (quote, character) {
-                (None, '"' | '\'') => {
-                    quote = Some(character);
-                    self.output.push('"');
-                }
-                (Some(open), _) if open == character => {
-                    quote = None;
-                    self.output.push('"');
-                }
-                (None, _) if character.is_whitespace() => {}
-                _ => self.output.push(character),
-            }
-        }
-    }
-
     fn arguments(&mut self, arguments: &Arguments) {
         for argument in &arguments.arguments {
             self.expression(argument);
@@ -171,7 +152,14 @@ impl<'src> Writer<'src> {
             Expr::Name(name) => self.identifier(*name),
             Expr::Number(range) => self.text(&self.source[*range]),
             Expr::String(string) => self.string(string.range, string.kind),
-            Expr::GetNode(range) => self.get_node(*range),
+            Expr::GetNode(node) => {
+                for part in &node.parts {
+                    match part {
+                        NodePathPart::Token(range) => self.output.push_str(&self.source[*range]),
+                        NodePathPart::String(string) => self.string(string.range, string.kind),
+                    }
+                }
+            }
             Expr::Paren(node) => self.expression(&node.expression),
             Expr::Array(node) => self.node("array", |writer| {
                 for element in &node.elements {

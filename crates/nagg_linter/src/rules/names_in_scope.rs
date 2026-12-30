@@ -1,7 +1,9 @@
 //! Every name in a script, for finding declarations without uses.
 
 use nagg_ast::visitor::{Visitor, walk_expression, walk_module, walk_statement};
-use nagg_ast::{Expr, Identifier, Module, Parameters, PropertyKind, Stmt};
+use nagg_ast::{
+    Expr, ExprGetNode, Identifier, Module, NodePathPart, Parameters, PropertyKind, Stmt,
+};
 use text_size::{TextRange, TextSize};
 
 /// Names sorted by where they are. Types aren't included.
@@ -52,15 +54,13 @@ impl Collector<'_> {
     }
 
     /// Adds the node names of a path such as `$Path/To/Node`.
-    fn add_node_path(&mut self, range: TextRange) {
-        let text = &self.source[range];
-        if text.contains(['"', '\'']) {
-            return;
-        }
-        for name in text.split(['$', '%', '/']) {
-            let name = name.trim();
-            if !name.is_empty() {
-                self.names.push((range.start(), name));
+    fn add_node_path(&mut self, node: &ExprGetNode) {
+        for part in &node.parts {
+            if let NodePathPart::Token(range) = part {
+                let text = &self.source[*range];
+                if !matches!(text, "$" | "%" | "/") {
+                    self.names.push((range.start(), text));
+                }
             }
         }
     }
@@ -112,7 +112,7 @@ impl<'a> Visitor<'a> for Collector<'_> {
                 self.add(node.attribute);
                 return;
             }
-            Expr::GetNode(range) => self.add_node_path(*range),
+            Expr::GetNode(node) => self.add_node_path(node),
             Expr::PatternBinding(node) => self.add(node.name),
             Expr::Lambda(node) => {
                 if let Some(name) = node.name {

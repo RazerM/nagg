@@ -58,33 +58,6 @@ pub(crate) fn normalize_string(string: &str) -> Cow<'_, str> {
     Cow::Owned(normalized)
 }
 
-/// Normalises `$Path/To/Node`, `$"Path"` and `%Unique`.
-pub(crate) fn normalize_node_path(path: &str) -> Cow<'_, str> {
-    if let Some(quotes_start) = path.find(['"', '\'']) {
-        let (prefix, string) = path.split_at(quotes_start);
-        return match (
-            normalize_string(string),
-            prefix.contains(char::is_whitespace),
-        ) {
-            (Cow::Borrowed(_), false) => Cow::Borrowed(path),
-            (string, _) => {
-                let mut normalized: String = prefix.split_whitespace().collect();
-                normalized.push_str(&string);
-                Cow::Owned(normalized)
-            }
-        };
-    }
-    if path.contains(|character: char| character.is_whitespace() || character == '\\') {
-        Cow::Owned(
-            path.chars()
-                .filter(|character| !character.is_whitespace() && *character != '\\')
-                .collect(),
-        )
-    } else {
-        Cow::Borrowed(path)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,19 +82,6 @@ mod tests {
             ("r'''\"'''", "r'\"'"),
         ] {
             assert_eq!(normalize_string(string), expected, "{string}");
-        }
-    }
-
-    #[test]
-    fn node_paths_have_no_whitespace() {
-        for (path, expected) in [
-            ("$A/B", "$A/B"),
-            ("$ A / B", "$A/B"),
-            ("$'A B'", "$\"A B\""),
-            ("%'A'", "%\"A\""),
-            ("$\"A\"", "$\"A\""),
-        ] {
-            assert_eq!(normalize_node_path(path), expected, "{path}");
         }
     }
 }

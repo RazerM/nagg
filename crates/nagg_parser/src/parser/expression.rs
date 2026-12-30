@@ -1,8 +1,9 @@
 use nagg_ast::{
     Arguments, DictionaryEntry, DictionaryStyle, Expr, ExprArray, ExprAssignment, ExprAttribute,
-    ExprAwait, ExprBinary, ExprCall, ExprCast, ExprDictionary, ExprLambda, ExprParen, ExprString,
-    ExprSubscript, ExprTernary, ExprTypeTest, ExprUnary, Identifier, Operator, OperatorKind,
-    PatternBinding, Precedence, Ranged, StringKind, TextRange, TokenKind, TypeTest,
+    ExprAwait, ExprBinary, ExprCall, ExprCast, ExprDictionary, ExprGetNode, ExprLambda, ExprParen,
+    ExprString, ExprSubscript, ExprTernary, ExprTypeTest, ExprUnary, Identifier, NodePathPart,
+    Operator, OperatorKind, PatternBinding, Precedence, Ranged, StringKind, TextRange, TokenKind,
+    TypeTest,
 };
 
 use super::{Parser, Result};
@@ -448,8 +449,10 @@ impl Parser<'_> {
         }
 
         let start = self.advance();
-        if start.kind == TokenKind::Dollar {
-            self.eat(TokenKind::Slash);
+        let mut parts = Vec::with_capacity(2);
+        parts.push(NodePathPart::Token(start.range));
+        if start.kind == TokenKind::Dollar && self.eat(TokenKind::Slash) {
+            parts.push(NodePathPart::Token(self.previous.range));
         }
         let mut state = State::Start;
         loop {
@@ -469,13 +472,15 @@ impl Parser<'_> {
                 state = State::Slash;
             }
             if self.at(TokenKind::String) {
-                if self.string(self.current.range).kind != StringKind::Regular {
+                let string = self.string(self.current.range);
+                if !matches!(string.kind, StringKind::Regular | StringKind::Raw) {
                     return Err(self.unexpected("a node path"));
                 }
                 self.advance();
+                parts.push(NodePathPart::String(string));
                 state = State::Name;
             } else if self.current.kind.is_node_name() {
-                self.advance();
+                parts.push(NodePathPart::Token(self.advance().range));
                 state = State::Name;
             } else if !self.at(TokenKind::Slash) && !self.at(TokenKind::Percent) {
                 return Err(self.unexpected("a node name"));
@@ -483,8 +488,12 @@ impl Parser<'_> {
             if !self.eat(TokenKind::Slash) && !self.eat(TokenKind::Percent) {
                 break;
             }
+            parts.push(NodePathPart::Token(self.previous.range));
         }
-        Ok(Expr::GetNode(start.range.cover(self.previous.range)))
+        Ok(Expr::GetNode(Box::new(ExprGetNode {
+            range: start.range.cover(self.previous.range),
+            parts,
+        })))
     }
 
     fn parse_lambda(&mut self) -> Result<Expr> {
