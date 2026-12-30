@@ -11,6 +11,7 @@ mod lexer;
 mod parser;
 
 pub use error::{ParseError, ParseErrorKind};
+pub use lexer::tokens;
 
 use nagg_ast::{Comment, Module, TextRange};
 

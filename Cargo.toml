@@ -22,6 +22,7 @@ anstream = "1.0.1"
 anstyle = "1.0.15"
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
+divan = "0.1.21"
 fancy-regex = "0.22.0"
 insta = "1.49.0"
 md-5 = "0.11.0"

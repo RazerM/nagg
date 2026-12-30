@@ -109,7 +109,8 @@ fn check_output(source: &str, parsed: &Parsed, formatted: &str) -> Result<Parsed
     Ok(formatted_parsed)
 }
 
-fn format_parsed(source: &str, parsed: &Parsed, options: &FormatOptions) -> String {
+/// Formats an already parsed script in one pass, without checking the output.
+pub fn format_parsed(source: &str, parsed: &Parsed, options: &FormatOptions) -> String {
     let line_index = LineIndex::from_source_text(source);
     let mut formatter = formatter::Formatter::new(source, &line_index, &parsed.comments, *options);
     formatter.module(&parsed.module);

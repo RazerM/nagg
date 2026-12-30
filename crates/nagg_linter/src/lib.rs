@@ -19,7 +19,7 @@ pub use fix::{Edit, Fix, FixResult, lint_and_fix};
 pub use registry::{Rule, RuleSet};
 pub use settings::Settings;
 
-use nagg_parser::ParseError;
+use nagg_parser::{ParseError, Parsed};
 use nagg_source_file::LineIndex;
 
 use crate::checker::Checker;
@@ -45,14 +45,24 @@ pub fn lint(source: &str, line_index: &LineIndex, settings: &Settings) -> Vec<Di
                 .collect();
         }
     };
+    lint_parsed(source, &parsed, line_index, settings)
+}
+
+/// Lints an already parsed script.
+pub fn lint_parsed(
+    source: &str,
+    parsed: &Parsed,
+    line_index: &LineIndex,
+    settings: &Settings,
+) -> Vec<Diagnostic> {
     let mut checker = Checker::new(source, &parsed.module, line_index, settings);
     checker.check_module();
-    rules::check_lines(&mut checker, &parsed);
+    rules::check_lines(&mut checker, parsed);
 
     let mut diagnostics = suppressions::apply_suppressions(
         checker.into_diagnostics(),
         source,
-        &parsed,
+        parsed,
         line_index,
         settings,
     );

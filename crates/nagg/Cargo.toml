@@ -28,7 +28,12 @@ text-size = { workspace = true }
 toml = { workspace = true }
 
 [dev-dependencies]
+divan = { workspace = true }
 insta = { workspace = true }
+
+[[bench]]
+name = "stages"
+harness = false
 
 [lints]
 workspace = true

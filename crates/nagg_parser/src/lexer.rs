@@ -28,6 +28,17 @@ use crate::error::{ParseError, ParseErrorKind};
 /// Columns a tab counts as when comparing indentation.
 const TAB_WIDTH: usize = 4;
 
+/// Scans tokens for the lexer benchmark. Only the parser knows when to
+/// switch indentation back on for a lambda inside brackets.
+pub fn tokens(source: &str) -> impl Iterator<Item = Token> {
+    let mut lexer = Lexer::new(source);
+    std::iter::from_fn(move || {
+        lexer.set_multiline_mode(!lexer.brackets.is_empty());
+        let token = lexer.next_token();
+        (token.kind != TokenKind::EndOfFile).then_some(token)
+    })
+}
+
 pub(crate) struct LexerOutput {
     pub(crate) comments: Vec<Comment>,
     pub(crate) inconsistent_indentation: Vec<TextRange>,
