@@ -119,5 +119,10 @@ functions, constructors that return a value, a `_static_init` that isn't static,
 and code after a string in a class body. It doesn't report Godot's own warnings
 either, some of which are errors by default, such as `@onready` with `@export`.
 
+Nagg rejects some scripts that Godot accepts but doesn't run like they look. In
+`if condition: @warning_ignore("return_value_discarded") start()`, Godot calls
+`start()` regardless of the condition. The same goes for `static`, annotations
+and a lone `extends` in a class on one line.
+
 Nagg rejects a block without a statement in a lambda, such as
 `[func(): if true:]`, and a parameter with `=` but no value. Godot accepts both.

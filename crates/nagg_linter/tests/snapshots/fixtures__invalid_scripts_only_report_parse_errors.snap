@@ -3,11 +3,14 @@ source: crates/nagg_linter/tests/fixtures.rs
 expression: "render_problems(\"invalid\")"
 ---
 abstract_function_with_body.gd:5:16-5:20: An abstract function cannot have a body (syntax-error)
+annotation_in_one_line_block.gd:2:16-2:31: Godot ends the block after an annotation; put the block on its own lines (syntax-error)
+annotation_in_one_line_class.gd:1:14-1:21: Godot ends the block after an annotation; put the block on its own lines (syntax-error)
 array_element_types.gd:1:12-1:30: `Array` has exactly one element type (syntax-error)
 assert_without_condition.gd:2:2-2:10: `assert` takes a condition and an optional message (syntax-error)
 assignment_to_self.gd:2:2-2:6: Only a name, an attribute or a subscript can be assigned to (syntax-error)
 binding_in_several_patterns.gd:3:3-3:14: `var` cannot be used with several patterns (syntax-error)
 expression_in_class_body.gd:1:8-1:9: Expected the end of the string, found `+` (syntax-error)
+extends_in_one_line_class.gd:2:1-2:4: Godot adds this to the class above; write `class Name extends Base: pass` instead (syntax-error)
 function_without_body.gd:5:6-5:10: Expected `:` and a body, or `@abstract` before the function (syntax-error)
 invalid_identifier.gd:1:5-1:6: Invalid character `゛` (syntax-error)
 keyword_as_dictionary_key.gd:1:17-1:21: Expected a name or a string as the key before `=` (syntax-error)
@@ -32,6 +35,7 @@ rest_parameter_in_signal.gd:1:16-1:19: Expected a parameter name or `)`, found `
 rest_parameter_types.gd:1:23-1:33: The type of the rest parameter has to be `Array` (syntax-error)
 sign_on_next_line.gd:4:3-4:5: Expected `)` after the expression, found `-1` (syntax-error)
 standalone_lambda.gd:2:3-2:15: A lambda that isn't assigned or passed on can't be called (syntax-error)
+static_in_one_line_class.gd:1:14-1:20: Godot ends the class after `static`; put the class body on its own lines (syntax-error)
 string_name_as_base_class.gd:1:9-1:19: Expected a class name or path after `extends`, found a string (syntax-error)
 unicode_escapes.gd:1:23-1:27: Expected 4 hexadecimal digits after `\u` (syntax-error)
 unicode_escapes.gd:2:20-2:26: Expected 6 hexadecimal digits after `\U` (syntax-error)

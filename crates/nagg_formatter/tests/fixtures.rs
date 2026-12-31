@@ -4,6 +4,8 @@ use nagg_formatter::{FormatError, FormatOptions, Indent, format, format_safely};
 
 /// Pairs from gdtoolkit that are formatted differently on purpose.
 ///
+/// - `blockless_class`: only the first member on the line of `class` is in the
+///   class, like in Godot.
 /// - `bug_136_empty_comma_separated_list`: comments in empty lists are
 ///   indented.
 /// - `bug_326_multistatement_lambda_corner_case` and
@@ -15,7 +17,8 @@ use nagg_formatter::{FormatError, FormatOptions, Indent, format, format_safely};
 ///   long.
 /// - `rstrings`: backslashes in raw strings are kept, because they are part of
 ///   the value.
-const INTENTIONAL_DIFFERENCES: [&str; 6] = [
+const INTENTIONAL_DIFFERENCES: [&str; 7] = [
+    "blockless_class",
     "bug_136_empty_comma_separated_list",
     "bug_326_multistatement_lambda_corner_case",
     "bug_339_multiline_lambda",

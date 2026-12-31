@@ -20,14 +20,23 @@ const STANDALONE_ANNOTATIONS: [&str; 5] = [
 ];
 
 impl Parser<'_> {
-    /// Parses class members up to the end of the block or file. A class whose
-    /// body is on the line of its header isn't multiline.
+    /// Parses class members up to the end of the block or file. If the body is on
+    /// the line of the header, it ends after one member and the next one belongs
+    /// to the enclosing class.
     pub(super) fn parse_class_body(&mut self, is_multiline: bool) -> Result<Vec<Stmt>> {
         let mut body = Vec::new();
         let mut is_abstract = false;
         while !self.is_at_end() && !self.at(TokenKind::Dedent) {
+            if !is_multiline {
+                self.check_one_line_block()?;
+                if self.at(TokenKind::Static) {
+                    return Err(self.error(
+                        "Godot ends the class after `static`; put the class body on its own lines",
+                    ));
+                }
+            }
             let member = self.nested(Self::parse_class_member)?;
-            let is_annotation = matches!(member, Stmt::Annotation(_));
+            let is_extends = matches!(member, Stmt::Extends(_));
             match &member {
                 Stmt::Annotation(annotation) => {
                     match annotation.name.text(self.source) {
@@ -55,15 +64,33 @@ impl Parser<'_> {
                 _ => is_abstract = false,
             }
             body.push(member);
-            let continues_on_line = match self.previous.kind {
-                TokenKind::Semicolon => !self.at(TokenKind::Newline),
-                _ => is_annotation && self.previous.kind != TokenKind::Newline,
-            };
-            if !is_multiline && !continues_on_line {
-                break;
+            if !is_multiline {
+                if !is_extends {
+                    break;
+                }
+                if self.previous.kind == TokenKind::Newline
+                    && !self.is_at_end()
+                    && !self.at(TokenKind::Dedent)
+                {
+                    return Err(self.error(
+                        "Godot adds this to the class above; \
+                         write `class Name extends Base: pass` instead",
+                    ));
+                }
             }
         }
         Ok(body)
+    }
+
+    /// Godot ends a block on one line after an annotation. What follows runs
+    /// regardless of the header, although it looks like a part of the block.
+    fn check_one_line_block(&self) -> Result<()> {
+        if self.at(TokenKind::Annotation) {
+            return Err(self.error(
+                "Godot ends the block after an annotation; put the block on its own lines",
+            ));
+        }
+        Ok(())
     }
 
     fn parse_class_member(&mut self) -> Result<Stmt> {
@@ -573,13 +600,11 @@ impl Parser<'_> {
             {
                 break;
             }
-            let mut continues_on_line = false;
-            if let Some(statement) = self.nested(Self::parse_statement)? {
-                continues_on_line = matches!(statement, Stmt::Annotation(_))
-                    && self.previous.kind != TokenKind::Newline;
-                body.push(statement);
+            if !is_block {
+                self.check_one_line_block()?;
             }
-            continues_on_line |= self.previous.kind == TokenKind::Semicolon;
+            body.extend(self.nested(Self::parse_statement)?);
+            let continues_on_line = self.previous.kind == TokenKind::Semicolon;
             if !(is_block || continues_on_line) || self.at(TokenKind::Dedent) || self.lambda_ended {
                 break;
             }
