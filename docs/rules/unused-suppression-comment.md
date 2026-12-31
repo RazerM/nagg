@@ -2,8 +2,8 @@
 
 ## What it does
 
-Checks for rules in `# nagg:` comments that have nothing to suppress. Rules that are
-off in the config are ignored.
+Checks for rules in `# nagg:` comments that have nothing to suppress. Rules that
+are off aren't reported.
 
 ## Why is this bad?
 

@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use nagg_linter::settings::NamePatterns;
-use nagg_linter::{Category, Rule, Settings, lint, lint_and_fix};
+use nagg_linter::{Category, Rule, RuleSet, Settings, lint, lint_and_fix};
 use nagg_source_file::LineIndex;
 
 fn docs_directory() -> PathBuf {
@@ -26,9 +26,16 @@ fn examples(page: &str) -> Vec<&str> {
         .collect()
 }
 
+fn all_rules() -> Settings {
+    Settings {
+        rules: RuleSet::all(),
+        ..Settings::default()
+    }
+}
+
 fn problems(source: &str) -> Vec<&'static str> {
     let line_index = LineIndex::from_source_text(source);
-    lint(source, &line_index, &Settings::default())
+    lint(source, &line_index, &all_rules())
         .iter()
         .map(|diagnostic| diagnostic.kind.name())
         .collect()
@@ -80,6 +87,9 @@ fn list_has_the_categories() {
     for (section, category) in sections.into_iter().zip(Category::ALL) {
         let name = section.lines().next().unwrap().to_lowercase();
         assert_eq!(name, category.name());
+        let is_on = section.contains("\nOn by default.");
+        assert_eq!(is_on, category.is_on_by_default(), "{name}");
+        assert_eq!(section.contains("\nOff by default."), !is_on, "{name}");
         for rule in Rule::ALL {
             let has_rule = section.contains(&format!("| [`{}`]", rule.name()));
             assert_eq!(has_rule, rule.category() == *category, "{}", rule.name());
@@ -100,7 +110,7 @@ fn examples_have_the_problem() {
         assert!(found.contains(&rule.name()), "{}: {found:?}", rule.name());
         assert_eq!(problems(instead), [""; 0], "{}", rule.name());
 
-        let fixed = lint_and_fix(example, &Settings::default());
+        let fixed = lint_and_fix(example, &all_rules());
         if page.contains("\n## Fix\n") {
             assert_eq!(fixed.text, instead, "{}", rule.name());
         } else {

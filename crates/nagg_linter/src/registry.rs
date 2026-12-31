@@ -102,6 +102,15 @@ impl Rule {
     }
 }
 
+impl Category {
+    pub fn is_on_by_default(self) -> bool {
+        match self {
+            Self::Correctness | Self::Suspicious | Self::Style => true,
+            Self::Formatting | Self::Pedantic | Self::Restriction => false,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RuleSelector {
     All,
@@ -203,6 +212,16 @@ impl RuleSet {
     }
 }
 
+impl Default for RuleSet {
+    fn default() -> Self {
+        Rule::ALL
+            .iter()
+            .copied()
+            .filter(|rule| rule.category().is_on_by_default())
+            .collect()
+    }
+}
+
 impl FromIterator<Rule> for RuleSet {
     fn from_iter<I: IntoIterator<Item = Rule>>(rules: I) -> Self {
         let mut set = Self::empty();
@@ -245,7 +264,7 @@ mod tests {
                 .map(|name| RuleSelector::from_name(name).unwrap())
                 .collect()
         };
-        let mut rules = RuleSet::all();
+        let mut rules = RuleSet::default();
 
         rules.update(
             &selectors(&["restriction", "ALL"]),

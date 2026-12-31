@@ -1,4 +1,4 @@
-//! Rule settings, with the defaults of gdtoolkit.
+//! Linter settings. Individual rule options use gdtoolkit's defaults.
 
 use std::fmt;
 use std::sync::{Arc, OnceLock};
@@ -45,7 +45,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            rules: RuleSet::all(),
+            rules: RuleSet::default(),
             name_patterns: Arc::default(),
             class_definitions_order: DEFAULT_CLASS_DEFINITIONS_ORDER
                 .map(ToString::to_string)

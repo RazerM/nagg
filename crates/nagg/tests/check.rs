@@ -57,7 +57,10 @@ fn problems_are_sorted_by_file_and_line() {
     .unwrap();
     fs::write(directory.path().join("second.gd"), "var Xx = 1").unwrap();
 
-    let output = check(directory.path(), &["second.gd", "first.gd"]);
+    let output = check(
+        directory.path(),
+        &["--extend-select=pedantic", "second.gd", "first.gd"],
+    );
 
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(stderr(&output), "");
@@ -133,7 +136,10 @@ fn code_is_aligned() {
     .unwrap();
     fs::write(directory.path().join("unfinished.gd"), "func jump():\n").unwrap();
 
-    let output = check(directory.path(), &["script.gd", "unfinished.gd"]);
+    let output = check(
+        directory.path(),
+        &["--extend-select=pedantic", "script.gd", "unfinished.gd"],
+    );
 
     assert_eq!(output.status.code(), Some(1));
     insta::assert_snapshot!(stdout(&output), @r#"
@@ -214,7 +220,14 @@ fn messages_stay_on_one_line() {
     )
     .unwrap();
 
-    let output = check(directory.path(), &["--output-format=concise", "script.gd"]);
+    let output = check(
+        directory.path(),
+        &[
+            "--extend-select=duplicated-load",
+            "--output-format=concise",
+            "script.gd",
+        ],
+    );
 
     assert_eq!(output.status.code(), Some(1));
     // `stdout` replaces backslashes on Windows.
@@ -556,6 +569,7 @@ fn fix() {
     let partly_fixable = directory.path().join("partly_fixable.gd");
     fs::write(&partly_fixable, "\n \nvar Value = 1\n").unwrap();
     let arguments = [
+        "--extend-select=trailing-whitespace",
         "--output-format=concise",
         "fixable.gd",
         "invalid.gd",
@@ -611,7 +625,12 @@ fn problems_are_shown_after_fixing_carriage_returns() {
 
     let output = check(
         directory.path(),
-        &["--fix", "--output-format=concise", "script.gd"],
+        &[
+            "--fix",
+            "--extend-select=trailing-whitespace",
+            "--output-format=concise",
+            "script.gd",
+        ],
     );
 
     assert_eq!(output.status.code(), Some(1));

@@ -49,9 +49,10 @@ Each run uses one process. gdtoolkit and gdck run serially. For Nagg and
 gdstyle we set `RAYON_NUM_THREADS` to 1, 4 or 8.
 
 Each process reads the same unmodified scripts, including `addons`. No tool
-caches file results. gdtoolkit reuses its compiled grammar. The linters use
-their default rules and output, which differ. Nagg shows the code of all 7,560
-problems, which takes 60 of its 196 ms on one thread. The formatters check
+caches file results. gdtoolkit reuses its compiled grammar. The other linters
+use their default rules, while Nagg runs with all rules on to match gdtoolkit.
+Output formats differ too: Nagg shows the code of all 7,560 problems, which
+takes 60 of its 196 ms on one thread. The formatters check
 without writing, with their default safety checks. How many scripts need
 reformatting depends on the tool. gdstyle also applies lint fixes when
 formatting.

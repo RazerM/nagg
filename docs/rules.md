@@ -1,14 +1,15 @@
 # Rules
 
-Rules are grouped into categories by how serious the problems are. Choose rules
-or whole categories with [options](configuration.md#rules). [Comments](comments.md)
-turn rules off for a part of a script. All rules are on by default.
+Choose rules or categories in [`nagg.toml`](configuration.md#rules) or on the
+command line. [Comments](comments.md) turn rules off for part of a script.
 
 Rules marked with 🛠️ can be fixed with `nagg check --fix`.
 
 ## Correctness
 
 Godot can't load scripts with these problems.
+
+On by default.
 
 | Rule                                                                  | Finds                                                            |     |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------- | --- |
@@ -25,6 +26,8 @@ Godot can't load scripts with these problems.
 
 Code or [`# nagg:` comments](comments.md) that are likely mistakes.
 
+On by default.
+
 | Rule                                                                  | Finds                                           |     |
 | --------------------------------------------------------------------- | ----------------------------------------------- | --- |
 | [`comparison-with-itself`](rules/comparison-with-itself.md)           | Comparisons where both sides are the same       |     |
@@ -37,6 +40,8 @@ Code or [`# nagg:` comments](comments.md) that are likely mistakes.
 ## Style
 
 Naming conventions and idiomatic GDScript.
+
+On by default.
 
 | Rule                                            | Finds                                   |     |
 | ----------------------------------------------- | --------------------------------------- | --- |
@@ -68,6 +73,8 @@ Each of these checks one kind of name against a
 
 Formatting checks that `nagg format` normally handles.
 
+Off by default.
+
 | Rule                                                      | Finds                                    |     |
 | --------------------------------------------------------- | ---------------------------------------- | --- |
 | [`max-line-length`](rules/max-line-length.md)             | Lines that are too long                  |     |
@@ -77,6 +84,8 @@ Formatting checks that `nagg format` normally handles.
 ## Pedantic
 
 Stricter checks that are a matter of taste or often intentional.
+
+Off by default.
 
 | Rule                                                          | Finds                                             |     |
 | ------------------------------------------------------------- | ------------------------------------------------- | --- |
@@ -88,6 +97,8 @@ Stricter checks that are a matter of taste or often intentional.
 ## Restriction
 
 Optional limits a project can enforce.
+
+Off by default.
 
 | Rule                                                              | Finds                                       |     |
 | ----------------------------------------------------------------- | ------------------------------------------- | --- |

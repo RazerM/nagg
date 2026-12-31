@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
 use nagg_linter::settings::{NamePattern, NamePatterns};
-use nagg_linter::{Rule, RuleSelector, Settings};
+use nagg_linter::{Rule, RuleSelector, RuleSet, Settings};
 
 use super::selection::{PerFileIgnores, RuleSelection};
 use crate::config::{ConfigFile, NaggConfig};
@@ -72,10 +72,11 @@ fn selectors(config: &ConfigFile, option: &str) -> Result<Option<Vec<RuleSelecto
         .map(Some)
 }
 
-/// Overrides the default settings with the options in a `gdlintrc`. Unknown
-/// options and rules are ignored, so that a config for another gdtoolkit version
-/// still works.
+/// Applies options from a `gdlintrc`. All rules are turned on unless listed in
+/// `disable`, matching gdtoolkit. Unknown options and rules are ignored so a
+/// config from another gdtoolkit version still works.
 pub(super) fn apply_gdlintrc(config: &ConfigFile, settings: &mut Settings) -> Result<()> {
+    settings.rules = RuleSet::all();
     for name in config.strings("disable")?.unwrap_or_default() {
         if let Some(rule) = Rule::from_name(&name) {
             settings.rules.remove(rule);
