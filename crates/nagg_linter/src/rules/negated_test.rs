@@ -118,5 +118,5 @@ fn remove_not(checker: &Checker, unary: &ExprUnary, test: TextRange, edit: Edit)
             content: space(precedes_word),
         });
     }
-    Some(Fix { edits })
+    Some(Fix::safe(edits))
 }

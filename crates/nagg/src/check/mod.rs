@@ -8,7 +8,9 @@ use std::process::ExitCode;
 
 use anyhow::{Context, Result};
 use clap::{Args, ValueEnum};
-use nagg_linter::{Diagnostic, FixResult, RuleSelector, Settings, lint, lint_and_fix};
+use nagg_linter::{
+    Applicability, Diagnostic, FixResult, RuleSelector, Settings, lint, lint_and_fix,
+};
 use nagg_source_file::{LineIndex, SourceFile};
 use rayon::prelude::*;
 
@@ -28,6 +30,9 @@ pub(crate) struct Arguments {
     /// Fix problems where possible and only report the rest.
     #[arg(long)]
     fix: bool,
+    /// With `--fix`, include fixes that may change script behaviour.
+    #[arg(long, requires = "fix")]
+    unsafe_fixes: bool,
     /// Rules or categories to turn on instead of the defaults or config.
     #[arg(long, value_name = "rules", value_delimiter = ',', value_parser = parse_selector)]
     select: Option<Vec<RuleSelector>>,
@@ -120,6 +125,11 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         ))?;
     }
 
+    let applied_fixes = arguments.fix.then_some(if arguments.unsafe_fixes {
+        Applicability::Unsafe
+    } else {
+        Applicability::Safe
+    });
     let scripts = find_scripts(&arguments.paths, &excluded_directories);
     initialize_thread_pool(scripts.len());
     let outcomes: Vec<Outcome> = rayon::scope(|_| {
@@ -129,7 +139,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
                 result: check_file(
                     &path,
                     &per_file_ignores.settings_for(&path, &current_directory, &settings),
-                    arguments.fix,
+                    applied_fixes,
                 ),
                 path,
             })
@@ -143,12 +153,17 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     };
     let diagnostics = || checked().flat_map(|checked| &checked.diagnostics);
     let unreadable_count = outcomes.len() - checked().count();
+    let count_fixes = |applicability| {
+        diagnostics()
+            .filter_map(|diagnostic| diagnostic.fix.as_ref())
+            .filter(|fix| fix.applicability == applicability)
+            .count()
+    };
     let counts = Counts {
         problems: diagnostics().count() + unreadable_count,
         fixed: checked().map(|checked| checked.fixed_count).sum(),
-        fixable: diagnostics()
-            .filter(|diagnostic| diagnostic.fix.is_some())
-            .count(),
+        fixable: count_fixes(Applicability::Safe),
+        unsafely_fixable: count_fixes(Applicability::Unsafe),
     };
 
     let is_gitlab = arguments.output_format == OutputFormat::Gitlab;
@@ -159,7 +174,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         } else {
             has_color(&stdout())
         },
-        shows_fixable: !arguments.fix,
+        applied_fixes,
     };
     let mut output = outcomes
         .par_iter()
@@ -177,10 +192,14 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     Ok(ExitCode::from(u8::from(counts.problems > 0)))
 }
 
-fn check_file(path: &Path, settings: &Settings, applies_fixes: bool) -> Result<Checked, String> {
+fn check_file(
+    path: &Path,
+    settings: &Settings,
+    applied_fixes: Option<Applicability>,
+) -> Result<Checked, String> {
     let bytes = std::fs::read(path).map_err(|error| describe_io_error(&error))?;
     let source = SourceFile::from_bytes(bytes).map_err(|error| error.to_string())?;
-    if !applies_fixes {
+    let Some(applicability) = applied_fixes else {
         let line_index = LineIndex::from_source_text(source.text());
         let diagnostics = lint(source.text(), &line_index, settings);
         return Ok(Checked {
@@ -188,12 +207,12 @@ fn check_file(path: &Path, settings: &Settings, applies_fixes: bool) -> Result<C
             diagnostics,
             fixed_count: 0,
         });
-    }
+    };
     let FixResult {
         text,
         fixed_count,
         diagnostics,
-    } = lint_and_fix(source.text(), settings);
+    } = lint_and_fix(source.text(), settings, applicability);
     if fixed_count == 0 {
         return Ok(Checked {
             text: source.into_text(),

@@ -24,6 +24,7 @@ pub(crate) mod no_else_return;
 pub(crate) mod not_in_loop;
 pub(crate) mod returns;
 pub(crate) mod trailing_whitespace;
+pub(crate) mod unnecessary_keys;
 pub(crate) mod unnecessary_pass;
 pub(crate) mod unused_argument;
 pub(crate) mod unused_variable;

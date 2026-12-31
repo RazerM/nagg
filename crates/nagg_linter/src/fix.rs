@@ -28,13 +28,35 @@ impl Edit {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Applicability {
+    /// The fix may change the script's behaviour.
+    Unsafe,
+    Safe,
+}
+
 /// Edits in source order that belong together.
 #[derive(Clone, Debug)]
 pub struct Fix {
     pub edits: Vec<Edit>,
+    pub applicability: Applicability,
 }
 
 impl Fix {
+    pub(crate) fn safe(edits: Vec<Edit>) -> Self {
+        Self {
+            edits,
+            applicability: Applicability::Safe,
+        }
+    }
+
+    pub(crate) fn unsafe_to_apply(edits: Vec<Edit>) -> Self {
+        Self {
+            edits,
+            applicability: Applicability::Unsafe,
+        }
+    }
+
     fn range(&self) -> Option<TextRange> {
         let first = self.edits.first()?;
         let last = self.edits.last()?;
@@ -50,11 +72,12 @@ pub struct FixResult {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-/// Lints a script and applies the available fixes. The text has to use `\n`
-/// line endings.
+/// Lints a script and applies safe fixes. Pass [`Applicability::Unsafe`] to
+/// include fixes that may change the script's behaviour.
 ///
-/// Fixes that would make the script invalid aren't applied.
-pub fn lint_and_fix(source: &str, settings: &Settings) -> FixResult {
+/// The input must use `\n` line endings. If a batch of fixes introduces a
+/// parse error, the entire batch is discarded.
+pub fn lint_and_fix(source: &str, settings: &Settings, applicability: Applicability) -> FixResult {
     let lint_text = |text: &str| lint(text, &LineIndex::from_source_text(text), settings);
     let mut result = FixResult {
         text: source.to_string(),
@@ -62,7 +85,7 @@ pub fn lint_and_fix(source: &str, settings: &Settings) -> FixResult {
         diagnostics: lint_text(source),
     };
     for _ in 0..MAX_PASSES {
-        let (text, count) = apply_fixes(&result.text, &result.diagnostics);
+        let (text, count) = apply_fixes(&result.text, &result.diagnostics, applicability);
         if count == 0 {
             break;
         }
@@ -83,10 +106,15 @@ pub fn lint_and_fix(source: &str, settings: &Settings) -> FixResult {
 }
 
 /// Applies the fixes that don't overlap, and returns how many there were.
-fn apply_fixes(source: &str, diagnostics: &[Diagnostic]) -> (String, usize) {
+fn apply_fixes(
+    source: &str,
+    diagnostics: &[Diagnostic],
+    applicability: Applicability,
+) -> (String, usize) {
     let mut fixes: Vec<(TextRange, &Fix)> = diagnostics
         .iter()
         .filter_map(|diagnostic| diagnostic.fix.as_ref())
+        .filter(|fix| fix.applicability >= applicability)
         .filter_map(|fix| Some((fix.range()?, fix)))
         .collect();
     fixes.sort_by_key(|(range, _)| (range.start(), range.end()));

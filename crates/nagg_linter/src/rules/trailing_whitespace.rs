@@ -13,9 +13,8 @@ pub(crate) fn trailing_whitespace(checker: &mut Checker) {
         let content = text.trim_end();
         if content.len() < text.len() {
             let whitespace = TextRange::new(range.start() + TextSize::of(content), range.end());
-            let fix = (!checker.is_in_string(range.end())).then(|| Fix {
-                edits: vec![Edit::delete(whitespace)],
-            });
+            let fix = (!checker.is_in_string(range.end()))
+                .then(|| Fix::safe(vec![Edit::delete(whitespace)]));
             checker.report_with_fix(
                 Rule::TrailingWhitespace,
                 "Trailing whitespace",

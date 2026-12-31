@@ -102,13 +102,11 @@ fn return_test(checker: &Checker, range: TextRange, test: &Expr, value: bool) ->
         }
         "return not "
     };
-    Some(Fix {
-        edits: vec![
-            Edit {
-                range: before,
-                content,
-            },
-            Edit::delete(after),
-        ],
-    })
+    Some(Fix::safe(vec![
+        Edit {
+            range: before,
+            content,
+        },
+        Edit::delete(after),
+    ]))
 }

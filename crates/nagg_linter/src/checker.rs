@@ -227,6 +227,7 @@ impl<'a> Visitor<'a> for Checker<'a> {
             Expr::Unary(node) => rules::negated_test::negated_test(self, node),
             Expr::Binary(node) => {
                 rules::comparison_with_itself::comparison_with_itself(self, node);
+                rules::unnecessary_keys::unnecessary_keys(self, node);
             }
             Expr::Lambda(node) => {
                 self.visit_parameters(&node.parameters);

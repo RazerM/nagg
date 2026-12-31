@@ -174,7 +174,7 @@ fn remove_names(
             edits[index].range = TextRange::new(previous_end, range.end().max(previous_end));
         }
     }
-    Fix { edits }
+    Fix::safe(edits)
 }
 
 fn remove_from_list(names: &[TextRange], removed: &[usize]) -> Vec<Edit> {

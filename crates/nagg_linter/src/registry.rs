@@ -79,6 +79,7 @@ declare_rules! {
         NegatedIs => "negated-is",
         SignalName => "signal-name",
         SubClassName => "sub-class-name",
+        UnnecessaryKeys => "unnecessary-keys",
         UnnecessaryPass => "unnecessary-pass",
     }
     Formatting => "formatting" {
