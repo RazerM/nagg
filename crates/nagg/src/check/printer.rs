@@ -1,26 +1,26 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 
 use md5::{Digest, Md5};
-use nagg_linter::{Applicability, DiagnosticKind, Rule};
+use nagg_linter::{Applicability, Diagnostic, DiagnosticKind, Rule};
 use nagg_source_file::LineIndex;
 use serde::Serialize;
 
-use super::{Outcome, OutputFormat};
+use super::{Mode, Outcome, OutputFormat};
 use crate::files::portable_path;
-use crate::output::{GREEN, Location, Problem, display_path, fixable_marker, paint};
+use crate::output::{GREEN, Location, Problem, RED, display_path, fixable_marker, paint};
 
 pub(super) struct Printer {
     pub(super) format: OutputFormat,
     pub(super) has_color: bool,
-    /// The fixes that have been applied already.
-    pub(super) applied_fixes: Option<Applicability>,
+    pub(super) mode: Mode,
 }
 
 #[derive(Clone, Copy)]
 pub(super) struct Counts {
     pub(super) problems: usize,
     pub(super) fixed: usize,
+    pub(super) ignored: usize,
     pub(super) fixable: usize,
     pub(super) unsafely_fixable: usize,
 }
@@ -33,7 +33,11 @@ impl Printer {
         if matches!(&outcome.result, Ok(checked) if checked.diagnostics.is_empty()) {
             return output;
         }
-        let path = &display_path(&outcome.path);
+        let path = &if self.format == OutputFormat::Github {
+            portable_path(&outcome.path)
+        } else {
+            display_path(&outcome.path)
+        };
         let checked = match &outcome.result {
             Ok(checked) => checked,
             Err(reason) => {
@@ -66,8 +70,7 @@ impl Printer {
                     range: diagnostic.range,
                     shows_code: is_parse_error || !diagnostic.range.is_empty(),
                 }),
-                is_fixable: self.applied_fixes.is_none()
-                    && matches!(&diagnostic.fix, Some(fix) if fix.applicability == Applicability::Safe),
+                is_fixable: self.is_fixable(diagnostic),
                 help: diagnostic.kind.help(),
             };
             self.write_problem(&problem, &mut output);
@@ -76,20 +79,69 @@ impl Printer {
     }
 
     fn write_problem(&self, problem: &Problem, output: &mut String) {
-        if self.format == OutputFormat::Concise {
-            problem.write_concise(self.has_color, output);
-        } else {
-            problem.write_full(self.has_color, output);
+        match self.format {
+            OutputFormat::Concise => problem.write_concise(self.has_color, output),
+            OutputFormat::Github => problem.write_github(output),
+            OutputFormat::Full | OutputFormat::Gitlab => {
+                problem.write_full(self.has_color, output);
+            }
         }
+    }
+
+    pub(super) fn render_statistics(&self, outcomes: &[Outcome]) -> String {
+        let mut counts: BTreeMap<&str, (usize, bool)> = BTreeMap::new();
+        for outcome in outcomes {
+            match &outcome.result {
+                Ok(checked) => {
+                    for diagnostic in &checked.diagnostics {
+                        let (count, is_fixable) = counts.entry(diagnostic.kind.name()).or_default();
+                        *count += 1;
+                        *is_fixable |= self.is_fixable(diagnostic);
+                    }
+                }
+                Err(_) => counts.entry("io-error").or_default().0 += 1,
+            }
+        }
+        let mut counts: Vec<_> = counts.into_iter().collect();
+        counts.sort_by_key(|(_, (count, _))| std::cmp::Reverse(*count));
+        let width = counts
+            .first()
+            .map_or(0, |(_, (count, _))| count.to_string().len());
+        let mut output = String::new();
+        for (name, (count, is_fixable)) in counts {
+            let name = paint(name, RED.bold(), self.has_color);
+            let _ = write!(output, "{count:>width$} {name}");
+            if is_fixable {
+                let _ = write!(output, " {}", fixable_marker(self.has_color));
+            }
+            output.push('\n');
+        }
+        if !output.is_empty() {
+            output.push('\n');
+        }
+        output
+    }
+
+    fn is_fixable(&self, diagnostic: &Diagnostic) -> bool {
+        self.mode == Mode::Check
+            && matches!(&diagnostic.fix, Some(fix) if fix.applicability == Applicability::Safe)
     }
 
     pub(super) fn write_summary(&self, counts: Counts, output: &mut String) {
         let Counts {
             problems,
             fixed,
+            ignored,
             fixable,
             unsafely_fixable,
         } = counts;
+        if self.mode == Mode::AddIgnores && ignored > 0 {
+            let noun = if ignored == 1 { "problem" } else { "problems" };
+            let _ = writeln!(output, "Suppressed {ignored} {noun} with comments.");
+            if problems == 0 {
+                return;
+            }
+        }
         let total = problems + fixed;
         let noun = if total == 1 { "problem" } else { "problems" };
         let _ = if fixed > 0 {
@@ -103,14 +155,14 @@ impl Printer {
             let message = paint("All checks passed!", GREEN.bold(), self.has_color);
             writeln!(output, "{message}")
         };
-        if self.applied_fixes.is_none() && fixable > 0 {
+        if self.mode == Mode::Check && fixable > 0 {
             let marker = fixable_marker(self.has_color);
             let _ = writeln!(
                 output,
                 "{marker} {fixable} fixable with the `--fix` option."
             );
         }
-        if self.applied_fixes != Some(Applicability::Unsafe) && unsafely_fixable > 0 {
+        if self.mode != Mode::Fix(Applicability::Unsafe) && unsafely_fixable > 0 {
             let _ = writeln!(
                 output,
                 "{unsafely_fixable} fixable with `--fix --unsafe-fixes` (may change script behaviour)."

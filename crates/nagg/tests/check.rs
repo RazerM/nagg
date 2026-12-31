@@ -728,6 +728,89 @@ fn problems_are_shown_after_fixing_carriage_returns() {
 }
 
 #[test]
+fn add_ignore() {
+    let directory = TempDir::new().unwrap();
+    let script = directory.path().join("script.gd");
+    fs::write(&script, "func Jump(height):\r\n\tpass\r\n").unwrap();
+    let invalid = directory.path().join("invalid.gd");
+    fs::write(&invalid, "var = 2\n").unwrap();
+
+    let output = check(directory.path(), &["--add-ignore"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    syntax-error: Expected a name after `var`, found `=`
+     --> invalid.gd:1:5
+      |
+    1 | var = 2
+      |     ^
+
+    Suppressed 2 problems with comments.
+    Found 1 problem.
+    ");
+    assert_eq!(
+        fs::read_to_string(&script).unwrap(),
+        "func Jump(height):  # nagg: ignore[function-name, unused-argument]\r\n\tpass\r\n"
+    );
+    assert_eq!(fs::read_to_string(&invalid).unwrap(), "var = 2\n");
+
+    let output = check(directory.path(), &["--add-ignore", "script.gd"]);
+
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(stdout(&output), "All checks passed!\n");
+}
+
+#[test]
+fn statistics() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("first.gd"),
+        "func Jump(height):\n\tprint(1)\n\tpass\n",
+    )
+    .unwrap();
+    fs::write(directory.path().join("invalid.gd"), "var = 2\n").unwrap();
+    fs::write(directory.path().join("second.gd"), "func Run():\n\tpass\n").unwrap();
+
+    let output = check(directory.path(), &["--statistics"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    2 function-name
+    1 syntax-error
+    1 unnecessary-pass [*]
+    1 unused-argument
+
+    Found 5 problems.
+    [*] 1 fixable with the `--fix` option.
+    ");
+}
+
+#[test]
+fn github_annotations() {
+    let directory = TempDir::new().unwrap();
+    fs::create_dir(directory.path().join("100%, done")).unwrap();
+    fs::write(
+        directory.path().join("100%, done/script.gd"),
+        "var Xx = 1\nfunc has(a, b):\n\treturn (not a\n\t\tin b)\n",
+    )
+    .unwrap();
+
+    let output = check(
+        directory.path(),
+        &["--output-format=github", ".", "missing.gd"],
+    );
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    ::error title=nagg (class-variable-name),file=100%25%2C done/script.gd,line=1,endLine=1,col=5,endColumn=7::100%25, done/script.gd:1:5: class-variable-name: Class-scope variable name `Xx` is not valid
+    ::error title=nagg (negated-in),file=100%25%2C done/script.gd,line=3,endLine=4::100%25, done/script.gd:3:10: negated-in: Use `not in` instead of negating `in`
+    ::error title=nagg (io-error),file=missing.gd::missing.gd: io-error: No such file or directory
+    Found 3 problems.
+    [*] 1 fixable with the `--fix` option.
+    ");
+}
+
+#[test]
 fn gitlab_report() {
     let directory = TempDir::new().unwrap();
     fs::write(

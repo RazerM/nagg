@@ -3,7 +3,7 @@
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
-use nagg_linter::{Applicability, Rule, RuleSet, Settings, lint, lint_and_fix};
+use nagg_linter::{Applicability, Rule, RuleSet, Settings, add_ignores, lint, lint_and_fix};
 use nagg_source_file::{LineIndex, SourceFile};
 
 fn render_problems(directory: &str) -> String {
@@ -86,5 +86,44 @@ fn fixes() {
         let fix = |script| lint_and_fix(script, None, &settings, Applicability::Unsafe);
         assert_eq!(fix(&input).text, expected, "{name}");
         assert_eq!(fix(&expected).fixed_count, 0, "{name}");
+    }
+}
+
+#[test]
+fn ignores() {
+    let settings = Settings {
+        rules: RuleSet::all(),
+        ..Settings::default()
+    };
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/ignore");
+    let input = std::fs::read_to_string(directory.join("ignores.in.gd")).unwrap();
+    let expected = std::fs::read_to_string(directory.join("ignores.out.gd")).unwrap();
+
+    let result = add_ignores(&input, None, &settings);
+
+    assert_eq!(result.text, expected);
+    assert!(result.diagnostics.is_empty(), "{:#?}", result.diagnostics);
+    assert_eq!(add_ignores(&expected, None, &settings).text, expected);
+}
+
+#[test]
+fn every_problem_can_be_ignored() {
+    let settings = Settings {
+        rules: RuleSet::all(),
+        ..Settings::default()
+    };
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/lint");
+    for entry in std::fs::read_dir(directory).unwrap() {
+        let path = entry.unwrap().path();
+        let input = SourceFile::from_bytes(std::fs::read(&path).unwrap()).unwrap();
+
+        let result = add_ignores(input.text(), None, &settings);
+
+        let remaining: Vec<_> = result
+            .diagnostics
+            .iter()
+            .filter(|diagnostic| !diagnostic.kind.name().ends_with("suppression-comment"))
+            .collect();
+        assert!(remaining.is_empty(), "{}: {remaining:#?}", path.display());
     }
 }

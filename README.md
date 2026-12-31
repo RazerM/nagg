@@ -47,11 +47,7 @@ nagg format --check scripts
 nagg format --diff scripts
 ```
 
-`--fix` doesn't change what scripts do. Some rules have fixes that could, which
-need `--fix --unsafe-fixes`.
-
-`nagg check` shows the code for each problem, and marks the ones that `--fix` can
-fix with `[*]`:
+`nagg check` shows the code for each problem and marks safe fixes with `[*]`.
 
 ```text
 class-variable-name: Class-scope variable name `Health` is not valid
@@ -65,8 +61,12 @@ class-variable-name: Class-scope variable name `Health` is not valid
 Found 1 problem.
 ```
 
-With `--output-format concise`, each problem is on one line. The output has
-colours in a terminal, unless `NO_COLOR` is set.
+Use `--fix` to apply safe fixes. Add `--unsafe-fixes` to include fixes that
+may change how a script behaves.
+
+`--output-format concise` prints one line per problem. `--statistics` shows
+counts by rule. In GitHub Actions, `--output-format github` annotates the
+affected lines. Terminal output uses colour unless `NO_COLOR` is set.
 
 Exits with 1 if there are problems, unformatted scripts or files that can't be
 read, and 2 if the arguments or config are invalid.
@@ -116,6 +116,9 @@ const gravity = 9.8
 
 # nagg: file-ignore[function-name]
 ```
+
+To add ignore comments for existing calls to `print` and similar functions,
+run `nagg check --select print-call --add-ignore`.
 
 See [comments](https://github.com/RazerM/nagg/blob/main/docs/comments.md)
 for details, including `# nagg: ignore[format]`. gdtoolkit's `# gdlint:` and

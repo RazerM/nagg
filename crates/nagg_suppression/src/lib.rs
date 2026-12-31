@@ -84,7 +84,10 @@ struct Builder<'a> {
 impl Builder<'_> {
     fn add(&mut self, comment: SuppressionComment) {
         let lines = match comment.action {
-            Action::Ignore if comment.is_own_line => self.lines_after(&comment),
+            Action::Ignore if comment.is_own_line => {
+                comment.line
+                    ..=last_ignored_line(self.source, &self.headers, self.line_index, comment.line)
+            }
             Action::Ignore => self.first_line_of_statement(comment.line)..=comment.line,
             action if !comment.is_own_line => {
                 self.error(SuppressionErrorKind::FollowsCode(action), comment.range);
@@ -157,30 +160,6 @@ impl Builder<'_> {
         &text[..text.len() - text.trim_start().len()]
     }
 
-    /// The lines from a comment to the end of the next statement, or to the
-    /// next line of a statement that the comment is in.
-    fn lines_after(&self, comment: &SuppressionComment) -> RangeInclusive<usize> {
-        let next_line = (comment.line + 1..=self.line_index.line_count())
-            .find(|line| {
-                let text = self.source[self.line_index.line_range(*line)].trim_start();
-                !text.is_empty() && !text.starts_with('#')
-            })
-            .unwrap_or(comment.line);
-        let first = first_header_from_line(&self.headers, self.line_index, next_line);
-        let starts_statement = self.headers.get(first).is_some_and(|header| {
-            self.line_index.line(header.range.start()) == next_line
-                && self.source
-                    [TextRange::new(self.line_index.line_start(next_line), header.range.start())]
-                .trim()
-                .is_empty()
-        });
-        if !starts_statement {
-            return comment.line..=next_line;
-        }
-        let headers = statement_headers(&self.headers, self.line_index, first);
-        comment.line..=*header_lines(&self.headers[headers], self.line_index).end()
-    }
-
     /// The first line of the statement or header that ends on `line`.
     fn first_line_of_statement(&self, line: usize) -> usize {
         let first_lines = self.first_lines.get_or_init(|| {
@@ -206,6 +185,36 @@ impl Builder<'_> {
             .find(|line| self.indentation(*line).len() < indentation)
             .map_or(self.line_index.line_count(), |next_block| next_block - 1)
     }
+}
+
+/// A standalone `ignore` covers the next statement or block header. Inside
+/// a statement it covers the next line of code. If no code follows, it
+/// covers the remaining comments and blank lines.
+pub fn last_ignored_line(
+    source: &str,
+    headers: &[Header],
+    line_index: &LineIndex,
+    comment_line: usize,
+) -> usize {
+    let next_line = (comment_line + 1..=line_index.line_count()).find(|line| {
+        let text = source[line_index.line_range(*line)].trim_start();
+        !text.is_empty() && !text.starts_with('#')
+    });
+    let Some(next_line) = next_line else {
+        return line_index.line_count();
+    };
+    let first = first_header_from_line(headers, line_index, next_line);
+    let starts_statement = headers.get(first).is_some_and(|header| {
+        line_index.line(header.range.start()) == next_line
+            && source[TextRange::new(line_index.line_start(next_line), header.range.start())]
+                .trim()
+                .is_empty()
+    });
+    if !starts_statement {
+        return next_line;
+    }
+    let statement = statement_headers(headers, line_index, first);
+    *header_lines(&headers[statement], line_index).end()
 }
 
 /// The first header that starts on `line` or later.

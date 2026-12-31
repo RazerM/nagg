@@ -31,6 +31,14 @@ The formatter also leaves a line with several statements as it is, such as
 one of them. It keeps the elements of a list on separate lines if a comment
 applies to one of them.
 
+When you enable a rule, use `--add-ignore` to suppress existing problems.
+For example, `nagg check --select print-call --add-ignore` adds or extends
+`ignore` comments for calls to `print` and similar functions. For rules that
+apply to the whole script, Nagg adds a `file-ignore` comment.
+
+`--add-ignore` still reports parse errors and problems with the comments
+themselves.
+
 [`invalid-suppression-comment`](rules/invalid-suppression-comment.md) and
 [`unused-suppression-comment`](rules/unused-suppression-comment.md) check
 `# nagg:` comments for mistakes and unused rules.

@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use anyhow::{Context, Result};
 use clap::{Args, ValueEnum};
 use nagg_linter::{
-    Applicability, Diagnostic, FixResult, RuleSelector, Settings, lint, lint_and_fix,
+    Applicability, Diagnostic, RuleSelector, Settings, add_ignores, lint, lint_and_fix,
 };
 use nagg_source_file::{LineIndex, SourceFile};
 use rayon::prelude::*;
@@ -33,6 +33,9 @@ pub(crate) struct Arguments {
     /// With `--fix`, include fixes that may change script behaviour.
     #[arg(long, requires = "fix")]
     unsafe_fixes: bool,
+    /// Add or extend ignore comments to suppress existing problems.
+    #[arg(long, conflicts_with_all = ["fix", "statistics", "output_format"])]
+    add_ignore: bool,
     /// Rules or categories to turn on instead of the defaults or config.
     #[arg(long, value_name = "rules", value_delimiter = ',', value_parser = parse_selector)]
     select: Option<Vec<RuleSelector>>,
@@ -48,6 +51,9 @@ pub(crate) struct Arguments {
     /// Output format for problems.
     #[arg(long, value_enum, default_value_t)]
     output_format: OutputFormat,
+    /// Show problem counts by rule, most frequent first.
+    #[arg(long, conflicts_with = "output_format")]
+    statistics: bool,
 }
 
 fn parse_selector(name: &str) -> Result<RuleSelector, &'static str> {
@@ -61,8 +67,17 @@ enum OutputFormat {
     Full,
     /// One line per problem.
     Concise,
+    /// Annotations for GitHub Actions.
+    Github,
     /// A code quality report for GitLab.
     Gitlab,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Mode {
+    Check,
+    Fix(Applicability),
+    AddIgnores,
 }
 
 struct Outcome {
@@ -75,6 +90,7 @@ struct Checked {
     text: String,
     diagnostics: Vec<Diagnostic>,
     fixed_count: usize,
+    ignored_count: usize,
 }
 
 pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
@@ -125,11 +141,15 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         ))?;
     }
 
-    let applied_fixes = arguments.fix.then_some(if arguments.unsafe_fixes {
-        Applicability::Unsafe
+    let mode = if arguments.add_ignore {
+        Mode::AddIgnores
+    } else if arguments.unsafe_fixes {
+        Mode::Fix(Applicability::Unsafe)
+    } else if arguments.fix {
+        Mode::Fix(Applicability::Safe)
     } else {
-        Applicability::Safe
-    });
+        Mode::Check
+    };
     let scripts = find_scripts(&arguments.paths, &excluded_directories);
     initialize_thread_pool(scripts.len());
     let outcomes: Vec<Outcome> = rayon::scope(|_| {
@@ -139,7 +159,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
                 result: check_file(
                     &path,
                     &per_file_ignores.settings_for(&path, &current_directory, &settings),
-                    applied_fixes,
+                    mode,
                 ),
                 path,
             })
@@ -162,6 +182,7 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     let counts = Counts {
         problems: diagnostics().count() + unreadable_count,
         fixed: checked().map(|checked| checked.fixed_count).sum(),
+        ignored: checked().map(|checked| checked.ignored_count).sum(),
         fixable: count_fixes(Applicability::Safe),
         unsafely_fixable: count_fixes(Applicability::Unsafe),
     };
@@ -174,13 +195,17 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         } else {
             has_color(&stdout())
         },
-        applied_fixes,
+        mode,
     };
-    let mut output = outcomes
-        .par_iter()
-        .map(|outcome| printer.render_problems(outcome))
-        .collect::<Vec<_>>()
-        .concat();
+    let mut output = if arguments.statistics {
+        printer.render_statistics(&outcomes)
+    } else {
+        outcomes
+            .par_iter()
+            .map(|outcome| printer.render_problems(outcome))
+            .collect::<Vec<_>>()
+            .concat()
+    };
     if is_gitlab {
         write_errors(&output)?;
         let report = serde_json::to_string_pretty(&printer::gitlab_issues(&outcomes))?;
@@ -192,39 +217,37 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     Ok(ExitCode::from(u8::from(counts.problems > 0)))
 }
 
-fn check_file(
-    path: &Path,
-    settings: &Settings,
-    applied_fixes: Option<Applicability>,
-) -> Result<Checked, String> {
+fn check_file(path: &Path, settings: &Settings, mode: Mode) -> Result<Checked, String> {
     let bytes = std::fs::read(path).map_err(|error| describe_io_error(&error))?;
     let source = SourceFile::from_bytes(bytes).map_err(|error| error.to_string())?;
-    let Some(applicability) = applied_fixes else {
-        let line_index = LineIndex::from_source_text(source.text());
-        let diagnostics = lint(source.text(), Some(path), &line_index, settings);
-        return Ok(Checked {
-            text: source.into_text(),
-            diagnostics,
-            fixed_count: 0,
-        });
+    let (text, diagnostics, fixed_count, ignored_count) = match mode {
+        Mode::Check => {
+            let line_index = LineIndex::from_source_text(source.text());
+            let diagnostics = lint(source.text(), Some(path), &line_index, settings);
+            return Ok(Checked {
+                text: source.into_text(),
+                diagnostics,
+                fixed_count: 0,
+                ignored_count: 0,
+            });
+        }
+        Mode::Fix(applicability) => {
+            let result = lint_and_fix(source.text(), Some(path), settings, applicability);
+            (result.text, result.diagnostics, result.fixed_count, 0)
+        }
+        Mode::AddIgnores => {
+            let result = add_ignores(source.text(), Some(path), settings);
+            (result.text, result.diagnostics, 0, result.ignored_count)
+        }
     };
-    let FixResult {
-        text,
-        fixed_count,
-        diagnostics,
-    } = lint_and_fix(source.text(), Some(path), settings, applicability);
-    if fixed_count == 0 {
-        return Ok(Checked {
-            text: source.into_text(),
-            diagnostics,
-            fixed_count,
-        });
+    if text != source.text() {
+        write_atomically(path, source.encode(&text).as_bytes())
+            .map_err(|error| describe_io_error(&error))?;
     }
-    write_atomically(path, source.encode(&text).as_bytes())
-        .map_err(|error| describe_io_error(&error))?;
     Ok(Checked {
         text,
         diagnostics,
         fixed_count,
+        ignored_count,
     })
 }
