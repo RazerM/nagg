@@ -20,6 +20,8 @@ pub(crate) struct Checker<'a> {
     is_in_function: bool,
     /// Whether the visitor is in the body of a loop in the same function.
     is_in_loop: bool,
+    /// Start offsets of operands whose operators bind more tightly than `not`.
+    pub(crate) tight_operands: Vec<TextSize>,
     /// Strings that can span several lines, once a rule needs them.
     strings: OnceCell<Vec<TextRange>>,
     diagnostics: Vec<Diagnostic>,
@@ -40,6 +42,7 @@ impl<'a> Checker<'a> {
             names: NameOccurrences::default(),
             is_in_function: false,
             is_in_loop: false,
+            tight_operands: Vec::new(),
             strings: OnceCell::new(),
             diagnostics: Vec::new(),
         }
@@ -127,6 +130,7 @@ impl<'a> Checker<'a> {
     fn check_body(&mut self, body: &'a [Stmt]) {
         rules::unnecessary_pass::unnecessary_pass(self, body);
         rules::no_else_return::no_else_return(self, body);
+        rules::needless_bool::needless_bool(self, body);
     }
 
     /// Visits the body of something that has its own variables.
@@ -218,9 +222,12 @@ impl<'a> Visitor<'a> for Checker<'a> {
     }
 
     fn visit_expression(&mut self, expression: &'a Expr) {
+        rules::negated_test::find_tight_operands(self, expression);
         match expression {
+            Expr::Unary(node) => rules::negated_test::negated_test(self, node),
             Expr::Binary(node) => {
                 rules::comparison_with_itself::comparison_with_itself(self, node);
+                rules::unnecessary_keys::unnecessary_keys(self, node);
             }
             Expr::Lambda(node) => {
                 self.visit_parameters(&node.parameters);

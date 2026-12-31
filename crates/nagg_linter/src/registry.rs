@@ -73,8 +73,13 @@ declare_rules! {
         FunctionVariableName => "function-variable-name",
         LoadConstantName => "load-constant-name",
         LoopVariableName => "loop-variable-name",
+        NeedlessBool => "needless-bool",
+        NegatedEquality => "negated-equality",
+        NegatedIn => "negated-in",
+        NegatedIs => "negated-is",
         SignalName => "signal-name",
         SubClassName => "sub-class-name",
+        UnnecessaryKeys => "unnecessary-keys",
         UnnecessaryPass => "unnecessary-pass",
     }
     Formatting => "formatting" {

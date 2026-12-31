@@ -618,6 +618,44 @@ fn fix() {
 }
 
 #[test]
+fn unsafe_fixes() {
+    let directory = TempDir::new().unwrap();
+    let script = directory.path().join("script.gd");
+    fs::write(
+        &script,
+        "func has(items, item):\n\tpass\n\treturn item in items.keys()\n",
+    )
+    .unwrap();
+
+    let output = check(directory.path(), &["--output-format=concise"]);
+
+    insta::assert_snapshot!(stdout(&output), @"
+    script.gd:2:2: unnecessary-pass: [*] Unnecessary `pass` statement
+    script.gd:3:23: unnecessary-keys: Dictionary membership tests don't need `keys()`
+    Found 2 problems.
+    [*] 1 fixable with the `--fix` option.
+    1 fixable with `--fix --unsafe-fixes` (may change script behaviour).
+    ");
+
+    let output = check(directory.path(), &["--output-format=concise", "--fix"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    script.gd:2:23: unnecessary-keys: Dictionary membership tests don't need `keys()`
+    Found 2 problems (1 fixed, 1 remaining).
+    1 fixable with `--fix --unsafe-fixes` (may change script behaviour).
+    ");
+
+    let output = check(directory.path(), &["--fix", "--unsafe-fixes"]);
+
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(
+        fs::read_to_string(&script).unwrap(),
+        "func has(items, item):\n\treturn item in items\n"
+    );
+}
+
+#[test]
 fn problems_are_shown_after_fixing_carriage_returns() {
     let directory = TempDir::new().unwrap();
     let script = directory.path().join("script.gd");

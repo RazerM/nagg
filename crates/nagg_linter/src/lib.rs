@@ -1,9 +1,7 @@
 //! Lint rules for GDScript, compatible with gdtoolkit's `gdlint`.
 //!
-//! [`lint`] parses a script, visits the syntax tree once and calls the
-//! enabled rules for each node. Rules that only need the text run on its
-//! lines. Every rule lives in a module of its own in [`rules`] and is listed
-//! in [`registry`].
+//! [`lint`] runs the enabled rules on the syntax tree and source lines.
+//! Rules are implemented in [`rules`] and listed in [`registry`].
 
 mod checker;
 mod diagnostic;
@@ -15,7 +13,7 @@ pub mod settings;
 mod suppressions;
 
 pub use diagnostic::{Diagnostic, DiagnosticKind};
-pub use fix::{Edit, Fix, FixResult, lint_and_fix};
+pub use fix::{Applicability, Edit, Fix, FixResult, lint_and_fix};
 pub use registry::{Category, Rule, RuleSelector, RuleSet};
 pub use settings::Settings;
 

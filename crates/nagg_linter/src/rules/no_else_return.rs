@@ -67,9 +67,10 @@ fn remove_else(checker: &Checker, branch: &IfBranch, is_last_statement: bool) ->
     let first = branch.body.body.first()?.start();
     let first_line = line_index.line(first);
     if first_line == else_line {
-        return Some(Fix {
-            edits: vec![Edit::delete(TextRange::new(branch.start(), first))],
-        });
+        return Some(Fix::safe(vec![Edit::delete(TextRange::new(
+            branch.start(),
+            first,
+        ))]));
     }
     let after_else = &source[TextRange::new(branch.header_end, else_line_range.end())];
     if !after_else.trim().is_empty() {
@@ -106,5 +107,5 @@ fn remove_else(checker: &Checker, branch: &IfBranch, is_last_statement: bool) ->
             return None;
         }
     }
-    Some(Fix { edits })
+    Some(Fix::safe(edits))
 }

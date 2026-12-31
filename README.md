@@ -47,6 +47,9 @@ nagg format --check scripts
 nagg format --diff scripts
 ```
 
+`--fix` doesn't change what scripts do. Some rules have fixes that could, which
+need `--fix --unsafe-fixes`.
+
 `nagg check` shows the code for each problem, and marks the ones that `--fix` can
 fix with `[*]`:
 

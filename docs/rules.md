@@ -3,7 +3,9 @@
 Choose rules or categories in [`nagg.toml`](configuration.md#rules) or on the
 command line. [Comments](comments.md) turn rules off for part of a script.
 
-Rules marked with 🛠️ can be fixed with `nagg check --fix`.
+🛠️ marks rules with automatic fixes. `nagg check --fix` applies safe fixes.
+Fixes marked as unsafe on the rule's page may change how a script behaves
+and require `--fix --unsafe-fixes`.
 
 ## Correctness
 
@@ -45,6 +47,11 @@ On by default.
 
 | Rule                                            | Finds                                   |     |
 | ----------------------------------------------- | --------------------------------------- | --- |
+| [`needless-bool`](rules/needless-bool.md)       | Branches that return `true` and `false` | 🛠️  |
+| [`negated-equality`](rules/negated-equality.md) | `not a == b` instead of `a != b`        | 🛠️  |
+| [`negated-in`](rules/negated-in.md)             | `not a in b` instead of `a not in b`    | 🛠️  |
+| [`negated-is`](rules/negated-is.md)             | `not a is B` instead of `a is not B`    | 🛠️  |
+| [`unnecessary-keys`](rules/unnecessary-keys.md) | `key in dictionary.keys()`              | 🛠️  |
 | [`unnecessary-pass`](rules/unnecessary-pass.md) | `pass` in a block with other statements | 🛠️  |
 
 ### Names

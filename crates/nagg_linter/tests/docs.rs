@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use nagg_linter::settings::NamePatterns;
-use nagg_linter::{Category, Rule, RuleSet, Settings, lint, lint_and_fix};
+use nagg_linter::{Applicability, Category, Rule, RuleSet, Settings, lint, lint_and_fix};
 use nagg_source_file::LineIndex;
 
 fn docs_directory() -> PathBuf {
@@ -110,7 +110,7 @@ fn examples_have_the_problem() {
         assert!(found.contains(&rule.name()), "{}: {found:?}", rule.name());
         assert_eq!(problems(instead), [""; 0], "{}", rule.name());
 
-        let fixed = lint_and_fix(example, &all_rules());
+        let fixed = lint_and_fix(example, &all_rules(), Applicability::Unsafe);
         if page.contains("\n## Fix\n") {
             assert_eq!(fixed.text, instead, "{}", rule.name());
         } else {

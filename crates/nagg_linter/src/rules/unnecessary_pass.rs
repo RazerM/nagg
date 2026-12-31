@@ -60,7 +60,5 @@ fn remove_statement(checker: &Checker, statement: TextRange) -> Option<Fix> {
     } else {
         TextRange::new(statement.start(), line_range.end() - TextSize::of(rest))
     };
-    Some(Fix {
-        edits: vec![Edit::delete(range)],
-    })
+    Some(Fix::safe(vec![Edit::delete(range)]))
 }

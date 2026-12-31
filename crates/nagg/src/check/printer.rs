@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::fmt::Write;
 
 use md5::{Digest, Md5};
-use nagg_linter::{DiagnosticKind, Rule};
+use nagg_linter::{Applicability, DiagnosticKind, Rule};
 use nagg_source_file::LineIndex;
 use serde::Serialize;
 
@@ -13,8 +13,8 @@ use crate::output::{GREEN, Location, Problem, display_path, fixable_marker, pain
 pub(super) struct Printer {
     pub(super) format: OutputFormat,
     pub(super) has_color: bool,
-    /// Whether to mark the problems that `--fix` can fix.
-    pub(super) shows_fixable: bool,
+    /// The fixes that have been applied already.
+    pub(super) applied_fixes: Option<Applicability>,
 }
 
 #[derive(Clone, Copy)]
@@ -22,6 +22,7 @@ pub(super) struct Counts {
     pub(super) problems: usize,
     pub(super) fixed: usize,
     pub(super) fixable: usize,
+    pub(super) unsafely_fixable: usize,
 }
 
 impl Printer {
@@ -65,7 +66,8 @@ impl Printer {
                     range: diagnostic.range,
                     shows_code: is_parse_error || !diagnostic.range.is_empty(),
                 }),
-                is_fixable: self.shows_fixable && diagnostic.fix.is_some(),
+                is_fixable: self.applied_fixes.is_none()
+                    && matches!(&diagnostic.fix, Some(fix) if fix.applicability == Applicability::Safe),
                 help: diagnostic.kind.help(),
             };
             self.write_problem(&problem, &mut output);
@@ -86,6 +88,7 @@ impl Printer {
             problems,
             fixed,
             fixable,
+            unsafely_fixable,
         } = counts;
         let total = problems + fixed;
         let noun = if total == 1 { "problem" } else { "problems" };
@@ -100,11 +103,17 @@ impl Printer {
             let message = paint("All checks passed!", GREEN.bold(), self.has_color);
             writeln!(output, "{message}")
         };
-        if self.shows_fixable && fixable > 0 {
+        if self.applied_fixes.is_none() && fixable > 0 {
             let marker = fixable_marker(self.has_color);
             let _ = writeln!(
                 output,
                 "{marker} {fixable} fixable with the `--fix` option."
+            );
+        }
+        if self.applied_fixes != Some(Applicability::Unsafe) && unsafely_fixable > 0 {
+            let _ = writeln!(
+                output,
+                "{unsafely_fixable} fixable with `--fix --unsafe-fixes` (may change script behaviour)."
             );
         }
     }

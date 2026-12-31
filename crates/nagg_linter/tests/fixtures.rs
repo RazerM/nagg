@@ -3,7 +3,7 @@
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
-use nagg_linter::{RuleSet, Settings, lint, lint_and_fix};
+use nagg_linter::{Applicability, RuleSet, Settings, lint, lint_and_fix};
 use nagg_source_file::{LineIndex, SourceFile};
 
 fn render_problems(directory: &str) -> String {
@@ -79,7 +79,8 @@ fn fixes() {
         let expected =
             std::fs::read_to_string(path.with_file_name(format!("{name}.out.gd"))).unwrap();
 
-        assert_eq!(lint_and_fix(&input, &settings).text, expected, "{name}");
-        assert_eq!(lint_and_fix(&expected, &settings).fixed_count, 0, "{name}");
+        let fix = |script| lint_and_fix(script, &settings, Applicability::Unsafe);
+        assert_eq!(fix(&input).text, expected, "{name}");
+        assert_eq!(fix(&expected).fixed_count, 0, "{name}");
     }
 }
