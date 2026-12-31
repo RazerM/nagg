@@ -83,7 +83,10 @@ line-length = 120
 exclude = ["addons"]
 
 [check]
-disable = ["max-returns"]
+ignore = ["max-returns"]
+
+[check.per-file-ignores]
+"tests/**" = ["function-name"]
 
 [format]
 indent-style = "space"
@@ -133,7 +136,7 @@ To use the hooks in [prek](https://github.com/j178/prek) or pre-commit:
 - Comments stay with the code they are next to.
 - The parser follows Godot, so it accepts valid scripts that gdtoolkit can't
   parse.
-- [Additional rules](https://github.com/RazerM/nagg/blob/main/docs/rules.md#errors)
+- [Additional rules](https://github.com/RazerM/nagg/blob/main/docs/rules.md#correctness)
   find mistakes that Godot reports when it loads a script.
 
 See the

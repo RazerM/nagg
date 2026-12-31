@@ -8,8 +8,8 @@ line-length = 120
 exclude = ["addons"]
 
 [check]
-disable = ["max-returns"]
-max-public-methods = 30
+ignore = ["unused-argument"]
+max-returns = 3
 
 [format]
 indent-style = "space"
@@ -48,6 +48,74 @@ line-length = 120
 ```
 
 ## `[check]`
+
+### Rules
+
+These options choose which [rules](rules.md) are on. Each takes rule names,
+category names (`correctness`, `suspicious`, `style`, `formatting`, `pedantic`
+or `restriction`), or `ALL`. When both selection and `ignore` match a rule, a
+rule name takes precedence over its category, and a category over `ALL`; on a
+tie, `ignore` wins.
+
+`nagg check` also accepts `--select`, `--extend-select` and `--ignore`. They
+apply after `nagg.toml`: `--extend-select` and `--ignore` adjust the configured
+rules, while `--select` replaces them (other config options, including
+`per-file-ignores`, still apply).
+
+#### `extend-select`
+
+Rules to turn on in addition to the ones in `select`.
+
+**Default**: `[]`\
+**Type**: list of strings
+
+```toml
+[check]
+extend-select = ["max-line-length", "pedantic"]
+```
+
+#### `ignore`
+
+Rules or categories to turn off.
+
+**Default**: `[]`\
+**Type**: list of strings
+
+```toml
+[check]
+ignore = ["unused-argument"]
+```
+
+#### `per-file-ignores`
+
+Rules or categories to turn off for matching scripts. Patterns are matched
+against paths relative to the directory containing `nagg.toml` (where `*` also
+matches `/`), as well as against the file name alone.
+
+**Default**: `{}`\
+**Type**: table of patterns and lists of strings
+
+```toml
+[check.per-file-ignores]
+"tests/**" = ["unused-argument", "function-name"]
+"*_generated.gd" = ["ALL"]
+```
+
+#### `select`
+
+The rules to turn on.
+
+**Default**: `["ALL"]`\
+**Type**: list of strings
+
+```toml
+[check]
+select = ["correctness", "suspicious"]
+```
+
+### Rule options
+
+These only take effect when their rule is on.
 
 #### `class-definitions-order`
 
@@ -93,18 +161,6 @@ class-definitions-order = [
   "onreadyprvvars",
   "others",
 ]
-```
-
-#### `disable`
-
-[Rules](rules.md) to turn off.
-
-**Default**: `[]`\
-**Type**: list of strings
-
-```toml
-[check]
-disable = ["max-returns", "unused-argument"]
 ```
 
 #### `function-arguments-number`

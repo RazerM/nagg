@@ -112,6 +112,7 @@ enum Value {
     /// A sequence, or the keys of a mapping. gdtoolkit writes
     /// `excluded_directories` as a YAML set, which is a mapping.
     List(Vec<Value>),
+    Section(ConfigFile),
     Other,
 }
 
@@ -145,6 +146,7 @@ impl From<toml::Value> for Value {
             toml::Value::Integer(integer) => Self::Integer(integer),
             toml::Value::String(string) => Self::String(string),
             toml::Value::Array(values) => Self::List(values.into_iter().map(Self::from).collect()),
+            toml::Value::Table(table) => Self::Section(ConfigFile::from_toml(table)),
             _ => Self::Other,
         }
     }
@@ -161,12 +163,16 @@ impl ConfigFile {
     }
 
     pub(crate) fn expect_options(&self, names: &[&str]) -> Result<()> {
-        for (key, _) in &self.entries {
-            if !names.contains(&key.as_str()) {
+        for key in self.options() {
+            if !names.contains(&key) {
                 bail!("Unknown option '{key}'");
             }
         }
         Ok(())
+    }
+
+    pub(crate) fn options(&self) -> impl Iterator<Item = &str> {
+        self.entries.iter().map(|(key, _)| key.as_str())
     }
 
     pub(crate) fn read(path: &Path) -> Result<Self> {
@@ -252,6 +258,14 @@ impl ConfigFile {
             })
             .collect::<Result<Vec<String>>>()
             .map(Some)
+    }
+
+    pub(crate) fn section(&self, option: &str) -> Result<Option<&ConfigFile>> {
+        match self.get(option) {
+            None => Ok(None),
+            Some(Value::Section(section)) => Ok(Some(section)),
+            Some(_) => bail!("Option '{option}' has to be a section"),
+        }
     }
 
     /// Replaces the default excluded directories if set.

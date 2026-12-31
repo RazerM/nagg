@@ -382,7 +382,7 @@ fn nagg_config() {
     let directory = TempDir::new().unwrap();
     fs::write(
         directory.path().join("nagg.toml"),
-        "line-length = 12\nexclude = [\"addons\"]\n\n[check]\ndisable = [\"constant-name\"]\nclass-variable-name = \"[A-Z]\"\n",
+        "line-length = 12\nexclude = [\"addons\"]\n\n[check]\nextend-select = [\"max-line-length\"]\nignore = [\"constant-name\"]\nclass-variable-name = \"[A-Z]\"\n",
     )
     .unwrap();
     // Only used if there is no `nagg.toml`.
@@ -426,7 +426,7 @@ fn unknown_rule_in_nagg_config() {
     let directory = TempDir::new().unwrap();
     fs::write(
         directory.path().join("nagg.toml"),
-        "[check]\ndisable = [\"constant-names\"]\n",
+        "[check]\nignore = [\"constant-names\"]\n",
     )
     .unwrap();
 
@@ -436,8 +436,97 @@ fn unknown_rule_in_nagg_config() {
     assert!(
         stderr(&output)
             .trim_end()
-            .ends_with("nagg.toml': Unknown rule 'constant-names' in option 'disable'")
+            .ends_with("nagg.toml': Unknown rule or category 'constant-names' in 'ignore'")
     );
+}
+
+#[test]
+fn disable_in_nagg_config() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("nagg.toml"),
+        "[check]\ndisable = [\"constant-name\"]\n",
+    )
+    .unwrap();
+
+    let output = check(directory.path(), &[]);
+
+    assert_eq!(output.status.code(), Some(2));
+    assert!(
+        stderr(&output)
+            .trim_end()
+            .ends_with("nagg.toml': Unknown option 'disable'; use 'ignore' instead")
+    );
+}
+
+#[test]
+fn arguments_change_the_configured_rules() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("nagg.toml"),
+        "[check]\nselect = [\"style\", \"max-file-lines\"]\nignore = [\"constant-name\"]\nmax-file-lines = 1\n",
+    )
+    .unwrap();
+    fs::write(
+        directory.path().join("script.gd"),
+        "const lower = 1 \nvar Xx = 1\n",
+    )
+    .unwrap();
+    let check_with = |arguments: &[&str]| {
+        let output = check(
+            directory.path(),
+            &[&["--output-format=concise"], arguments].concat(),
+        );
+        stdout(&output)
+    };
+
+    insta::assert_snapshot!(check_with(&[]), @"
+    script.gd:2:1: max-file-lines: File has more than 1 line
+    script.gd:2:5: class-variable-name: Class-scope variable name `Xx` is not valid
+    Found 2 problems.
+    ");
+    insta::assert_snapshot!(check_with(&["--extend-select=formatting,constant-name", "--ignore=restriction"]), @"
+    script.gd:1:7: constant-name: Constant name `lower` is not valid
+    script.gd:1:16: trailing-whitespace: [*] Trailing whitespace
+    script.gd:2:5: class-variable-name: Class-scope variable name `Xx` is not valid
+    Found 3 problems.
+    [*] 1 fixable with the `--fix` option.
+    ");
+    insta::assert_snapshot!(check_with(&["--select=constant-name"]), @"
+    script.gd:1:7: constant-name: Constant name `lower` is not valid
+    Found 1 problem.
+    ");
+}
+
+#[test]
+fn per_file_ignores() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("nagg.toml"),
+        "[check.per-file-ignores]\n\"game/tests/**\" = [\"constant-name\"]\n\"test_*.gd\" = [\"style\"]\n",
+    )
+    .unwrap();
+    fs::create_dir_all(directory.path().join("game/tests/units")).unwrap();
+    for name in [
+        "game/script.gd",
+        "game/test_script.gd",
+        "game/tests/units/script.gd",
+    ] {
+        fs::write(directory.path().join(name), "const lower = 1\nvar Xx = 1\n").unwrap();
+    }
+
+    // Patterns are relative to the config file, not the current directory.
+    let output = check(
+        &directory.path().join("game/tests"),
+        &["--output-format=concise", ".."],
+    );
+
+    insta::assert_snapshot!(stdout(&output), @"
+    ../script.gd:1:7: constant-name: Constant name `lower` is not valid
+    ../script.gd:2:5: class-variable-name: Class-scope variable name `Xx` is not valid
+    ../tests/units/script.gd:2:5: class-variable-name: Class-scope variable name `Xx` is not valid
+    Found 3 problems.
+    ");
 }
 
 #[test]

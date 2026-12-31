@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use nagg_linter::settings::NamePatterns;
-use nagg_linter::{Rule, Settings, lint, lint_and_fix};
+use nagg_linter::{Category, Rule, Settings, lint, lint_and_fix};
 use nagg_source_file::LineIndex;
 
 fn docs_directory() -> PathBuf {
@@ -67,6 +67,23 @@ fn list_has_every_rule() {
         };
         let has_fix = read_page(*rule).contains("\n## Fix\n");
         assert_eq!(row.contains("🛠️"), has_fix, "{name}");
+    }
+}
+
+#[test]
+fn list_has_the_categories() {
+    let list = std::fs::read_to_string(docs_directory().join("rules.md"))
+        .unwrap()
+        .replace("\r\n", "\n");
+    let sections: Vec<&str> = list.split("\n## ").skip(1).collect();
+    assert_eq!(sections.len(), Category::ALL.len());
+    for (section, category) in sections.into_iter().zip(Category::ALL) {
+        let name = section.lines().next().unwrap().to_lowercase();
+        assert_eq!(name, category.name());
+        for rule in Rule::ALL {
+            let has_rule = section.contains(&format!("| [`{}`]", rule.name()));
+            assert_eq!(has_rule, rule.category() == *category, "{}", rule.name());
+        }
     }
 }
 

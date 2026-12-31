@@ -1,12 +1,12 @@
 # Rules
 
-All rules are on by default. Disable rules with
-[`disable`](configuration.md#disable) in `nagg.toml` or a
-[comment](comments.md).
+Rules are grouped into categories by how serious the problems are. Choose rules
+or whole categories with [options](configuration.md#rules). [Comments](comments.md)
+turn rules off for a part of a script. All rules are on by default.
 
 Rules marked with 🛠️ can be fixed with `nagg check --fix`.
 
-## Errors
+## Correctness
 
 Godot can't load scripts with these problems.
 
@@ -21,38 +21,28 @@ Godot can't load scripts with these problems.
 | [`not-in-loop`](rules/not-in-loop.md)                                 | `break` and `continue` outside of a loop                         |     |
 | [`unknown-annotation`](rules/unknown-annotation.md)                   | Annotations that Godot 4.8 doesn't have                          |     |
 
-## Likely mistakes
+## Suspicious
 
-| Rule                                                          | Finds                                     |     |
-| ------------------------------------------------------------- | ----------------------------------------- | --- |
-| [`comparison-with-itself`](rules/comparison-with-itself.md)   | Comparisons where both sides are the same |     |
-| [`duplicated-load`](rules/duplicated-load.md)                 | Paths that are loaded more than once      |     |
-| [`expression-not-assigned`](rules/expression-not-assigned.md) | Expressions without an effect             |     |
-| [`unused-argument`](rules/unused-argument.md)                 | Function parameters that aren't used      |     |
-| [`unused-variable`](rules/unused-variable.md)                 | Local variables that aren't used          |     |
+Code or [`# nagg:` comments](comments.md) that are likely mistakes.
+
+| Rule                                                                  | Finds                                           |     |
+| --------------------------------------------------------------------- | ----------------------------------------------- | --- |
+| [`comparison-with-itself`](rules/comparison-with-itself.md)           | Comparisons where both sides are the same       |     |
+| [`expression-not-assigned`](rules/expression-not-assigned.md)         | Expressions without an effect                   |     |
+| [`invalid-suppression-comment`](rules/invalid-suppression-comment.md) | `# nagg:` comments with mistakes                |     |
+| [`unused-argument`](rules/unused-argument.md)                         | Function parameters that aren't used            |     |
+| [`unused-suppression-comment`](rules/unused-suppression-comment.md)   | `# nagg:` comments that don't suppress anything | 🛠️  |
+| [`unused-variable`](rules/unused-variable.md)                         | Local variables that aren't used                |     |
 
 ## Style
 
-| Rule                                                          | Finds                                             |     |
-| ------------------------------------------------------------- | ------------------------------------------------- | --- |
-| [`class-definitions-order`](rules/class-definitions-order.md) | Class members that aren't in the configured order |     |
-| [`max-line-length`](rules/max-line-length.md)                 | Lines that are too long                           |     |
-| [`mixed-tabs-and-spaces`](rules/mixed-tabs-and-spaces.md)     | Lines indented with both tabs and spaces          |     |
-| [`no-elif-return`](rules/no-elif-return.md)                   | `elif` after branches that return                 | 🛠️  |
-| [`no-else-return`](rules/no-else-return.md)                   | `else` after branches that return                 | 🛠️  |
-| [`trailing-whitespace`](rules/trailing-whitespace.md)         | Whitespace at the end of a line                   | 🛠️  |
-| [`unnecessary-pass`](rules/unnecessary-pass.md)               | `pass` in a block with other statements           | 🛠️  |
+Naming conventions and idiomatic GDScript.
 
-## Size
+| Rule                                            | Finds                                   |     |
+| ----------------------------------------------- | --------------------------------------- | --- |
+| [`unnecessary-pass`](rules/unnecessary-pass.md) | `pass` in a block with other statements | 🛠️  |
 
-| Rule                                                              | Finds                                       |     |
-| ----------------------------------------------------------------- | ------------------------------------------- | --- |
-| [`function-arguments-number`](rules/function-arguments-number.md) | Functions with too many parameters          |     |
-| [`max-file-lines`](rules/max-file-lines.md)                       | Scripts with too many lines                 |     |
-| [`max-public-methods`](rules/max-public-methods.md)               | Classes with too many public functions      |     |
-| [`max-returns`](rules/max-returns.md)                             | Functions with too many `return` statements |     |
-
-## Names
+### Names
 
 Each of these checks one kind of name against a
 [pattern](configuration.md#names).
@@ -74,11 +64,34 @@ Each of these checks one kind of name against a
 | [`signal-name`](rules/signal-name.md)                                       | Signals                                               |     |
 | [`sub-class-name`](rules/sub-class-name.md)                                 | Inner classes                                         |     |
 
-## Comments
+## Formatting
 
-These check [`# nagg:` comments](comments.md).
+Formatting checks that `nagg format` normally handles.
 
-| Rule                                                                  | Finds                                 |     |
-| --------------------------------------------------------------------- | ------------------------------------- | --- |
-| [`invalid-suppression-comment`](rules/invalid-suppression-comment.md) | Mistakes such as unknown rules        |     |
-| [`unused-suppression-comment`](rules/unused-suppression-comment.md)   | Comments that don't suppress anything | 🛠️  |
+| Rule                                                      | Finds                                    |     |
+| --------------------------------------------------------- | ---------------------------------------- | --- |
+| [`max-line-length`](rules/max-line-length.md)             | Lines that are too long                  |     |
+| [`mixed-tabs-and-spaces`](rules/mixed-tabs-and-spaces.md) | Lines indented with both tabs and spaces |     |
+| [`trailing-whitespace`](rules/trailing-whitespace.md)     | Whitespace at the end of a line          | 🛠️  |
+
+## Pedantic
+
+Stricter checks that are a matter of taste or often intentional.
+
+| Rule                                                          | Finds                                             |     |
+| ------------------------------------------------------------- | ------------------------------------------------- | --- |
+| [`class-definitions-order`](rules/class-definitions-order.md) | Class members that aren't in the configured order |     |
+| [`duplicated-load`](rules/duplicated-load.md)                 | Paths that are loaded more than once              |     |
+| [`no-elif-return`](rules/no-elif-return.md)                   | `elif` after branches that return                 | 🛠️  |
+| [`no-else-return`](rules/no-else-return.md)                   | `else` after branches that return                 | 🛠️  |
+
+## Restriction
+
+Optional limits a project can enforce.
+
+| Rule                                                              | Finds                                       |     |
+| ----------------------------------------------------------------- | ------------------------------------------- | --- |
+| [`function-arguments-number`](rules/function-arguments-number.md) | Functions with too many parameters          |     |
+| [`max-file-lines`](rules/max-file-lines.md)                       | Scripts with too many lines                 |     |
+| [`max-public-methods`](rules/max-public-methods.md)               | Classes with too many public functions      |     |
+| [`max-returns`](rules/max-returns.md)                             | Functions with too many `return` statements |     |

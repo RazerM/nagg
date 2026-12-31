@@ -13,6 +13,7 @@ anstream = { workspace = true }
 anstyle = { workspace = true }
 anyhow = { workspace = true }
 clap = { workspace = true }
+globset = { workspace = true }
 nagg_formatter = { workspace = true }
 nagg_linter = { workspace = true }
 nagg_parser = { workspace = true }

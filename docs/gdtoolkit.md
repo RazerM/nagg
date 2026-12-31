@@ -51,8 +51,8 @@
   a branch that always matches.
 - [`unnecessary-pass`](rules/unnecessary-pass.md) accepts `pass` in classes that
   otherwise only have `extends`.
-- The [rules for errors](rules.md#errors) and [for comments](rules.md#comments)
-  are additional.
+- Nagg adds the [`correctness`](rules.md#correctness) rules and the `# nagg:`
+  comment rules.
 
 ## Multiline lambdas inside brackets
 
