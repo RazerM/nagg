@@ -19,7 +19,9 @@
 - Multiline lambdas in brackets end in a way that Godot accepts. See
   [below](#multiline-lambdas-inside-brackets).
 - Comments stay with the code they are next to in the source. gdtoolkit can move
-  a comment into another lambda, or fail because it would lose one.
+  a comment into another lambda, or fail because it would lose one. When a list
+  is joined into one line, the comments between its elements go behind it, like
+  in gdtoolkit.
 - Safety checks (`safety_checks` in gdtoolkit) are on by default: the output
   must parse, keep the same syntax tree and comments, and not change if
   formatted again. On failure, the file is left unchanged and the command fails.
