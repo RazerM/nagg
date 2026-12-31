@@ -2,8 +2,9 @@
 
 import json
 import math
+from itertools import pairwise
 
-from run import TOOLS
+from run import THREADS, TOOLS
 from setup import HERE, WORK
 
 
@@ -18,20 +19,28 @@ def medians(tool, threads):
 
 def plot(theme, text, muted, grid, accent):
     rows = {
-        "nagg": (medians("nagg", 1), medians("nagg", 4)),
-        "gdstyle": (medians("gdstyle", 1), medians("gdstyle", 4)),
-        "gdck": (medians("gdck", 1), None),
-        "gdtoolkit": (medians("gdtoolkit", 1), None),
+        "nagg": [medians("nagg", threads) for threads in THREADS],
+        "gdstyle": [medians("gdstyle", threads) for threads in THREADS],
+        "gdck": [medians("gdck", 1)],
+        "gdtoolkit": [medians("gdtoolkit", 1)],
     }
-    times = [time for row in rows.values() for pair in row if pair for time in pair]
+    times = [time for row in rows.values() for pair in row for time in pair]
     start = math.floor(math.log10(min(times)))
     stop = math.ceil(math.log10(max(times)))
+    # Right edge of the column, color and fill for each number of threads.
+    columns = [(572, muted, "none"), (664, accent, "none"), (756, accent, accent)]
 
     def x(seconds):
         return round(180 + 286 * (math.log10(seconds) - start) / (stop - start), 1)
 
+    def dot(left, y, color, fill):
+        return (
+            f'<circle cx="{left}" cy="{y}" r="4" stroke="{color}" stroke-width="2" '
+            f'fill="{fill}"/>'
+        )
+
     svg = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 688 352" role="img">',
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 352" role="img">',
         "<title>Median wall time on 1,873 GDScript files. Lower is better.</title>",
         (
             f'<g font-family="system-ui, sans-serif" font-size="14" fill="{text}" '
@@ -40,15 +49,15 @@ def plot(theme, text, muted, grid, accent):
     ]
     for index, title in enumerate(("Lint", "Format check")):
         top = 22 + index * 178
-        svg.extend(
-            [
-                f'<text x="4" y="{top}" font-size="16" font-weight="700">{title}</text>',
-                f'<circle cx="512" cy="{top - 5}" r="4" stroke="{muted}" stroke-width="2" fill="none"/>',
-                f'<text x="584" y="{top}" text-anchor="end" fill="{muted}">1 thread</text>',
-                f'<circle cx="607" cy="{top - 5}" r="5" fill="{accent}"/>',
-                f'<text x="684" y="{top}" text-anchor="end" fill="{accent}">4 threads</text>',
-            ]
+        svg.append(
+            f'<text x="4" y="{top}" font-size="16" font-weight="700">{title}</text>'
         )
+        for threads, (right, color, fill) in zip(THREADS, columns, strict=True):
+            label = "1 thread" if threads == 1 else f"{threads} threads"
+            svg.append(dot(right - 72, top - 5, color, fill))
+            svg.append(
+                f'<text x="{right}" y="{top}" text-anchor="end" fill="{color}">{label}</text>'
+            )
         for power in range(start, stop + 1):
             tick = 10**power
             left = x(tick)
@@ -57,38 +66,33 @@ def plot(theme, text, muted, grid, accent):
                 f'<text x="{left}" y="{top}" text-anchor="middle" fill="{muted}">'
                 f"{duration(tick)}</text>"
             )
-        for row, (tool, (single, parallel)) in enumerate(rows.items()):
+        for row, (tool, results) in enumerate(rows.items()):
             y = top + 28 + row * 32
             command = TOOLS[tool][index]
             weight = 700 if tool == "nagg" else 400
-            svg.extend(
-                [
-                    f'<path d="M180 {y}h286" stroke="{grid}" stroke-dasharray="2 4"/>',
-                    f'<g font-weight="{weight}">',
-                    f'<text x="4" y="{y + 5}" font-family="ui-monospace, monospace">{command}</text>',
-                    f'<circle cx="{x(single[index])}" cy="{y}" r="4" stroke="{muted}" stroke-width="2" fill="none"/>',
-                    f'<text x="584" y="{y + 5}" text-anchor="end">{duration(single[index])}</text>',
-                ]
+            svg.append(
+                f'<path d="M180 {y}h286" stroke="{grid}" stroke-dasharray="2 4"/>'
             )
-            if parallel:
-                left = x(parallel[index])
-                right = x(single[index])
+            svg.append(f'<g font-weight="{weight}">')
+            svg.append(
+                f'<text x="4" y="{y + 5}" font-family="ui-monospace, monospace">{command}</text>'
+            )
+            lefts = [x(result[index]) for result in results]
+            for right, left in pairwise(lefts):
                 if right - left > 10:
                     svg.append(
-                        f'<path d="M{left} {y}H{right - 5}" stroke="{accent}" stroke-width="2"/>'
+                        f'<path d="M{left + 5} {y}H{right - 5}" stroke="{accent}" stroke-width="2"/>'
                     )
-                svg.extend(
-                    [
-                        f'<circle cx="{left}" cy="{y}" r="5" fill="{accent}"/>',
-                        (
-                            f'<text x="684" y="{y + 5}" text-anchor="end" fill="{accent}">'
-                            f"{duration(parallel[index])}</text>"
-                        ),
-                    ]
-                )
-            else:
+            for left, (_, color, fill) in zip(lefts, columns, strict=False):
+                svg.append(dot(left, y, color, fill))
+            for number, (right, color, _) in enumerate(columns):
+                if number < len(results):
+                    label = duration(results[number][index])
+                    color = text if number == 0 else color
+                else:
+                    label, color = "—", muted
                 svg.append(
-                    f'<text x="684" y="{y + 5}" text-anchor="end" fill="{muted}">—</text>'
+                    f'<text x="{right}" y="{y + 5}" text-anchor="end" fill="{color}">{label}</text>'
                 )
             svg.append("</g>")
     svg.append("</g>\n</svg>")

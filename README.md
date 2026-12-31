@@ -147,10 +147,10 @@ from five public Godot 4 projects. Lower is better. The scale is logarithmic.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/RazerM/nagg/main/scripts/benchmarks/dark.svg">
-  <img src="https://raw.githubusercontent.com/RazerM/nagg/main/scripts/benchmarks/light.svg" alt="On four threads, Nagg lints the scripts in 54.8 ms and checks formatting in 96.1 ms.">
+  <img src="https://raw.githubusercontent.com/RazerM/nagg/main/scripts/benchmarks/light.svg" alt="On eight threads, Nagg lints the scripts in 49.6 ms and checks formatting in 51 ms.">
 </picture>
 
-Measured with hyperfine 2.0.0 on four dedicated AMD EPYC 9555P vCPUs
+Measured with hyperfine 2.0.0 on eight dedicated AMD EPYC 9555P vCPUs
 running Ubuntu 24.04. Each tool ran 11 times, except gdtoolkit, which ran
 three times. All used their default rules and formatting checks.
 [Reproduce the benchmarks](https://github.com/RazerM/nagg/tree/main/scripts/benchmarks).

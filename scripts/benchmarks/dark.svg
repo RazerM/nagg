@@ -1,11 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 688 352" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 352" role="img">
 <title>Median wall time on 1,873 GDScript files. Lower is better.</title>
 <g font-family="system-ui, sans-serif" font-size="14" fill="#e6edf3" style="font-variant-numeric:tabular-nums">
 <text x="4" y="22" font-size="16" font-weight="700">Lint</text>
-<circle cx="512" cy="17" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
-<text x="584" y="22" text-anchor="end" fill="#a4afbc">1 thread</text>
-<circle cx="607" cy="17" r="5" fill="#50dfca"/>
-<text x="684" y="22" text-anchor="end" fill="#50dfca">4 threads</text>
+<circle cx="500" cy="17" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
+<text x="572" y="22" text-anchor="end" fill="#a4afbc">1 thread</text>
+<circle cx="592" cy="17" r="4" stroke="#50dfca" stroke-width="2" fill="none"/>
+<text x="664" y="22" text-anchor="end" fill="#50dfca">4 threads</text>
+<circle cx="684" cy="17" r="4" stroke="#50dfca" stroke-width="2" fill="#50dfca"/>
+<text x="756" y="22" text-anchor="end" fill="#50dfca">8 threads</text>
 <path d="M180.0 34v127" stroke="#3d4956"/>
 <text x="180.0" y="22" text-anchor="middle" fill="#a4afbc">10 ms</text>
 <path d="M251.5 34v127" stroke="#3d4956"/>
@@ -19,40 +21,48 @@
 <path d="M180 50h286" stroke="#3d4956" stroke-dasharray="2 4"/>
 <g font-weight="700">
 <text x="4" y="55" font-family="ui-monospace, monospace">nagg check</text>
-<circle cx="262.5" cy="50" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
-<text x="584" y="55" text-anchor="end">142 ms</text>
-<path d="M232.8 50H257.5" stroke="#50dfca" stroke-width="2"/>
-<circle cx="232.8" cy="50" r="5" fill="#50dfca"/>
-<text x="684" y="55" text-anchor="end" fill="#50dfca">54.8 ms</text>
+<path d="M239.5 50H267.3" stroke="#50dfca" stroke-width="2"/>
+<circle cx="272.3" cy="50" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
+<circle cx="234.5" cy="50" r="4" stroke="#50dfca" stroke-width="2" fill="none"/>
+<circle cx="229.7" cy="50" r="4" stroke="#50dfca" stroke-width="2" fill="#50dfca"/>
+<text x="572" y="55" text-anchor="end" fill="#e6edf3">196 ms</text>
+<text x="664" y="55" text-anchor="end" fill="#50dfca">57.9 ms</text>
+<text x="756" y="55" text-anchor="end" fill="#50dfca">49.6 ms</text>
 </g>
 <path d="M180 82h286" stroke="#3d4956" stroke-dasharray="2 4"/>
 <g font-weight="400">
 <text x="4" y="87" font-family="ui-monospace, monospace">gdstyle check</text>
-<circle cx="295.0" cy="82" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
-<text x="584" y="87" text-anchor="end">406 ms</text>
-<path d="M271.2 82H290.0" stroke="#50dfca" stroke-width="2"/>
-<circle cx="271.2" cy="82" r="5" fill="#50dfca"/>
-<text x="684" y="87" text-anchor="end" fill="#50dfca">188 ms</text>
+<path d="M269.5 82H289.6" stroke="#50dfca" stroke-width="2"/>
+<circle cx="294.6" cy="82" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
+<circle cx="264.5" cy="82" r="4" stroke="#50dfca" stroke-width="2" fill="none"/>
+<circle cx="258.9" cy="82" r="4" stroke="#50dfca" stroke-width="2" fill="#50dfca"/>
+<text x="572" y="87" text-anchor="end" fill="#e6edf3">401 ms</text>
+<text x="664" y="87" text-anchor="end" fill="#50dfca">152 ms</text>
+<text x="756" y="87" text-anchor="end" fill="#50dfca">127 ms</text>
 </g>
 <path d="M180 114h286" stroke="#3d4956" stroke-dasharray="2 4"/>
 <g font-weight="400">
 <text x="4" y="119" font-family="ui-monospace, monospace">gdck lint</text>
-<circle cx="294.4" cy="114" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
-<text x="584" y="119" text-anchor="end">398 ms</text>
-<text x="684" y="119" text-anchor="end" fill="#a4afbc">—</text>
+<circle cx="294.1" cy="114" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
+<text x="572" y="119" text-anchor="end" fill="#e6edf3">394 ms</text>
+<text x="664" y="119" text-anchor="end" fill="#a4afbc">—</text>
+<text x="756" y="119" text-anchor="end" fill="#a4afbc">—</text>
 </g>
 <path d="M180 146h286" stroke="#3d4956" stroke-dasharray="2 4"/>
 <g font-weight="400">
 <text x="4" y="151" font-family="ui-monospace, monospace">gdlint</text>
-<circle cx="418.2" cy="146" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
-<text x="584" y="151" text-anchor="end">21.5 s</text>
-<text x="684" y="151" text-anchor="end" fill="#a4afbc">—</text>
+<circle cx="418.0" cy="146" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
+<text x="572" y="151" text-anchor="end" fill="#e6edf3">21.3 s</text>
+<text x="664" y="151" text-anchor="end" fill="#a4afbc">—</text>
+<text x="756" y="151" text-anchor="end" fill="#a4afbc">—</text>
 </g>
 <text x="4" y="200" font-size="16" font-weight="700">Format check</text>
-<circle cx="512" cy="195" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
-<text x="584" y="200" text-anchor="end" fill="#a4afbc">1 thread</text>
-<circle cx="607" cy="195" r="5" fill="#50dfca"/>
-<text x="684" y="200" text-anchor="end" fill="#50dfca">4 threads</text>
+<circle cx="500" cy="195" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
+<text x="572" y="200" text-anchor="end" fill="#a4afbc">1 thread</text>
+<circle cx="592" cy="195" r="4" stroke="#50dfca" stroke-width="2" fill="none"/>
+<text x="664" y="200" text-anchor="end" fill="#50dfca">4 threads</text>
+<circle cx="684" cy="195" r="4" stroke="#50dfca" stroke-width="2" fill="#50dfca"/>
+<text x="756" y="200" text-anchor="end" fill="#50dfca">8 threads</text>
 <path d="M180.0 212v127" stroke="#3d4956"/>
 <text x="180.0" y="200" text-anchor="middle" fill="#a4afbc">10 ms</text>
 <path d="M251.5 212v127" stroke="#3d4956"/>
@@ -66,34 +76,41 @@
 <path d="M180 228h286" stroke="#3d4956" stroke-dasharray="2 4"/>
 <g font-weight="700">
 <text x="4" y="233" font-family="ui-monospace, monospace">nagg format --check</text>
-<circle cx="279.2" cy="228" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
-<text x="584" y="233" text-anchor="end">244 ms</text>
-<path d="M250.3 228H274.2" stroke="#50dfca" stroke-width="2"/>
-<circle cx="250.3" cy="228" r="5" fill="#50dfca"/>
-<text x="684" y="233" text-anchor="end" fill="#50dfca">96.1 ms</text>
+<path d="M246.4 228H274.4" stroke="#50dfca" stroke-width="2"/>
+<path d="M235.6 228H236.4" stroke="#50dfca" stroke-width="2"/>
+<circle cx="279.4" cy="228" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
+<circle cx="241.4" cy="228" r="4" stroke="#50dfca" stroke-width="2" fill="none"/>
+<circle cx="230.6" cy="228" r="4" stroke="#50dfca" stroke-width="2" fill="#50dfca"/>
+<text x="572" y="233" text-anchor="end" fill="#e6edf3">246 ms</text>
+<text x="664" y="233" text-anchor="end" fill="#50dfca">72.2 ms</text>
+<text x="756" y="233" text-anchor="end" fill="#50dfca">51 ms</text>
 </g>
 <path d="M180 260h286" stroke="#3d4956" stroke-dasharray="2 4"/>
 <g font-weight="400">
 <text x="4" y="265" font-family="ui-monospace, monospace">gdstyle fmt --check</text>
-<circle cx="334.5" cy="260" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
-<text x="584" y="265" text-anchor="end">1.45 s</text>
-<path d="M303.5 260H329.5" stroke="#50dfca" stroke-width="2"/>
-<circle cx="303.5" cy="260" r="5" fill="#50dfca"/>
-<text x="684" y="265" text-anchor="end" fill="#50dfca">535 ms</text>
+<path d="M297.7 260H329.4" stroke="#50dfca" stroke-width="2"/>
+<circle cx="334.4" cy="260" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
+<circle cx="292.7" cy="260" r="4" stroke="#50dfca" stroke-width="2" fill="none"/>
+<circle cx="283.1" cy="260" r="4" stroke="#50dfca" stroke-width="2" fill="#50dfca"/>
+<text x="572" y="265" text-anchor="end" fill="#e6edf3">1.44 s</text>
+<text x="664" y="265" text-anchor="end" fill="#50dfca">376 ms</text>
+<text x="756" y="265" text-anchor="end" fill="#50dfca">276 ms</text>
 </g>
 <path d="M180 292h286" stroke="#3d4956" stroke-dasharray="2 4"/>
 <g font-weight="400">
 <text x="4" y="297" font-family="ui-monospace, monospace">gdck format</text>
-<circle cx="326.2" cy="292" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
-<text x="584" y="297" text-anchor="end">1.11 s</text>
-<text x="684" y="297" text-anchor="end" fill="#a4afbc">—</text>
+<circle cx="326.0" cy="292" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
+<text x="572" y="297" text-anchor="end" fill="#e6edf3">1.1 s</text>
+<text x="664" y="297" text-anchor="end" fill="#a4afbc">—</text>
+<text x="756" y="297" text-anchor="end" fill="#a4afbc">—</text>
 </g>
 <path d="M180 324h286" stroke="#3d4956" stroke-dasharray="2 4"/>
 <g font-weight="400">
 <text x="4" y="329" font-family="ui-monospace, monospace">gdformat --check</text>
-<circle cx="416.3" cy="324" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
-<text x="584" y="329" text-anchor="end">20.2 s</text>
-<text x="684" y="329" text-anchor="end" fill="#a4afbc">—</text>
+<circle cx="416.2" cy="324" r="4" stroke="#a4afbc" stroke-width="2" fill="none"/>
+<text x="572" y="329" text-anchor="end" fill="#e6edf3">20.1 s</text>
+<text x="664" y="329" text-anchor="end" fill="#a4afbc">—</text>
+<text x="756" y="329" text-anchor="end" fill="#a4afbc">—</text>
 </g>
 </g>
 </svg>

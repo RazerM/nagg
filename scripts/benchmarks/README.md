@@ -15,9 +15,9 @@ layout pass.
 
 ## Command line
 
-The README shows Nagg at `f4d3346`, gdck 0.8.0 and gdstyle 0.8.1 (release
+The README shows Nagg at `878b8ac`, gdck 0.8.0 and gdstyle 0.8.1 (release
 builds with Rust 1.99.1), and gdtoolkit 4.8.0 on CPython 3.12.3. The machine
-was a Scaleway COMPUTE3-X4C-8G with four AMD EPYC 9555P vCPUs, 8 GiB of RAM
+was a Scaleway COMPUTE3-X8C-16G with eight AMD EPYC 9555P vCPUs, 16 GiB of RAM
 and Ubuntu 24.04.5.
 
 After setup, with hyperfine 2.0.0 on `PATH`:
@@ -46,13 +46,15 @@ their safety checks. Results go in `target/benchmarks/fixtures` and don't
 affect the graphs.
 
 Each run uses one process. gdtoolkit and gdck run serially. For Nagg and
-gdstyle we set `RAYON_NUM_THREADS` to 1 or 4.
+gdstyle we set `RAYON_NUM_THREADS` to 1, 4 or 8.
 
 Each process reads the same unmodified scripts, including `addons`. No tool
 caches file results. gdtoolkit reuses its compiled grammar. The linters use
-their default rules, which differ. The formatters check without writing,
-with their default safety checks. How many scripts need reformatting depends
-on the tool. gdstyle also applies lint fixes when formatting.
+their default rules and output, which differ. Nagg shows the code of all 7,560
+problems, which takes 60 of its 196 ms on one thread. The formatters check
+without writing, with their default safety checks. How many scripts need
+reformatting depends on the tool. gdstyle also applies lint fixes when
+formatting.
 
 ## Corpus
 

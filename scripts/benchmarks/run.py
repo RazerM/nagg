@@ -13,6 +13,7 @@ from pathlib import Path
 from setup import CORPUS, WORK, copy_fixtures, verify
 
 # gdtoolkit and gdck are serial. Both Rayon tools use the same thread counts.
+THREADS = (1, 4, 8)
 TOOLS = {
     "gdtoolkit": ("gdlint", "gdformat --check"),
     "gdck": ("gdck lint", "gdck format"),
@@ -111,9 +112,8 @@ def compare(tools, count, results_dir):
     if parsed.returncode or f"Parsed {count} files" not in parsed.stderr:
         sys.exit(parsed.stderr or parsed.stdout)
     for tool in tools or TOOLS:
-        measure(tool, 1, count, results_dir)
-        if tool in ("nagg", "gdstyle"):
-            measure(tool, 4, count, results_dir)
+        for threads in THREADS if tool in ("nagg", "gdstyle") else (1,):
+            measure(tool, threads, count, results_dir)
 
 
 if __name__ == "__main__":
