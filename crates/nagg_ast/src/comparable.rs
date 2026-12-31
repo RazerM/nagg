@@ -191,19 +191,21 @@ impl<'src> Writer<'src> {
                 writer.expression(&node.value);
                 writer.expression(&node.index);
             }),
-            // `- 1` is a number as well if nothing else applies to it first.
-            Expr::Unary(node)
+            Expr::Unary(node) => {
+                // `- 1` is a number as well if nothing else applies to it first.
                 if let Expr::Number(number) = node.operand
                     && node.operator.kind.is_sign()
-                    && can_have_sign(&self.source[number]) =>
-            {
-                self.text(node.operator.kind.as_str());
-                self.output.push_str(&self.source[number]);
+                    && can_have_sign(&self.source[number])
+                {
+                    self.text(node.operator.kind.as_str());
+                    self.output.push_str(&self.source[number]);
+                } else {
+                    self.node("unary", |writer| {
+                        writer.operator(node.operator.kind);
+                        writer.expression(&node.operand);
+                    });
+                }
             }
-            Expr::Unary(node) => self.node("unary", |writer| {
-                writer.operator(node.operator.kind);
-                writer.expression(&node.operand);
-            }),
             Expr::Await(node) => self.node("await", |writer| writer.expression(&node.value)),
             Expr::Binary(node) => self.node("binary", |writer| {
                 writer.expression(&node.first);
