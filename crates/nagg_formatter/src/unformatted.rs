@@ -156,6 +156,7 @@ fn indent_like_formatted<'src>(
     indent: &str,
 ) -> Vec<Cow<'src, str>> {
     let mut next_header = 0;
+    let mut next_string = 0;
     // In the source and in the formatted script, for every statement so far.
     let mut indentations: Vec<(&str, String)> = Vec::new();
     source
@@ -185,9 +186,15 @@ fn indent_like_formatted<'src>(
             }
 
             let start = source.line_index.line_start(line);
+            while strings
+                .get(next_string)
+                .is_some_and(|string| string.end() <= start)
+            {
+                next_string += 1;
+            }
             let is_in_string = strings
-                .iter()
-                .any(|string| string.start() < start && start < string.end());
+                .get(next_string)
+                .is_some_and(|string| string.start() < start);
             if is_in_string || text.trim().is_empty() {
                 return Cow::Borrowed(text);
             }
