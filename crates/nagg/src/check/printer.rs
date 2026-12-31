@@ -1,14 +1,14 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 
 use md5::{Digest, Md5};
-use nagg_linter::{Applicability, DiagnosticKind, Rule};
+use nagg_linter::{Applicability, Diagnostic, DiagnosticKind, Rule};
 use nagg_source_file::LineIndex;
 use serde::Serialize;
 
 use super::{Outcome, OutputFormat};
 use crate::files::portable_path;
-use crate::output::{GREEN, Location, Problem, display_path, fixable_marker, paint};
+use crate::output::{GREEN, Location, Problem, RED, display_path, fixable_marker, paint};
 
 pub(super) struct Printer {
     pub(super) format: OutputFormat,
@@ -66,8 +66,7 @@ impl Printer {
                     range: diagnostic.range,
                     shows_code: is_parse_error || !diagnostic.range.is_empty(),
                 }),
-                is_fixable: self.applied_fixes.is_none()
-                    && matches!(&diagnostic.fix, Some(fix) if fix.applicability == Applicability::Safe),
+                is_fixable: self.is_fixable(diagnostic),
                 help: diagnostic.kind.help(),
             };
             self.write_problem(&problem, &mut output);
@@ -81,6 +80,45 @@ impl Printer {
         } else {
             problem.write_full(self.has_color, output);
         }
+    }
+
+    pub(super) fn render_statistics(&self, outcomes: &[Outcome]) -> String {
+        let mut counts: BTreeMap<&str, (usize, bool)> = BTreeMap::new();
+        for outcome in outcomes {
+            match &outcome.result {
+                Ok(checked) => {
+                    for diagnostic in &checked.diagnostics {
+                        let (count, is_fixable) = counts.entry(diagnostic.kind.name()).or_default();
+                        *count += 1;
+                        *is_fixable |= self.is_fixable(diagnostic);
+                    }
+                }
+                Err(_) => counts.entry("io-error").or_default().0 += 1,
+            }
+        }
+        let mut counts: Vec<_> = counts.into_iter().collect();
+        counts.sort_by_key(|(_, (count, _))| std::cmp::Reverse(*count));
+        let width = counts
+            .first()
+            .map_or(0, |(_, (count, _))| count.to_string().len());
+        let mut output = String::new();
+        for (name, (count, is_fixable)) in counts {
+            let name = paint(name, RED.bold(), self.has_color);
+            let _ = write!(output, "{count:>width$} {name}");
+            if is_fixable {
+                let _ = write!(output, " {}", fixable_marker(self.has_color));
+            }
+            output.push('\n');
+        }
+        if !output.is_empty() {
+            output.push('\n');
+        }
+        output
+    }
+
+    fn is_fixable(&self, diagnostic: &Diagnostic) -> bool {
+        self.applied_fixes.is_none()
+            && matches!(&diagnostic.fix, Some(fix) if fix.applicability == Applicability::Safe)
     }
 
     pub(super) fn write_summary(&self, counts: Counts, output: &mut String) {

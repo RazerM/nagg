@@ -728,6 +728,31 @@ fn problems_are_shown_after_fixing_carriage_returns() {
 }
 
 #[test]
+fn statistics() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("first.gd"),
+        "func Jump(height):\n\tprint(1)\n\tpass\n",
+    )
+    .unwrap();
+    fs::write(directory.path().join("invalid.gd"), "var = 2\n").unwrap();
+    fs::write(directory.path().join("second.gd"), "func Run():\n\tpass\n").unwrap();
+
+    let output = check(directory.path(), &["--statistics"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    2 function-name
+    1 syntax-error
+    1 unnecessary-pass [*]
+    1 unused-argument
+
+    Found 5 problems.
+    [*] 1 fixable with the `--fix` option.
+    ");
+}
+
+#[test]
 fn gitlab_report() {
     let directory = TempDir::new().unwrap();
     fs::write(

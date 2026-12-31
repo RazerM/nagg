@@ -48,6 +48,9 @@ pub(crate) struct Arguments {
     /// Output format for problems.
     #[arg(long, value_enum, default_value_t)]
     output_format: OutputFormat,
+    /// Show problem counts by rule, most frequent first.
+    #[arg(long, conflicts_with = "output_format")]
+    statistics: bool,
 }
 
 fn parse_selector(name: &str) -> Result<RuleSelector, &'static str> {
@@ -176,11 +179,15 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         },
         applied_fixes,
     };
-    let mut output = outcomes
-        .par_iter()
-        .map(|outcome| printer.render_problems(outcome))
-        .collect::<Vec<_>>()
-        .concat();
+    let mut output = if arguments.statistics {
+        printer.render_statistics(&outcomes)
+    } else {
+        outcomes
+            .par_iter()
+            .map(|outcome| printer.render_problems(outcome))
+            .collect::<Vec<_>>()
+            .concat()
+    };
     if is_gitlab {
         write_errors(&output)?;
         let report = serde_json::to_string_pretty(&printer::gitlab_issues(&outcomes))?;
