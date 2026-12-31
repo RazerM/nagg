@@ -136,6 +136,9 @@ impl Formatter<'_> {
             }
 
             previous_line = self.annotated_item(&annotations, item);
+            if scope != BlockScope::Function {
+                self.keep_documentation(item);
+            }
             annotations.clear();
             previous = Some(item);
         }
@@ -156,6 +159,25 @@ impl Formatter<'_> {
         }
         self.write_gap(&gap);
         end_line - 1
+    }
+
+    /// Keeps a documentation comment on the first line of a declaration, because
+    /// Godot ignores it on the others.
+    fn keep_documentation(&mut self, item: &BlockItem) {
+        let start = match item {
+            // Comments in an enum are for its elements.
+            BlockItem::Statement(Stmt::Enum(_)) => return,
+            BlockItem::Statement(statement) => statement.start(),
+            _ => return,
+        };
+        let comment = self.comments.first_after(start);
+        if comment < self.comments.len()
+            && self.comments.line(comment) == self.line(start)
+            && self.comments.text(comment).starts_with("##")
+        {
+            let line = self.output.line_at(start);
+            self.output.move_comment(comment, line);
+        }
     }
 
     pub(crate) fn write_gap_between(&mut self, previous_line: usize, next_line: usize) {

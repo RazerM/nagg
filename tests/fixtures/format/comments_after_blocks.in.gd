@@ -22,3 +22,10 @@ class Inner:
 b): return a
 	# Above the function
 	func next(): pass
+
+
+class Extended extends Node: # On the header
+	var value := 1
+
+
+class ExtendedOneLine extends Node: pass # After the class

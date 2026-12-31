@@ -277,6 +277,7 @@ fn unsplittable_statements(source: &str, parsed: &Parsed, line_index: &LineIndex
         }
         let text = &source[header.range];
         let is_function = text.starts_with("func") || text.starts_with("static func");
+        let is_class = text.starts_with("class ");
         let annotation_count = headers[..index]
             .iter()
             .rev()
@@ -327,7 +328,7 @@ fn unsplittable_statements(source: &str, parsed: &Parsed, line_index: &LineIndex
             .filter(|comment| line_index.line(comment.range.start()) == line)
             .is_some_and(|comment| {
                 let text = &source[comment.range];
-                is_suppression(text) || (is_function && text.starts_with("##"))
+                is_suppression(text) || ((is_function || is_class) && text.starts_with("##"))
             });
         if has_next && (has_warning || has_comment || comment_above.is_some())
             || has_comment_above_annotation

@@ -243,6 +243,16 @@ impl Formatter<'_> {
         // The superclass is written after the `:` but precedes it in the source.
         self.write(":");
         let header = TextRange::new(class.range.start(), class.header_end);
+        let comment = self.comments.first_after(class.header_end);
+        if class.superclass.is_some()
+            && comment < self.comments.len()
+            && self.comments.line(comment) == self.line(class.header_end)
+            && self.comments.range(comment).start() < class.body.start()
+        {
+            // It would follow the superclass into the body.
+            let line = self.output.current_line();
+            self.output.move_comment(comment, line);
+        }
         let items = class_items(class.superclass.as_ref(), &class.body.body);
         self.in_block(|formatter| formatter.block(&items, BlockScope::Class, Some(header)))
     }

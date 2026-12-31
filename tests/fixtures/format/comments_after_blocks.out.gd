@@ -30,3 +30,13 @@ class Inner:
 	# Above the function
 	func next():
 		pass
+
+
+class Extended:  # On the header
+	extends Node
+	var value := 1
+
+
+class ExtendedOneLine:
+	extends Node
+	pass  # After the class

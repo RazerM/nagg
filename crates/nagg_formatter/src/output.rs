@@ -4,6 +4,8 @@
 //! source position to the output line it ended up on. That is enough to put
 //! comments back once the layout of the code around them is known.
 
+use std::collections::HashMap;
+
 use nagg_ast::TextSize;
 
 use crate::comments::Comments;
@@ -48,6 +50,8 @@ pub(crate) struct Output {
     lines: Vec<Line>,
     markers: Vec<Marker>,
     lambda_comments: Vec<LambdaComment>,
+    /// The lines of comments that don't go behind the token before them.
+    moved_comments: HashMap<usize, LineNumber>,
     /// Width of the current line, including its indentation.
     column: usize,
     indent_width: usize,
@@ -69,6 +73,7 @@ impl Output {
             lines: Vec::with_capacity(source_length / 24),
             markers: Vec::with_capacity(source_length / 6),
             lambda_comments: Vec::new(),
+            moved_comments: HashMap::new(),
             column: 0,
             indent_width,
         }
@@ -140,6 +145,22 @@ impl Output {
             position,
             line: self.current_line(),
         });
+    }
+
+    /// The line of the token at `position` or, if there is none, the next one.
+    pub(crate) fn line_at(&self, position: TextSize) -> LineNumber {
+        let index = self
+            .markers
+            .partition_point(|marker| marker.position < position);
+        self.markers
+            .get(index)
+            .map_or_else(|| self.current_line(), |marker| marker.line)
+    }
+
+    /// Puts a comment at the end of a line, instead of behind the token that it
+    /// follows.
+    pub(crate) fn move_comment(&mut self, comment: usize, line: LineNumber) {
+        self.moved_comments.insert(comment, line);
     }
 
     pub(crate) fn add_lambda_comment(&mut self, comment: usize, levels: usize) {
@@ -285,6 +306,13 @@ impl Output {
             {
                 insertion.placement = Placement::After;
                 insertion.levels = lambda_comment.levels;
+            } else if let Some(line) = self.moved_comments.get(&comment)
+                && self
+                    .lines
+                    .get(line + 1)
+                    .is_none_or(|next| next.indentation != Indentation::Verbatim)
+            {
+                insertion.line = *line;
             } else if comments.is_own_line(comment)
                 && let Some(next) = next
                 && next.line != previous_line
