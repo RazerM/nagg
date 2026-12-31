@@ -145,6 +145,7 @@ impl Formatter<'_> {
         for annotation in annotations {
             self.start_statement();
             self.annotation(annotation);
+            previous_line = self.line(annotation.end());
         }
         self.ends_lambda = ends_lambda;
 
