@@ -22,3 +22,9 @@ var formatter   := 1
 # nagg: disable[class-variable-name, max-returns, max-line-length]
 var Reordered := 1
 # nagg: enable[max-returns, max-line-length, class-variable-name]
+
+
+func unused_after_pass() -> void:
+	pass # nagg: ignore[function-variable-name]
+	var Value := 1
+	print(Value)

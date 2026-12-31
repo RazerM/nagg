@@ -39,13 +39,17 @@ pub(crate) fn unnecessary_pass(checker: &mut Checker, body: &[Stmt]) {
     }
 }
 
-/// Removes a statement with its line. A trailing comment on the same line stays.
+/// Removes a statement with its line. A trailing comment stays,
+/// so there is no fix if it would apply to the next statement.
 fn remove_statement(checker: &Checker, statement: TextRange) -> Option<Fix> {
     let line = checker.line_index().line(statement.start());
     let line_range = checker.line_index().line_range(line);
     let after = &checker.source[TextRange::new(statement.end(), line_range.end())];
     let rest = after.trim_start();
     if !checker.starts_line(statement.start()) || !(rest.is_empty() || rest.starts_with('#')) {
+        return None;
+    }
+    if rest.contains("nagg:") || rest.contains("gdlint:") {
         return None;
     }
     let range = if rest.is_empty() {

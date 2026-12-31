@@ -44,3 +44,10 @@ func continued_after_string() -> void:
 #"""); \
 		pass
 	print(2)
+
+
+# The comment would apply to the variable.
+func suppression_comment() -> void:
+	pass # gdlint: ignore=function-variable-name
+	var Value := 1
+	print(Value)

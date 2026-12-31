@@ -19,3 +19,8 @@ var formatter   := 1
 # nagg: disable[class-variable-name]
 var Reordered := 1
 # nagg: enable[class-variable-name]
+
+
+func unused_after_pass() -> void:
+	var Value := 1
+	print(Value)
