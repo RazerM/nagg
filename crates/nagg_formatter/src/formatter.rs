@@ -18,6 +18,8 @@ pub(crate) struct Suffix {
     /// The brackets around the code, if there are comments in them that need
     /// the code to be split to have a line to go on.
     pub(crate) split: Option<TextRange>,
+    /// Whether the chain forms a standalone statement without outer parentheses.
+    pub(crate) is_bare_statement: bool,
 }
 
 impl Suffix {

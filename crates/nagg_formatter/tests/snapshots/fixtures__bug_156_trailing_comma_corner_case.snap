@@ -2,10 +2,7 @@
 source: crates/nagg_formatter/tests/fixtures.rs
 expression: formatted
 ---
-var x = (
-	{
-		0: 1,
-		1: 2,
-	}
-	.get(3, 99)
-)
+var x = {
+	0: 1,
+	1: 2,
+}.get(3, 99)

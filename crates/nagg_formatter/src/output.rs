@@ -215,6 +215,10 @@ impl Output {
         self.indentation_width(line) + text_width(self.line_text(line))
     }
 
+    pub(crate) fn is_at_line_start(&self) -> bool {
+        self.line_text(self.current_line()).is_empty()
+    }
+
     pub(crate) fn current_line_ends_with_opening_bracket(&self) -> bool {
         self.line_text(self.current_line()).ends_with(['(', '['])
     }

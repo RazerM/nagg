@@ -5,9 +5,7 @@ expression: formatted
 class X:
 	func foo(result, end):
 		var path: String = (
-			result
-			.path
-			.substr(0, end)
+			result.path.substr(0, end)
 			.replace("res://", "")
 			.replace("tests/", "")
 			.replace("/", " ")

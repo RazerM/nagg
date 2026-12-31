@@ -37,12 +37,9 @@ func nested_calls(items: Array) -> Array:
 
 func call_on_lambda() -> Array:
 	return [
-		(
-			(func():
-				print(1)
-				print(2))
-			.call()
-		),
+		(func():
+			print(1)
+			print(2)).call(),
 		1
 	]
 
@@ -50,12 +47,11 @@ func call_on_lambda() -> Array:
 func last_operand(callback: Callable, items: Array) -> void:
 	items.append(
 		[
-			(
-				callback
-				if callback
-				else func():
-					print(1)
-					print(2))
+			callback
+			if callback
+			else func():
+				print(1)
+				print(2),
 		]
 	)
 

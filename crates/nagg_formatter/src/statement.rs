@@ -6,6 +6,7 @@ use nagg_ast::{
 
 use crate::block::{BlockItem, BlockScope};
 use crate::formatter::{Formatter, Suffix};
+use crate::links::is_attribute_chain;
 use crate::list::{Brackets, last_character};
 
 impl Formatter<'_> {
@@ -113,7 +114,11 @@ impl Formatter<'_> {
             | Stmt::Continue(range)
             | Stmt::Breakpoint(range) => self.source_token(*range),
             Stmt::Expr(statement) => {
-                self.standalone_expression(&statement.value, Suffix::default());
+                let suffix = Suffix {
+                    is_bare_statement: is_attribute_chain(&statement.value),
+                    ..Suffix::default()
+                };
+                self.standalone_expression(&statement.value, suffix);
             }
             Stmt::Return(statement) => {
                 self.token(statement.range.start(), "return");
