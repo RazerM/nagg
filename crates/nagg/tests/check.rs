@@ -728,6 +728,39 @@ fn problems_are_shown_after_fixing_carriage_returns() {
 }
 
 #[test]
+fn add_ignore() {
+    let directory = TempDir::new().unwrap();
+    let script = directory.path().join("script.gd");
+    fs::write(&script, "func Jump(height):\r\n\tpass\r\n").unwrap();
+    let invalid = directory.path().join("invalid.gd");
+    fs::write(&invalid, "var = 2\n").unwrap();
+
+    let output = check(directory.path(), &["--add-ignore"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    syntax-error: Expected a name after `var`, found `=`
+     --> invalid.gd:1:5
+      |
+    1 | var = 2
+      |     ^
+
+    Suppressed 2 problems with comments.
+    Found 1 problem.
+    ");
+    assert_eq!(
+        fs::read_to_string(&script).unwrap(),
+        "func Jump(height):  # nagg: ignore[function-name, unused-argument]\r\n\tpass\r\n"
+    );
+    assert_eq!(fs::read_to_string(&invalid).unwrap(), "var = 2\n");
+
+    let output = check(directory.path(), &["--add-ignore", "script.gd"]);
+
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(stdout(&output), "All checks passed!\n");
+}
+
+#[test]
 fn statistics() {
     let directory = TempDir::new().unwrap();
     fs::write(

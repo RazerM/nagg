@@ -40,7 +40,6 @@ default.
 
 ```sh
 nagg check scripts
-nagg check --statistics scripts
 nagg check --output-format concise scripts
 nagg check --output-format gitlab scripts > report.json
 nagg format scripts
@@ -48,11 +47,7 @@ nagg format --check scripts
 nagg format --diff scripts
 ```
 
-`--fix` doesn't change what scripts do. Some rules have fixes that could, which
-need `--fix --unsafe-fixes`. `--statistics` shows how many problems each rule has.
-
-`nagg check` shows the code for each problem, and marks the ones that `--fix` can
-fix with `[*]`:
+`nagg check` shows the code for each problem and marks safe fixes with `[*]`.
 
 ```text
 class-variable-name: Class-scope variable name `Health` is not valid
@@ -121,6 +116,9 @@ const gravity = 9.8
 
 # nagg: file-ignore[function-name]
 ```
+
+To add ignore comments for existing calls to `print` and similar functions,
+run `nagg check --select print-call --add-ignore`.
 
 See [comments](https://github.com/RazerM/nagg/blob/main/docs/comments.md)
 for details, including `# nagg: ignore[format]`. gdtoolkit's `# gdlint:` and

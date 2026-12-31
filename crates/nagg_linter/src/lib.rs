@@ -3,6 +3,7 @@
 //! [`lint`] runs the enabled rules on the syntax tree and source lines.
 //! Rules are implemented in [`rules`] and listed in [`registry`].
 
+mod add_ignores;
 mod checker;
 mod diagnostic;
 mod directives;
@@ -12,6 +13,7 @@ mod rules;
 pub mod settings;
 mod suppressions;
 
+pub use add_ignores::{IgnoreResult, add_ignores};
 pub use diagnostic::{Diagnostic, DiagnosticKind};
 pub use fix::{Applicability, Edit, Fix, FixResult, lint_and_fix};
 pub use registry::{Category, Rule, RuleSelector, RuleSet};
@@ -39,20 +41,22 @@ pub fn lint(
 ) -> Vec<Diagnostic> {
     let parsed = match nagg_parser::parse(source) {
         Ok(parsed) => parsed,
-        Err(errors) => {
-            return errors
-                .into_iter()
-                .map(|error: ParseError| Diagnostic {
-                    message: error.to_string(),
-                    range: error.range,
-                    line: line_index.line(error.range.start()),
-                    kind: DiagnosticKind::ParseError(error),
-                    fix: None,
-                })
-                .collect();
-        }
+        Err(errors) => return parse_error_diagnostics(errors, line_index),
     };
     lint_parsed(source, path, &parsed, line_index, settings)
+}
+
+fn parse_error_diagnostics(errors: Vec<ParseError>, line_index: &LineIndex) -> Vec<Diagnostic> {
+    errors
+        .into_iter()
+        .map(|error| Diagnostic {
+            message: error.to_string(),
+            range: error.range,
+            line: line_index.line(error.range.start()),
+            kind: DiagnosticKind::ParseError(error),
+            fix: None,
+        })
+        .collect()
 }
 
 /// Lints an already parsed script.

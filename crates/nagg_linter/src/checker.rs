@@ -89,10 +89,8 @@ impl<'a> Checker<'a> {
 
     /// Whether a string continues from before `offset` to after it.
     pub(crate) fn is_in_string(&self, offset: TextSize) -> bool {
-        self.strings
-            .get_or_init(|| string_ranges(self.module))
-            .iter()
-            .any(|string| string.start() < offset && offset < string.end())
+        let strings = self.strings.get_or_init(|| string_ranges(self.module));
+        is_in_string(strings, offset)
     }
 
     /// Whether a statement starts at the beginning of a line. Otherwise it can
@@ -164,6 +162,12 @@ impl<'a> Checker<'a> {
         self.visit_suite(body);
         self.is_in_loop = was_in_loop;
     }
+}
+
+pub(crate) fn is_in_string(strings: &[TextRange], offset: TextSize) -> bool {
+    strings
+        .iter()
+        .any(|string| string.start() < offset && offset < string.end())
 }
 
 impl<'a> Visitor<'a> for Checker<'a> {

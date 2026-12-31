@@ -6,21 +6,21 @@ use nagg_linter::{Applicability, Diagnostic, DiagnosticKind, Rule};
 use nagg_source_file::LineIndex;
 use serde::Serialize;
 
-use super::{Outcome, OutputFormat};
+use super::{Mode, Outcome, OutputFormat};
 use crate::files::portable_path;
 use crate::output::{GREEN, Location, Problem, RED, display_path, fixable_marker, paint};
 
 pub(super) struct Printer {
     pub(super) format: OutputFormat,
     pub(super) has_color: bool,
-    /// The fixes that have been applied already.
-    pub(super) applied_fixes: Option<Applicability>,
+    pub(super) mode: Mode,
 }
 
 #[derive(Clone, Copy)]
 pub(super) struct Counts {
     pub(super) problems: usize,
     pub(super) fixed: usize,
+    pub(super) ignored: usize,
     pub(super) fixable: usize,
     pub(super) unsafely_fixable: usize,
 }
@@ -123,7 +123,7 @@ impl Printer {
     }
 
     fn is_fixable(&self, diagnostic: &Diagnostic) -> bool {
-        self.applied_fixes.is_none()
+        self.mode == Mode::Check
             && matches!(&diagnostic.fix, Some(fix) if fix.applicability == Applicability::Safe)
     }
 
@@ -131,9 +131,17 @@ impl Printer {
         let Counts {
             problems,
             fixed,
+            ignored,
             fixable,
             unsafely_fixable,
         } = counts;
+        if self.mode == Mode::AddIgnores && ignored > 0 {
+            let noun = if ignored == 1 { "problem" } else { "problems" };
+            let _ = writeln!(output, "Suppressed {ignored} {noun} with comments.");
+            if problems == 0 {
+                return;
+            }
+        }
         let total = problems + fixed;
         let noun = if total == 1 { "problem" } else { "problems" };
         let _ = if fixed > 0 {
@@ -147,14 +155,14 @@ impl Printer {
             let message = paint("All checks passed!", GREEN.bold(), self.has_color);
             writeln!(output, "{message}")
         };
-        if self.applied_fixes.is_none() && fixable > 0 {
+        if self.mode == Mode::Check && fixable > 0 {
             let marker = fixable_marker(self.has_color);
             let _ = writeln!(
                 output,
                 "{marker} {fixable} fixable with the `--fix` option."
             );
         }
-        if self.applied_fixes != Some(Applicability::Unsafe) && unsafely_fixable > 0 {
+        if self.mode != Mode::Fix(Applicability::Unsafe) && unsafely_fixable > 0 {
             let _ = writeln!(
                 output,
                 "{unsafely_fixable} fixable with `--fix --unsafe-fixes` (may change script behaviour)."
