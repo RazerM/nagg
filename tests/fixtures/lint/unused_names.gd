@@ -23,3 +23,9 @@ func several_blocks(is_first: bool) -> void:
 func dictionary_keys(speed: int) -> Dictionary:
 	var size := 1
 	return {speed = 1, size = 2}
+
+
+# Attributes and node paths aren't uses.
+func attributes(speed: int, node: Node) -> void:
+	var size := 1
+	print(node.speed, $size)

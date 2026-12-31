@@ -3,17 +3,13 @@
 use std::collections::HashMap;
 
 use nagg_ast::visitor::{Visitor, walk_expression, walk_module, walk_statement};
-use nagg_ast::{
-    DictionaryStyle, Expr, ExprGetNode, Identifier, Module, NodePathPart, Parameters, PropertyKind,
-    Stmt,
-};
+use nagg_ast::{DictionaryStyle, Expr, Identifier, Module, Parameters, PropertyKind, Stmt};
 use text_size::{TextRange, TextSize};
 
 /// Names sorted by where they are. Types aren't included.
 ///
-/// Attributes, node paths and unrelated declarations count as well, so a
-/// declaration can only be reported as unused if its name isn't anywhere else
-/// in the scope.
+/// Unrelated declarations with the same name count as well, so a declaration can
+/// only be reported as unused if its name isn't declared again in the scope.
 #[derive(Default)]
 pub(crate) struct NameOccurrences<'src> {
     names: Vec<(TextSize, &'src str)>,
@@ -80,18 +76,6 @@ impl Collector<'_> {
         self.names
             .push((identifier.range.start(), identifier.text(self.source)));
     }
-
-    /// Adds the node names of a path such as `$Path/To/Node`.
-    fn add_node_path(&mut self, node: &ExprGetNode) {
-        for part in &node.parts {
-            if let NodePathPart::Token(range) = part {
-                let text = &self.source[*range];
-                if !matches!(text, "$" | "%" | "/") {
-                    self.names.push((range.start(), text));
-                }
-            }
-        }
-    }
 }
 
 impl<'a> Visitor<'a> for Collector<'_> {
@@ -135,19 +119,6 @@ impl<'a> Visitor<'a> for Collector<'_> {
     fn visit_expression(&mut self, expression: &'a Expr) {
         match expression {
             Expr::Name(name) => self.add(*name),
-            Expr::Attribute(node) => {
-                self.visit_expression(&node.value);
-                // Can't be a parameter or local variable after `self`.
-                let is_member = matches!(
-                    &node.value,
-                    Expr::Name(name) if name.text(self.source) == "self"
-                );
-                if !is_member {
-                    self.add(node.attribute);
-                }
-                return;
-            }
-            Expr::GetNode(node) => self.add_node_path(node),
             Expr::PatternBinding(node) => self.add(node.name),
             // The keys in `{key = value}` are strings.
             Expr::Dictionary(node) if node.style == DictionaryStyle::Equal => {
