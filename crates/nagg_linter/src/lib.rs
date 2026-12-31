@@ -17,6 +17,8 @@ pub use fix::{Applicability, Edit, Fix, FixResult, lint_and_fix};
 pub use registry::{Category, Rule, RuleSelector, RuleSet};
 pub use settings::Settings;
 
+use std::path::Path;
+
 use nagg_parser::{ParseError, Parsed};
 use nagg_source_file::LineIndex;
 
@@ -27,7 +29,14 @@ use crate::directives::Directives;
 ///
 /// Diagnostics are sorted by position. A script that doesn't parse only
 /// reports its parse errors.
-pub fn lint(source: &str, line_index: &LineIndex, settings: &Settings) -> Vec<Diagnostic> {
+///
+/// Pass the script's `path` to check relative and `res://` paths in `preload` calls.
+pub fn lint(
+    source: &str,
+    path: Option<&Path>,
+    line_index: &LineIndex,
+    settings: &Settings,
+) -> Vec<Diagnostic> {
     let parsed = match nagg_parser::parse(source) {
         Ok(parsed) => parsed,
         Err(errors) => {
@@ -43,17 +52,18 @@ pub fn lint(source: &str, line_index: &LineIndex, settings: &Settings) -> Vec<Di
                 .collect();
         }
     };
-    lint_parsed(source, &parsed, line_index, settings)
+    lint_parsed(source, path, &parsed, line_index, settings)
 }
 
 /// Lints an already parsed script.
 pub fn lint_parsed(
     source: &str,
+    path: Option<&Path>,
     parsed: &Parsed,
     line_index: &LineIndex,
     settings: &Settings,
 ) -> Vec<Diagnostic> {
-    let mut checker = Checker::new(source, &parsed.module, line_index, settings);
+    let mut checker = Checker::new(source, path, &parsed.module, line_index, settings);
     checker.check_module();
     rules::check_lines(&mut checker, parsed);
 

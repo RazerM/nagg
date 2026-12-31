@@ -33,9 +33,9 @@ fn all_rules() -> Settings {
     }
 }
 
-fn problems(source: &str) -> Vec<&'static str> {
+fn problems(source: &str, path: Option<&Path>) -> Vec<&'static str> {
     let line_index = LineIndex::from_source_text(source);
-    lint(source, &line_index, &all_rules())
+    lint(source, path, &line_index, &all_rules())
         .iter()
         .map(|diagnostic| diagnostic.kind.name())
         .collect()
@@ -106,11 +106,14 @@ fn examples_have_the_problem() {
             [example, instead] => (example, instead),
             _ => panic!("{} needs two examples", rule.name()),
         };
-        let found = problems(example);
+        // Only the `missing-preload` examples refer to files in the test project.
+        let script = docs_directory().join("../tests/fixtures/project/script.gd");
+        let path = (*rule == Rule::MissingPreload).then_some(script.as_path());
+        let found = problems(example, path);
         assert!(found.contains(&rule.name()), "{}: {found:?}", rule.name());
-        assert_eq!(problems(instead), [""; 0], "{}", rule.name());
+        assert_eq!(problems(instead, path), [""; 0], "{}", rule.name());
 
-        let fixed = lint_and_fix(example, &all_rules(), Applicability::Unsafe);
+        let fixed = lint_and_fix(example, path, &all_rules(), Applicability::Unsafe);
         if page.contains("\n## Fix\n") {
             assert_eq!(fixed.text, instead, "{}", rule.name());
         } else {

@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use nagg_source_file::LineIndex;
 use text_size::{TextRange, TextSize};
 
@@ -77,8 +79,13 @@ pub struct FixResult {
 ///
 /// The input must use `\n` line endings. If a batch of fixes introduces a
 /// parse error, the entire batch is discarded.
-pub fn lint_and_fix(source: &str, settings: &Settings, applicability: Applicability) -> FixResult {
-    let lint_text = |text: &str| lint(text, &LineIndex::from_source_text(text), settings);
+pub fn lint_and_fix(
+    source: &str,
+    path: Option<&Path>,
+    settings: &Settings,
+    applicability: Applicability,
+) -> FixResult {
+    let lint_text = |text: &str| lint(text, path, &LineIndex::from_source_text(text), settings);
     let mut result = FixResult {
         text: source.to_string(),
         fixed_count: 0,

@@ -223,7 +223,7 @@ fn messages_stay_on_one_line() {
     let output = check(
         directory.path(),
         &[
-            "--extend-select=duplicated-load",
+            "--select=duplicated-load",
             "--output-format=concise",
             "script.gd",
         ],
@@ -236,6 +236,54 @@ fn messages_stay_on_one_line() {
     script.gd:3:24: duplicated-load: Duplicate load of `"a\nb"`
     Found 1 problem.
     "#);
+}
+
+#[test]
+fn missing_preload() {
+    let directory = TempDir::new().unwrap();
+    let project = directory.path().join("game");
+    fs::create_dir_all(project.join("enemies")).unwrap();
+    fs::create_dir(directory.path().join(".git")).unwrap();
+    fs::write(project.join("project.godot"), "config_version=5\n").unwrap();
+    fs::write(
+        directory.path().join(".gitignore"),
+        "/game/generated/\n*.import\n",
+    )
+    .unwrap();
+    fs::write(project.join(".gitignore"), "!kept.import\n").unwrap();
+    fs::write(
+        project.join("enemies/goblin.gd"),
+        r#"const SAME_DIRECTORY = preload("goblin.gd")
+const PARENT = preload("../project.godot")
+const PROJECT = preload("res://enemies/goblin.gd")
+const UID = preload("uid://b4lc1kq0xyz")
+const GENERATED = preload("res://generated/tree.gd")
+const IMPORTED = preload("res://icon.svg.import")
+const LOADED = load("res://missing.gd")
+const MISSING = preload("res://goblin.gd")
+const MISSING_RELATIVE = preload("orc.gd")
+const NOT_IGNORED = preload("res://kept.import")
+"#,
+    )
+    .unwrap();
+    fs::write(
+        directory.path().join("outside.gd"),
+        "const A = preload(\"res://a.gd\")\nconst B = preload(\"b.gd\")\n",
+    )
+    .unwrap();
+
+    let output = check(
+        directory.path(),
+        &["--select=missing-preload", "--output-format=concise"],
+    );
+
+    insta::assert_snapshot!(stdout(&output), @"
+    outside.gd:2:19: missing-preload: `b.gd` doesn't exist
+    game/enemies/goblin.gd:8:25: missing-preload: `res://goblin.gd` doesn't exist
+    game/enemies/goblin.gd:9:34: missing-preload: `orc.gd` doesn't exist
+    game/enemies/goblin.gd:10:29: missing-preload: `res://kept.import` doesn't exist
+    Found 4 problems.
+    ");
 }
 
 #[test]

@@ -220,6 +220,7 @@ max_returns_nok_1.gd:11:5-11:9: Unnecessary `elif` after `return` (no-elif-retur
 max_returns_nok_1.gd:13:5-13:9: Unnecessary `elif` after `return` (no-elif-return)
 max_returns_nok_1.gd:15:5-15:11: Function `foo` has more than 6 return statements (max-returns)
 max_returns_nok_2.gd:10:9-10:13: Unnecessary `elif` after `return` (no-elif-return)
+max_returns_nok_2.gd:13:9-13:17: Code never runs (unreachable-code)
 max_returns_nok_2.gd:15:5-15:11: Function `foo` has more than 6 return statements (max-returns)
 max_returns_nok_3.gd:5:5-5:9: Unnecessary `elif` after `return` (no-elif-return)
 max_returns_nok_3.gd:7:5-7:9: Unnecessary `elif` after `return` (no-elif-return)
@@ -249,6 +250,7 @@ nested_match_nok_1.gd:9:5-9:9: Unnecessary `else` after `return` (no-else-return
 nested_match_ok_1.gd:12:6-12:9: `foo` is already the name of a function on line 2 (duplicated-name)
 nested_match_ok_1.gd:24:6-24:9: `foo` is already the name of a function on line 2 (duplicated-name)
 signal_name_nok_1.gd:2:8-2:18: Signal name `someSignal` is not valid (signal-name)
+signal_name_nok_2.gd:2:8-2:14: Godot already has a type called `Signal` (shadowed-class)
 signal_name_nok_2.gd:2:8-2:14: Signal name `Signal` is not valid (signal-name)
 signal_name_ok_1.gd: no problems
 signal_name_ok_2.gd:2:8-2:14: Expected a name after `signal`, found `signal` (syntax-error)

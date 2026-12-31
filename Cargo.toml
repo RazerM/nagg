@@ -25,6 +25,7 @@ clap = { version = "4.6.10", features = ["derive"] }
 divan = "0.1.21"
 fancy-regex = "0.22.0"
 globset = { version = "0.4.22", default-features = false }
+ignore = "0.4.25"
 insta = "1.49.0"
 md-5 = "0.11.0"
 memchr = "2.7"

@@ -49,13 +49,17 @@ declare_rules! {
         InconsistentIndentation => "inconsistent-indentation",
         MisplacedAnnotation => "misplaced-annotation",
         MisplacedExtends => "misplaced-extends",
+        MissingPreload => "missing-preload",
         NotInLoop => "not-in-loop",
+        ShadowedClass => "shadowed-class",
         UnknownAnnotation => "unknown-annotation",
     }
     Suspicious => "suspicious" {
         ComparisonWithItself => "comparison-with-itself",
         ExpressionNotAssigned => "expression-not-assigned",
         InvalidSuppressionComment => "invalid-suppression-comment",
+        LoopMutation => "loop-mutation",
+        UnreachableCode => "unreachable-code",
         UnusedArgument => "unused-argument",
         UnusedSuppressionComment => "unused-suppression-comment",
         UnusedVariable => "unused-variable",
