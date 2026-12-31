@@ -35,8 +35,10 @@
   split.
 - Split method and attribute chains have no space after the leading dot
   (`.name()` instead of `. name()`).
-- The letters in numbers are lowercase (`0xFF`, `1e5`), except for hexadecimal
-  digits.
+- Where gdtoolkit wraps a long expression in parentheses, Nagg can often
+  break the line inside a call, even if another call or an attribute follows.
+- Binary and hexadecimal prefixes and exponent markers are lowercase
+  (`0b101`, `0xFF`, `1e5`). Hexadecimal digits keep their original case.
 - Dictionary values start on the same line as their key unless there is a
   comment in between. gdtoolkit puts long values on the next line.
 

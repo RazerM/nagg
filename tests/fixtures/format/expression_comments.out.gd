@@ -36,13 +36,10 @@ func chains(items: Array) -> Array:
 
 
 func arguments(items: Array) -> void:
-	(
-		items
-		.append(  # Behind a bracket.
-			# Above an argument.
-			1
-			# Below the last argument.
-		)
+	items.append(  # Behind a bracket.
+		# Above an argument.
+		1
+		# Below the last argument.
 	)
 	print(
 		# Instead of arguments.

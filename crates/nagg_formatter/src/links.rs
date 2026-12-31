@@ -14,8 +14,7 @@ enum Link<'a> {
     Subscript(&'a ExprSubscript),
 }
 
-/// The first expression of a chain, or an attribute, with the calls and
-/// subscripts that follow it.
+/// Part of a chain to keep on one line, such as `actor.skeleton.get_bone_count()`.
 struct Segment<'a> {
     /// The first expression. The other segments start with an attribute.
     base: Option<&'a Expr>,
@@ -41,8 +40,8 @@ impl Segment<'_> {
 }
 
 impl Formatter<'_> {
-    /// Writes a chain on one line if it fits. If not, it tries to split only
-    /// the arguments of the last call, and falls back to one line per segment.
+    /// Tries to fit the chain on one line, then to split it inside a single
+    /// pair of brackets before breaking it into segments.
     pub(crate) fn link_chain(&mut self, expression: &Expr, suffix: Suffix) {
         if self.is_flat() {
             self.flat_link(expression);
@@ -72,10 +71,15 @@ impl Formatter<'_> {
         }
 
         let range = expression.range();
+        let may_split_brackets = suffix.split.is_none() && !self.is_known_to_split(range, suffix);
+        if may_split_brackets
+            && continued_brackets(base, &links) <= 1
+            && self.split_one_link(expression, base, &links, suffix.width)
+        {
+            return;
+        }
         let may_split_last_link = contains_lambda(expression)
-            || (suffix.split.is_none()
-                && !self.is_known_to_split(range, suffix)
-                && !self.has_forced_split(expression));
+            || (may_split_brackets && !self.has_forced_split(expression));
         if may_split_last_link {
             let checkpoint = self.checkpoint();
             let first_line = self.output.current_line();
@@ -116,6 +120,73 @@ impl Formatter<'_> {
         self.token(subscript.bracket.start(), "[");
         self.standalone_expression(&subscript.index, Suffix::default());
         self.token(last_character(subscript.range), "]");
+    }
+
+    /// Tries calls from right to left, then the base of the chain. The parts
+    /// before and after the split must each fit on one line.
+    fn split_one_link(
+        &mut self,
+        expression: &Expr,
+        base: &Expr,
+        links: &[Link],
+        suffix_width: usize,
+    ) -> bool {
+        let checkpoint = self.checkpoint();
+        for index in (0..=links.len()).rev() {
+            let call = match index.checked_sub(1).map(|index| links[index]) {
+                Some(Link::Call(call)) if !call.arguments.arguments.is_empty() => Some(call),
+                None if has_brackets(base) => None,
+                _ => continue,
+            };
+            let end = call.map_or(base.end(), |call| call.range.end());
+            let after = TextRange::new(end, expression.end());
+            let write_after = |formatter: &mut Self| formatter.flat_links(&links[index..]);
+            let Some(after_width) = self.flat_width(after, write_after) else {
+                continue;
+            };
+            let suffix = Suffix::of_width(after_width + suffix_width);
+            if let Some(call) = call {
+                let before = &call.callee;
+                if !self.try_flat(before.range(), 1, |formatter| formatter.flat_link(before)) {
+                    continue;
+                }
+                self.arguments(&call.arguments, suffix);
+            } else {
+                self.expression(base, suffix);
+            }
+            if self.try_flat(after, suffix_width, write_after) {
+                return true;
+            }
+            self.restore(checkpoint);
+        }
+        false
+    }
+
+    /// Measures the width without a line limit. A forced break returns `None`.
+    fn flat_width(
+        &mut self,
+        range: TextRange,
+        write_contents: impl FnOnce(&mut Self),
+    ) -> Option<usize> {
+        let checkpoint = self.checkpoint();
+        let start = self.output.column();
+        let is_flat = self.try_flat_with_limit(usize::MAX, range, write_contents);
+        let width = self.output.column() - start;
+        self.restore(checkpoint);
+        is_flat.then_some(width)
+    }
+
+    fn flat_links(&mut self, links: &[Link]) {
+        for link in links {
+            match link {
+                Link::Attribute(attribute) => {
+                    self.write(".");
+                    self.source_token(attribute.attribute.range);
+                }
+                Link::Call(call) => self.arguments(&call.arguments, Suffix::default()),
+                Link::Subscript(subscript) => self.flat_index(subscript),
+            }
+        }
     }
 
     /// Splits the arguments of the last call, or the last index, keeping
@@ -251,6 +322,30 @@ impl Formatter<'_> {
         self.split_chains
             .insert((range, self.output.column(), suffix.width));
     }
+}
+
+fn has_brackets(expression: &Expr) -> bool {
+    match expression {
+        Expr::Call(call) => !call.arguments.arguments.is_empty(),
+        Expr::Array(_) | Expr::Dictionary(_) | Expr::Paren(_) => true,
+        _ => false,
+    }
+}
+
+/// Counts closing brackets followed by a dot, as in `items.filter(test).size()`.
+/// With more than one such break point, prefer to split the chain by segment.
+fn continued_brackets(base: &Expr, links: &[Link]) -> usize {
+    let mut follows_brackets = matches!(
+        base,
+        Expr::Call(_) | Expr::Array(_) | Expr::Dictionary(_) | Expr::Paren(_)
+    );
+    let mut count = 0;
+    for link in links {
+        let is_attribute = matches!(link, Link::Attribute(_));
+        count += usize::from(is_attribute && follows_brackets);
+        follows_brackets = !is_attribute;
+    }
+    count
 }
 
 /// Returns the first expression of a chain and what follows it, in order.
