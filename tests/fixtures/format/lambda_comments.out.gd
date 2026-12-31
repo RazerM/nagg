@@ -4,8 +4,7 @@ extends SceneTree
 # A comment after the body of an `if` belongs to the statement that follows it.
 func between_statements(items: Array) -> Dictionary:
 	return {
-		"first":
-		[
+		"first": [
 			func(): print(1),
 			func(item):
 				if item:
@@ -15,8 +14,7 @@ func between_statements(items: Array) -> Dictionary:
 				items.append(copy),
 			1.5
 		],
-		"second":
-		[
+		"second": [
 			func():
 				print(1)
 				print(2),

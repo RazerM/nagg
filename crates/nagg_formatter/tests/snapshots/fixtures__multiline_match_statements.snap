@@ -224,24 +224,24 @@ class X:
 				pass
 			(
 				x
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
 			):
 				pass
 			Vector3(
@@ -386,8 +386,7 @@ class X:
 				"aaaaa",
 				"bbbbbbbbbbbbbbbbbbbbb": 1111,
 				"ccccccccccccccccccccc": 1111,
-				"ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd":
-				1111
+				"ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd": 1111
 			}:
 				pass
 			[

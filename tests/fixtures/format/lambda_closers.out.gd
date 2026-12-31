@@ -4,8 +4,7 @@ extends SceneTree
 # The array isn't a block, so its bracket can't end the lambda by itself.
 func array_in_dictionary() -> Dictionary:
 	return {
-		"start":
-		[
+		"start": [
 			func(node):
 				node.show()
 				node.set_process(true),
@@ -42,7 +41,7 @@ func call_on_lambda() -> Array:
 			(func():
 				print(1)
 				print(2))
-			. call()
+			.call()
 		),
 		1
 	]
