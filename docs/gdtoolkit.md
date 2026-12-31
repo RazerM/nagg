@@ -116,9 +116,8 @@ functions in a class that isn't `@abstract`, or unbalanced
 `@warning_ignore_start` and `@warning_ignore_restore` pairs. It also accepts
 repeated dictionary keys, `self` in static functions, `super()` outside of
 functions, constructors that return a value, a `_static_init` that isn't static,
-rest parameters that aren't arrays, and code after a string in a class body. It
-doesn't report Godot's own warnings either, some of which are errors by default,
-such as `@onready` with `@export`.
+and code after a string in a class body. It doesn't report Godot's own warnings
+either, some of which are errors by default, such as `@onready` with `@export`.
 
 Nagg rejects a block without a statement in a lambda, such as
 `[func(): if true:]`, and a parameter with `=` but no value. Godot accepts both.

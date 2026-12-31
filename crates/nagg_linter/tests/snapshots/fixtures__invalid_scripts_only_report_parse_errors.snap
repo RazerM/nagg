@@ -29,6 +29,7 @@ numbers.gd:6:28-6:29: Only decimal numbers can have a decimal point (syntax-erro
 pattern_after_rest.gd:3:4-3:6: `..` can only be the last pattern in an array or dictionary (syntax-error)
 preload_arguments.gd:1:13-1:40: `preload` takes one argument (syntax-error)
 rest_parameter_in_signal.gd:1:16-1:19: Expected a parameter name or `)`, found `...` (syntax-error)
+rest_parameter_types.gd:1:23-1:33: The type of the rest parameter has to be `Array` (syntax-error)
 sign_on_next_line.gd:4:3-4:5: Expected `)` after the expression, found `-1` (syntax-error)
 standalone_lambda.gd:2:3-2:15: A lambda that isn't assigned or passed on can't be called (syntax-error)
 string_name_as_base_class.gd:1:9-1:19: Expected a class name or path after `extends`, found a string (syntax-error)

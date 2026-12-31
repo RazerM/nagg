@@ -272,6 +272,20 @@ impl Parser<'_> {
                         name.range,
                     )));
                 }
+                if is_rest && let Some(nagg_ast::TypeAnnotation::Explicit(hint)) = annotation {
+                    let name: String = parser.source[hint.range]
+                        .lines()
+                        .filter_map(|line| line.split('#').next())
+                        .flat_map(str::chars)
+                        .filter(|character| !character.is_whitespace() && *character != '\\')
+                        .collect();
+                    if !matches!(name.as_str(), "Array" | "Array[Variant]") {
+                        return Err(Box::new(ParseError::syntax(
+                            "The type of the rest parameter has to be `Array`",
+                            hint.range,
+                        )));
+                    }
+                }
                 has_rest = is_rest;
                 let end = default
                     .as_ref()
