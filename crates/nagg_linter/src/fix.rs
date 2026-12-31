@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::path::Path;
 
 use nagg_source_file::LineIndex;
@@ -14,19 +15,26 @@ const MAX_PASSES: usize = 100;
 #[derive(Clone, Debug)]
 pub struct Edit {
     pub range: TextRange,
-    pub content: &'static str,
+    pub content: Cow<'static, str>,
 }
 
 impl Edit {
     pub(crate) fn delete(range: TextRange) -> Self {
-        Self { range, content: "" }
+        Self {
+            range,
+            content: Cow::Borrowed(""),
+        }
+    }
+
+    pub(crate) fn replace(range: TextRange, content: impl Into<Cow<'static, str>>) -> Self {
+        Self {
+            range,
+            content: content.into(),
+        }
     }
 
     pub(crate) fn insert(position: TextSize, content: &'static str) -> Self {
-        Self {
-            range: TextRange::empty(position),
-            content,
-        }
+        Self::replace(TextRange::empty(position), content)
     }
 }
 
@@ -135,7 +143,7 @@ fn apply_fixes(
         }
         for edit in &fix.edits {
             text.push_str(&source[TextRange::new(position, edit.range.start())]);
-            text.push_str(edit.content);
+            text.push_str(&edit.content);
             position = edit.range.end();
         }
         count += 1;

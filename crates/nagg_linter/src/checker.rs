@@ -18,6 +18,8 @@ pub(crate) struct Checker<'a> {
     line_index: &'a LineIndex,
     /// Every name in the script, for rules that look for uses.
     pub(crate) names: NameOccurrences<'a>,
+    /// Range of the enclosing function declaration, including its parameters.
+    pub(crate) function: Option<TextRange>,
     /// Whether the visitor is in a function, lambda or accessor.
     is_in_function: bool,
     /// Whether the visitor is in the body of a loop in the same function.
@@ -44,6 +46,7 @@ impl<'a> Checker<'a> {
             module,
             line_index,
             names: NameOccurrences::default(),
+            function: None,
             is_in_function: false,
             is_in_loop: false,
             tight_operands: Vec::new(),
@@ -114,7 +117,12 @@ impl<'a> Checker<'a> {
 
     pub(crate) fn check_module(&mut self) {
         let module = self.module;
-        if self.is_enabled(Rule::UnusedArgument) || self.is_enabled(Rule::UnusedVariable) {
+        let needs_names = [
+            Rule::SignalAsString,
+            Rule::UnusedArgument,
+            Rule::UnusedVariable,
+        ];
+        if needs_names.iter().any(|rule| self.is_enabled(*rule)) {
             self.names = NameOccurrences::from_module(module, self.source);
         }
         rules::duplicated_load::duplicated_load(self, module);
@@ -138,6 +146,7 @@ impl<'a> Checker<'a> {
         rules::no_else_return::no_else_return(self, body);
         rules::needless_bool::needless_bool(self, body);
         rules::unreachable_code::unreachable_code(self, body);
+        rules::unchecked_open::unchecked_variables(self, body);
     }
 
     /// Visits the body of something that has its own variables.
@@ -214,10 +223,12 @@ impl<'a> Visitor<'a> for Checker<'a> {
                 rules::function_arguments_number::function_arguments_number(self, node);
                 rules::max_returns::max_returns(self, node);
                 rules::unused_argument::unused_argument(self, node);
+                self.function = Some(node.range);
                 self.visit_parameters(&node.parameters);
                 if let Some(body) = &node.body {
                     self.visit_scope(node.range, body);
                 }
+                self.function = None;
                 return;
             }
             _ => {}
@@ -233,6 +244,12 @@ impl<'a> Visitor<'a> for Checker<'a> {
     fn visit_expression(&mut self, expression: &'a Expr) {
         rules::negated_test::find_tight_operands(self, expression);
         match expression {
+            Expr::Call(node) => {
+                rules::assert_with_effect::assert_with_effect(self, node);
+                rules::print_call::print_call(self, node);
+                rules::signal_as_string::signal_as_string(self, node);
+            }
+            Expr::Attribute(node) => rules::unchecked_open::unchecked_call(self, node),
             Expr::Unary(node) => rules::negated_test::negated_test(self, node),
             Expr::Binary(node) => {
                 rules::comparison_with_itself::comparison_with_itself(self, node);

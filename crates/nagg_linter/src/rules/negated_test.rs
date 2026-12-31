@@ -14,10 +14,7 @@ pub(crate) fn negated_test(checker: &mut Checker, unary: &ExprUnary) {
             let [(operator, _)] = binary.rest.as_slice() else {
                 return;
             };
-            let replace = |content| Edit {
-                range: operator.range,
-                content,
-            };
+            let replace = |content| Edit::replace(operator.range, content);
             match operator.kind {
                 OperatorKind::Token(TokenKind::In) => (
                     Rule::NegatedIn,
@@ -105,18 +102,9 @@ fn remove_not(checker: &Checker, unary: &ExprUnary, test: TextRange, edit: Edit)
     } else {
         before
     };
-    let mut edits = vec![
-        Edit {
-            range: removed,
-            content: space(follows_word),
-        },
-        edit,
-    ];
+    let mut edits = vec![Edit::replace(removed, space(follows_word)), edit];
     if !keeps_parentheses && !after.is_empty() {
-        edits.push(Edit {
-            range: after,
-            content: space(precedes_word),
-        });
+        edits.push(Edit::replace(after, space(precedes_word)));
     }
     Some(Fix::safe(edits))
 }
