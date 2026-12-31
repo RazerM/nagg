@@ -753,6 +753,31 @@ fn statistics() {
 }
 
 #[test]
+fn github_annotations() {
+    let directory = TempDir::new().unwrap();
+    fs::create_dir(directory.path().join("100%, done")).unwrap();
+    fs::write(
+        directory.path().join("100%, done/script.gd"),
+        "var Xx = 1\nfunc has(a, b):\n\treturn (not a\n\t\tin b)\n",
+    )
+    .unwrap();
+
+    let output = check(
+        directory.path(),
+        &["--output-format=github", ".", "missing.gd"],
+    );
+
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(stdout(&output), @"
+    ::error title=nagg (class-variable-name),file=100%25%2C done/script.gd,line=1,endLine=1,col=5,endColumn=7::100%25, done/script.gd:1:5: class-variable-name: Class-scope variable name `Xx` is not valid
+    ::error title=nagg (negated-in),file=100%25%2C done/script.gd,line=3,endLine=4::100%25, done/script.gd:3:10: negated-in: Use `not in` instead of negating `in`
+    ::error title=nagg (io-error),file=missing.gd::missing.gd: io-error: No such file or directory
+    Found 3 problems.
+    [*] 1 fixable with the `--fix` option.
+    ");
+}
+
+#[test]
 fn gitlab_report() {
     let directory = TempDir::new().unwrap();
     fs::write(

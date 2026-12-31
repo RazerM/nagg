@@ -33,7 +33,11 @@ impl Printer {
         if matches!(&outcome.result, Ok(checked) if checked.diagnostics.is_empty()) {
             return output;
         }
-        let path = &display_path(&outcome.path);
+        let path = &if self.format == OutputFormat::Github {
+            portable_path(&outcome.path)
+        } else {
+            display_path(&outcome.path)
+        };
         let checked = match &outcome.result {
             Ok(checked) => checked,
             Err(reason) => {
@@ -75,10 +79,12 @@ impl Printer {
     }
 
     fn write_problem(&self, problem: &Problem, output: &mut String) {
-        if self.format == OutputFormat::Concise {
-            problem.write_concise(self.has_color, output);
-        } else {
-            problem.write_full(self.has_color, output);
+        match self.format {
+            OutputFormat::Concise => problem.write_concise(self.has_color, output),
+            OutputFormat::Github => problem.write_github(output),
+            OutputFormat::Full | OutputFormat::Gitlab => {
+                problem.write_full(self.has_color, output);
+            }
         }
     }
 

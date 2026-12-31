@@ -99,6 +99,34 @@ impl Problem<'_> {
         self.write_title(Style::new(), has_color, output);
     }
 
+    /// Appends the problem as an annotation for GitHub Actions.
+    pub(crate) fn write_github(&self, output: &mut String) {
+        let Self {
+            path,
+            name,
+            message,
+            ..
+        } = self;
+        let _ = write!(
+            output,
+            "::error title=nagg ({name}),file={}",
+            escape_github_property(path)
+        );
+        let mut position = String::new();
+        if let Some(location) = &self.location {
+            let start = location.start();
+            let end = location.end();
+            let _ = write!(output, ",line={},endLine={}", start.line, end.line);
+            // GitHub ignores column numbers in multiline annotations.
+            if start.line == end.line {
+                let _ = write!(output, ",col={},endColumn={}", start.column, end.column);
+            }
+            position = format!("{}:{}:", start.line, start.column);
+        }
+        let message = format!("{path}:{position} {name}: {message}");
+        let _ = writeln!(output, "::{}", escape_github_data(&message));
+    }
+
     /// Appends the problem with the code around it.
     pub(crate) fn write_full(&self, has_color: bool, output: &mut String) {
         self.write_title(BOLD, has_color, output);
@@ -150,18 +178,24 @@ impl<'a> Location<'a> {
         self.line_index.line_column(self.range.start(), self.source)
     }
 
+    fn end(&self) -> LineColumn {
+        self.line_index
+            .line_column(self.range_without_newlines().end(), self.source)
+    }
+
+    /// A range that ends with a newline doesn't include the next line.
+    fn range_without_newlines(&self) -> TextRange {
+        let text = self.source[self.range].trim_end_matches('\n');
+        TextRange::at(self.range.start(), TextSize::of(text))
+    }
+
     fn snippet(&self, path: &'a str) -> Snippet<'a, annotate_snippets::Annotation<'a>> {
         let Self {
-            source,
-            line_index,
-            range,
-            ..
+            source, line_index, ..
         } = self;
         let is_blank = |line: usize| source[line_index.line_range(line)].trim().is_empty();
 
-        // A range that ends with a newline doesn't include the next line.
-        let text = source[*range].trim_end_matches('\n');
-        let range = TextRange::at(range.start(), TextSize::of(text));
+        let range = self.range_without_newlines();
         let start_line = line_index.line(range.start());
         let end_line = line_index.line(range.end());
         let mut first_line = start_line.saturating_sub(CONTEXT_LINES).max(1);
@@ -194,6 +228,18 @@ impl<'a> Location<'a> {
                     .map(|context| AnnotationKind::Visible.span(relative(context))),
             )
     }
+}
+
+fn escape_github_data(text: &str) -> String {
+    text.replace('%', "%25")
+        .replace('\r', "%0D")
+        .replace('\n', "%0A")
+}
+
+fn escape_github_property(text: &str) -> String {
+    escape_github_data(text)
+        .replace(':', "%3A")
+        .replace(',', "%2C")
 }
 
 /// Keeps text on one line, and from controlling the terminal.

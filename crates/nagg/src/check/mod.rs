@@ -64,6 +64,8 @@ enum OutputFormat {
     Full,
     /// One line per problem.
     Concise,
+    /// Annotations for GitHub Actions.
+    Github,
     /// A code quality report for GitLab.
     Gitlab,
 }
