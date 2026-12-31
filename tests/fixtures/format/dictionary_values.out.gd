@@ -72,8 +72,8 @@ var splittable = {
 	"call": str(
 		"this call fits on a line of its own", "but not on the line of its key", "either", "way"
 	),
-	"chain": some_object.some_method(first_argument).another_method(second).last_method(
-		third, fourth
+	"chain": (
+		some_object.some_method(first_argument).another_method(second).last_method(third, fourth)
 	),
 	"lambda in chain": some_object.some_method(
 		func(value):

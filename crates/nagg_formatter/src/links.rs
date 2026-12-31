@@ -46,9 +46,17 @@ impl Segment<'_> {
 }
 
 impl Formatter<'_> {
-    /// Tries to fit the chain on one line, then to split it inside a single
-    /// pair of brackets before breaking it into segments.
+    /// Tries to fit the chain on one line, then prefers to break between
+    /// calls before splitting individual calls.
+    ///
+    /// For short chains and bare statements, splitting the last call takes
+    /// priority because it can avoid an extra pair of parentheses.
     pub(crate) fn link_chain(&mut self, expression: &Expr, suffix: Suffix) {
+        let is_bare_statement = suffix.is_bare_statement;
+        let suffix = Suffix {
+            is_bare_statement: false,
+            ..suffix
+        };
         if self.is_flat() {
             self.flat_link(expression);
             return;
@@ -78,7 +86,8 @@ impl Formatter<'_> {
 
         let range = expression.range();
         let may_split_brackets = suffix.split.is_none() && !self.is_known_to_split(range, suffix);
-        if may_split_brackets && continued_brackets(base, &links) <= 1 {
+        let is_long_chain = continued_brackets(base, &links) > 1;
+        if may_split_brackets && !is_long_chain {
             let is_call = |link: &Link| matches!(link, Link::Call(_));
             let last_call = links.iter().rposition(is_call).map_or(0, |index| index + 1);
             let has_several_calls = links.iter().filter(|link| is_call(link)).count() > 1;
@@ -91,7 +100,9 @@ impl Formatter<'_> {
             }
         }
         let may_split_last_link = contains_lambda(expression)
-            || (may_split_brackets && !self.has_forced_split(expression));
+            || (may_split_brackets
+                && (!is_long_chain || is_bare_statement)
+                && !self.has_forced_split(expression));
         if may_split_last_link {
             let checkpoint = self.checkpoint();
             let first_line = self.output.current_line();
@@ -438,9 +449,9 @@ fn has_closing_bracket(expression: &Expr) -> bool {
 }
 
 /// Counts closing brackets followed by a dot, as in `items.filter(test).size()`.
-/// With more than one such break point, prefer to split the chain by segment.
+/// An initial array or dictionary literal doesn't count towards the chain length.
 fn continued_brackets(base: &Expr, links: &[Link]) -> usize {
-    let mut follows_brackets = has_closing_bracket(base);
+    let mut follows_brackets = matches!(base, Expr::Call(_) | Expr::Paren(_));
     let mut count = 0;
     for link in links {
         let is_attribute = matches!(link, Link::Attribute(_));

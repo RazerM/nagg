@@ -48,3 +48,10 @@ func call_after_a_string(item: Item, actor: Node) -> void:
 	var short = "{first} and {second}".replace("{first}", str(actor.first)).replace("{second}", str(actor.second)).to_upper()
 	var long = "A long message about {first} and {second} for {name}".replace("{first}", str(actor.first_item)).replace("{second}", str(item)).to_upper()
 	push_error("[Inventory] The item {item} of {actor} either doesn't exist or has been removed before".format([item, actor]))
+
+
+func three_calls(tween: Tween, node: Node, is_reversed: bool) -> void:
+	var tweener = tween.tween_property(node, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SPRING).set_ease(Tween.EASE_IN)
+	tween.tween_property(node, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SPRING).set_ease(Tween.EASE_IN_OUT)
+	(tween.tween_property(node, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SPRING).set_ease(Tween.EASE_IN_OUT))
+	var names = [node.first_child, node.second_child].filter(is_visible_in_the_tree).map(get_display_name_of_a_node)

@@ -115,6 +115,7 @@ impl Formatter<'_> {
                 width: suffix.width + 1,
                 is_enclosed: true,
                 split: has_comments.then_some(range),
+                is_bare_statement: false,
             },
         );
     }

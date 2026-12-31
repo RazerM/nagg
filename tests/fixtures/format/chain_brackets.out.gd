@@ -112,3 +112,22 @@ func call_after_a_string(item: Item, actor: Node) -> void:
 			[item, actor]
 		)
 	)
+
+
+func three_calls(tween: Tween, node: Node, is_reversed: bool) -> void:
+	var tweener = (
+		tween.tween_property(node, "scale", Vector2.ONE, 0.5)
+		.set_trans(Tween.TRANS_SPRING)
+		.set_ease(Tween.EASE_IN)
+	)
+	tween.tween_property(node, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SPRING).set_ease(
+		Tween.EASE_IN_OUT
+	)
+	(
+		tween.tween_property(node, "scale", Vector2.ONE, 0.5)
+		.set_trans(Tween.TRANS_SPRING)
+		.set_ease(Tween.EASE_IN_OUT)
+	)
+	var names = [node.first_child, node.second_child].filter(is_visible_in_the_tree).map(
+		get_display_name_of_a_node
+	)
