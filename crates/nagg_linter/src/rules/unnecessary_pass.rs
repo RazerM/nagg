@@ -10,7 +10,11 @@ pub(crate) fn unnecessary_pass(checker: &mut Checker, body: &[Stmt]) {
     let has_other_statement = body.iter().any(|statement| {
         !matches!(
             statement,
-            Stmt::Pass(_) | Stmt::Annotation(_) | Stmt::Function(_) | Stmt::Class(_)
+            Stmt::Pass(_)
+                | Stmt::Annotation(_)
+                | Stmt::Extends(_)
+                | Stmt::Function(_)
+                | Stmt::Class(_)
         )
     });
     if !has_other_statement {

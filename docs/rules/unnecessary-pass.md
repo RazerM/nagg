@@ -2,8 +2,8 @@
 
 ## What it does
 
-Checks for `pass` in a block that has other statements. Functions and inner
-classes don't make a `pass` in a class unnecessary.
+Checks for `pass` in a block that has other statements. `extends`, functions and
+inner classes don't make a `pass` in a class unnecessary.
 
 ## Why is this bad?
 

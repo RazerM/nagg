@@ -6,6 +6,11 @@ class Extended extends Node:
 	pass
 
 
+class ExtendedInBody:
+	extends Node
+	pass
+
+
 class Members:
 	pass
 	var value := 1
