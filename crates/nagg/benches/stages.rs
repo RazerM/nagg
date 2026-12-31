@@ -48,7 +48,7 @@ fn linter(bencher: Bencher, path: &str) {
         rules: RuleSet::all(),
         ..Settings::default()
     };
-    bencher.bench_local(|| lint_parsed(source.text(), black_box(&parsed), &index, &settings));
+    bencher.bench_local(|| lint_parsed(source.text(), None, black_box(&parsed), &index, &settings));
 }
 
 #[divan::bench(args = FILES)]

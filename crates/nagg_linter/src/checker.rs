@@ -1,4 +1,5 @@
 use std::cell::OnceCell;
+use std::path::Path;
 
 use nagg_ast::visitor::{Visitor, string_ranges, walk_expression, walk_parameters, walk_statement};
 use nagg_ast::{Expr, Module, Parameters, PropertyKind, Ranged, Stmt, Suite, TextRange, TextSize};
@@ -11,6 +12,7 @@ use crate::{Fix, Rule, Settings};
 
 pub(crate) struct Checker<'a> {
     pub(crate) source: &'a str,
+    pub(crate) path: Option<&'a Path>,
     pub(crate) settings: &'a Settings,
     module: &'a Module,
     line_index: &'a LineIndex,
@@ -30,12 +32,14 @@ pub(crate) struct Checker<'a> {
 impl<'a> Checker<'a> {
     pub(crate) fn new(
         source: &'a str,
+        path: Option<&'a Path>,
         module: &'a Module,
         line_index: &'a LineIndex,
         settings: &'a Settings,
     ) -> Self {
         Self {
             source,
+            path,
             settings,
             module,
             line_index,
@@ -119,6 +123,8 @@ impl<'a> Checker<'a> {
         rules::misplaced_extends::script_extends(self, module);
         rules::max_public_methods::max_public_methods(self, None, &module.body);
         rules::class_definitions_order::class_definitions_order(self, None, &module.body);
+        rules::shadowed_class::shadowed_class(self, &module.body);
+        rules::missing_preload::missing_preload(self, module);
         self.check_body(&module.body);
         for statement in &module.body {
             self.visit_statement(statement);
@@ -131,6 +137,7 @@ impl<'a> Checker<'a> {
         rules::unnecessary_pass::unnecessary_pass(self, body);
         rules::no_else_return::no_else_return(self, body);
         rules::needless_bool::needless_bool(self, body);
+        rules::unreachable_code::unreachable_code(self, body);
     }
 
     /// Visits the body of something that has its own variables.
@@ -173,6 +180,7 @@ impl<'a> Visitor<'a> for Checker<'a> {
                 return;
             }
             Stmt::For(node) => {
+                rules::loop_mutation::loop_mutation(self, node);
                 self.visit_expression(&node.iterable);
                 self.visit_loop_body(&node.body);
                 return;
@@ -180,6 +188,7 @@ impl<'a> Visitor<'a> for Checker<'a> {
             Stmt::If(node) => rules::no_elif_return::no_elif_return(self, node),
             Stmt::Class(node) => {
                 rules::misplaced_extends::inner_class_extends(self, node);
+                rules::shadowed_class::shadowed_class(self, &node.body.body);
                 let name = Some(node.name);
                 rules::max_public_methods::max_public_methods(self, name, &node.body.body);
                 rules::class_definitions_order::class_definitions_order(

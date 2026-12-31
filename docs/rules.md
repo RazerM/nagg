@@ -21,7 +21,9 @@ On by default.
 | [`inconsistent-indentation`](rules/inconsistent-indentation.md)       | Lines using spaces in a tab-indented script, or vice versa       |     |
 | [`misplaced-annotation`](rules/misplaced-annotation.md)               | Annotations where they can't be, such as `@tool` after `extends` |     |
 | [`misplaced-extends`](rules/misplaced-extends.md)                     | `extends` and `class_name` after other members, or used twice    |     |
+| [`missing-preload`](rules/missing-preload.md)                         | Calls to `preload` with missing files                            |     |
 | [`not-in-loop`](rules/not-in-loop.md)                                 | `break` and `continue` outside of a loop                         |     |
+| [`shadowed-class`](rules/shadowed-class.md)                           | Declarations that reuse a Godot class or built-in type name      |     |
 | [`unknown-annotation`](rules/unknown-annotation.md)                   | Annotations that Godot 4.8 doesn't have                          |     |
 
 ## Suspicious
@@ -35,6 +37,8 @@ On by default.
 | [`comparison-with-itself`](rules/comparison-with-itself.md)           | Comparisons where both sides are the same       |     |
 | [`expression-not-assigned`](rules/expression-not-assigned.md)         | Expressions without an effect                   |     |
 | [`invalid-suppression-comment`](rules/invalid-suppression-comment.md) | `# nagg:` comments with mistakes                |     |
+| [`loop-mutation`](rules/loop-mutation.md)                             | Insertions and removals during iteration        |     |
+| [`unreachable-code`](rules/unreachable-code.md)                       | Code that never runs                            |     |
 | [`unused-argument`](rules/unused-argument.md)                         | Function parameters that aren't used            |     |
 | [`unused-suppression-comment`](rules/unused-suppression-comment.md)   | `# nagg:` comments that don't suppress anything | 🛠️  |
 | [`unused-variable`](rules/unused-variable.md)                         | Local variables that aren't used                |     |

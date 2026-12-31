@@ -201,7 +201,7 @@ fn check_file(
     let source = SourceFile::from_bytes(bytes).map_err(|error| error.to_string())?;
     let Some(applicability) = applied_fixes else {
         let line_index = LineIndex::from_source_text(source.text());
-        let diagnostics = lint(source.text(), &line_index, settings);
+        let diagnostics = lint(source.text(), Some(path), &line_index, settings);
         return Ok(Checked {
             text: source.into_text(),
             diagnostics,
@@ -212,7 +212,7 @@ fn check_file(
         text,
         fixed_count,
         diagnostics,
-    } = lint_and_fix(source.text(), settings, applicability);
+    } = lint_and_fix(source.text(), Some(path), settings, applicability);
     if fixed_count == 0 {
         return Ok(Checked {
             text: source.into_text(),

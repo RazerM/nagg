@@ -122,9 +122,9 @@ when it reports a parse error.
 ## Known gaps
 
 Godot rejects some scripts that `nagg check` accepts. Nagg doesn't resolve types
-or other files, and doesn't check inherited names, annotation argument types,
-export/type compatibility, names of built-in types and classes, abstract
-functions in a class that isn't `@abstract`, or unbalanced
+or read other scripts, and doesn't check inherited names, annotation argument
+types, export/type compatibility, abstract functions in a class that isn't
+`@abstract`, or unbalanced
 `@warning_ignore_start` and `@warning_ignore_restore` pairs. It also accepts
 repeated dictionary keys, `self` in static functions, `super()` outside of
 functions, constructors that return a value, a `_static_init` that isn't static,

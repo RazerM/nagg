@@ -23,7 +23,7 @@ fn render_problems(directory: &str) -> String {
         let name = path.file_name().unwrap().to_str().unwrap();
         let source = SourceFile::from_bytes(std::fs::read(&path).unwrap()).unwrap();
         let line_index = LineIndex::from_source_text(source.text());
-        let diagnostics = lint(source.text(), &line_index, &settings);
+        let diagnostics = lint(source.text(), None, &line_index, &settings);
         if diagnostics.is_empty() {
             writeln!(output, "{name}: no problems").unwrap();
         }
@@ -79,7 +79,7 @@ fn fixes() {
         let expected =
             std::fs::read_to_string(path.with_file_name(format!("{name}.out.gd"))).unwrap();
 
-        let fix = |script| lint_and_fix(script, &settings, Applicability::Unsafe);
+        let fix = |script| lint_and_fix(script, None, &settings, Applicability::Unsafe);
         assert_eq!(fix(&input).text, expected, "{name}");
         assert_eq!(fix(&expected).fixed_count, 0, "{name}");
     }

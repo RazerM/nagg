@@ -9,6 +9,7 @@ repository.workspace = true
 
 [dependencies]
 fancy-regex = { workspace = true }
+ignore = { workspace = true }
 nagg_ast = { workspace = true }
 nagg_parser = { workspace = true }
 nagg_source_file = { workspace = true }
