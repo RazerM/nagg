@@ -1,6 +1,8 @@
 //! Attributes, method calls and subscripts that follow each other, such as
 //! `a.b(c)[d].e`.
 
+use std::ops::RangeInclusive;
+
 use nagg_ast::visitor::{Visitor, walk_expression};
 use nagg_ast::{Expr, ExprAttribute, ExprCall, ExprSubscript, Ranged, TextRange};
 
@@ -22,6 +24,10 @@ struct Segment<'a> {
 }
 
 impl Segment<'_> {
+    fn is_empty(&self) -> bool {
+        self.base.is_none() && self.links.is_empty()
+    }
+
     fn range(&self) -> TextRange {
         let start = match (self.base, self.links.first()) {
             (Some(base), _) => base.start(),
@@ -72,11 +78,17 @@ impl Formatter<'_> {
 
         let range = expression.range();
         let may_split_brackets = suffix.split.is_none() && !self.is_known_to_split(range, suffix);
-        if may_split_brackets
-            && continued_brackets(base, &links) <= 1
-            && self.split_one_link(expression, base, &links, suffix.width)
-        {
-            return;
+        if may_split_brackets && continued_brackets(base, &links) <= 1 {
+            let is_call = |link: &Link| matches!(link, Link::Call(_));
+            let last_call = links.iter().rposition(is_call).map_or(0, |index| index + 1);
+            let has_several_calls = links.iter().filter(|link| is_call(link)).count() > 1;
+            let width = suffix.width;
+            if self.split_one_link(expression, base, &links, last_call..=links.len(), width)
+                || (has_several_calls && self.split_between_segments(base, &links, range, suffix))
+                || self.split_one_link(expression, base, &links, 0..=last_call, width)
+            {
+                return;
+            }
         }
         let may_split_last_link = contains_lambda(expression)
             || (may_split_brackets && !self.has_forced_split(expression));
@@ -122,17 +134,18 @@ impl Formatter<'_> {
         self.token(last_character(subscript.range), "]");
     }
 
-    /// Tries calls from right to left, then the base of the chain. The parts
-    /// before and after the split must each fit on one line.
+    /// Tries the calls in `indices` from right to left. Index zero is the
+    /// base of the chain. Each side of the split must fit on one line.
     fn split_one_link(
         &mut self,
         expression: &Expr,
         base: &Expr,
         links: &[Link],
+        indices: RangeInclusive<usize>,
         suffix_width: usize,
     ) -> bool {
         let checkpoint = self.checkpoint();
-        for index in (0..=links.len()).rev() {
+        for index in indices.rev() {
             let call = match index.checked_sub(1).map(|index| links[index]) {
                 Some(Link::Call(call)) if !call.arguments.arguments.is_empty() => Some(call),
                 None if has_brackets(base) => None,
@@ -229,18 +242,48 @@ impl Formatter<'_> {
         !is_flat
     }
 
-    fn split_segments(&mut self, base: &Expr, links: &[Link], range: TextRange, suffix: Suffix) {
-        let segments = split_into_segments(base, links);
+    /// Tries to fit the chain on one indented line, then one line per segment.
+    /// Rolls back if any segment needs a line break.
+    fn split_between_segments(
+        &mut self,
+        base: &Expr,
+        links: &[Link],
+        range: TextRange,
+        suffix: Suffix,
+    ) -> bool {
+        let segments = self.split_into_segments(base, links);
+        let checkpoint = self.checkpoint();
+        let mut fits = true;
         self.in_parentheses(range, suffix, |formatter| {
-            let is_flat = formatter.try_flat(suffix.split.unwrap_or(range), 0, |formatter| {
-                for segment in &segments {
-                    if segment.base.is_none() {
-                        formatter.write(".");
-                    }
-                    formatter.flat_segment(segment);
+            if formatter.flat_segments(&segments, range) {
+                return;
+            }
+            for (index, segment) in segments.iter().enumerate() {
+                if index > 0 {
+                    formatter.break_line();
+                    formatter.write(".");
                 }
-            });
-            if is_flat {
+                fits &= formatter.try_flat(segment.range(), 0, |formatter| {
+                    formatter.flat_segment(segment);
+                });
+            }
+        });
+        if !fits {
+            self.restore(checkpoint);
+        }
+        fits
+    }
+
+    fn split_segments(&mut self, base: &Expr, links: &[Link], range: TextRange, suffix: Suffix) {
+        let segments = self.split_into_segments(base, links);
+        if let [segment] = segments.as_slice() {
+            if !self.split_between_segments(base, links, range, suffix) {
+                self.segment(segment, suffix);
+            }
+            return;
+        }
+        self.in_parentheses(range, suffix, |formatter| {
+            if formatter.flat_segments(&segments, suffix.split.unwrap_or(range)) {
                 return;
             }
             for (index, segment) in segments.iter().enumerate() {
@@ -251,6 +294,50 @@ impl Formatter<'_> {
                 formatter.segment(segment, Suffix::default());
             }
         });
+    }
+
+    /// Splits at dots after closing brackets and at comments on their own
+    /// lines. In a chain of attributes alone, every dot starts a segment.
+    fn split_into_segments<'a>(&self, base: &'a Expr, links: &'a [Link<'a>]) -> Vec<Segment<'a>> {
+        let has_calls = links.iter().any(|link| !matches!(link, Link::Attribute(_)));
+        let mut segments = Vec::new();
+        let mut follows_call = has_closing_bracket(base);
+        let mut base = Some(base);
+        let mut start = 0;
+        for (index, link) in links.iter().enumerate() {
+            let Link::Attribute(attribute) = link else {
+                follows_call = true;
+                continue;
+            };
+            let has_comment = self.comments.has_own_line_in(TextRange::new(
+                attribute.value.end(),
+                attribute.attribute.start(),
+            ));
+            if follows_call || has_comment || !has_calls {
+                segments.push(Segment {
+                    base: base.take(),
+                    links: &links[start..index],
+                });
+                start = index;
+            }
+            follows_call = false;
+        }
+        segments.push(Segment {
+            base,
+            links: &links[start..],
+        });
+        segments
+    }
+
+    fn flat_segments(&mut self, segments: &[Segment], range: TextRange) -> bool {
+        self.try_flat(range, 0, |formatter| {
+            for segment in segments {
+                if segment.base.is_none() {
+                    formatter.write(".");
+                }
+                formatter.flat_segment(segment);
+            }
+        })
     }
 
     fn segment(&mut self, segment: &Segment, suffix: Suffix) {
@@ -271,7 +358,13 @@ impl Formatter<'_> {
             links: &segment.links[..segment.links.len() - 1],
         };
         match last {
-            Link::Attribute(attribute) => self.source_token(attribute.attribute.range),
+            Link::Attribute(attribute) => {
+                if !before.is_empty() {
+                    self.segment(&before, Suffix::default());
+                    self.write(".");
+                }
+                self.source_token(attribute.attribute.range);
+            }
             Link::Call(call) => {
                 let written = self.try_forced_flat(before.range(), |formatter| {
                     formatter.flat_segment(&before);
@@ -301,9 +394,14 @@ impl Formatter<'_> {
         if let Some(base) = segment.base {
             self.expression(base, Suffix::default());
         }
-        for link in segment.links {
+        for (index, link) in segment.links.iter().enumerate() {
             match link {
-                Link::Attribute(attribute) => self.source_token(attribute.attribute.range),
+                Link::Attribute(attribute) => {
+                    if index > 0 || segment.base.is_some() {
+                        self.write(".");
+                    }
+                    self.source_token(attribute.attribute.range);
+                }
                 Link::Call(call) => self.arguments(&call.arguments, Suffix::default()),
                 Link::Subscript(subscript) => self.flat_index(subscript),
             }
@@ -332,13 +430,17 @@ fn has_brackets(expression: &Expr) -> bool {
     }
 }
 
+fn has_closing_bracket(expression: &Expr) -> bool {
+    matches!(
+        expression,
+        Expr::Call(_) | Expr::Array(_) | Expr::Dictionary(_) | Expr::Paren(_)
+    )
+}
+
 /// Counts closing brackets followed by a dot, as in `items.filter(test).size()`.
 /// With more than one such break point, prefer to split the chain by segment.
 fn continued_brackets(base: &Expr, links: &[Link]) -> usize {
-    let mut follows_brackets = matches!(
-        base,
-        Expr::Call(_) | Expr::Array(_) | Expr::Dictionary(_) | Expr::Paren(_)
-    );
+    let mut follows_brackets = has_closing_bracket(base);
     let mut count = 0;
     for link in links {
         let is_attribute = matches!(link, Link::Attribute(_));
@@ -371,26 +473,6 @@ fn collect_links(expression: &Expr) -> (&Expr, Vec<Link<'_>>) {
     }
     links.reverse();
     (base, links)
-}
-
-fn split_into_segments<'a>(base: &'a Expr, links: &'a [Link<'a>]) -> Vec<Segment<'a>> {
-    let mut segments = Vec::new();
-    let mut base = Some(base);
-    let mut start = 0;
-    for (index, link) in links.iter().enumerate() {
-        if matches!(link, Link::Attribute(_)) {
-            segments.push(Segment {
-                base: base.take(),
-                links: &links[start..index],
-            });
-            start = index;
-        }
-    }
-    segments.push(Segment {
-        base,
-        links: &links[start..],
-    });
-    segments
 }
 
 /// Whether an expression is a chain with at least one attribute.

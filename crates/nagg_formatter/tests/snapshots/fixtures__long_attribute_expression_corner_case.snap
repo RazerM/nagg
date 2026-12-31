@@ -4,10 +4,7 @@ expression: formatted
 ---
 func foo(x):
 	var path: String = (
-		x
-		.result
-		.path
-		.substr(0, 10)
+		x.result.path.substr(0, 10)
 		.replace("res://", "")
 		.replace("tests/", "")
 		.replace("", "")
@@ -47,13 +44,8 @@ func foo(x):
 		)
 	)
 	var path2 = (
-		x
-		.aaaa
-		.bbbb
-		.ccccc()
-		.ddddd
-		.eeee
-		.ffff(
+		x.aaaa.bbbb.ccccc()
+		.ddddd.eeee.ffff(
 			1,
 			2,
 			3,
@@ -83,6 +75,5 @@ func foo(x):
 			28
 		)
 		.gggg()
-		.hhhh
-		.jjjj
+		.hhhh.jjjj
 	)

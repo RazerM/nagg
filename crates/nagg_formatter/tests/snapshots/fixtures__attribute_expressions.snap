@@ -19,9 +19,7 @@ class X:
 			xxxxxxxxxxx[[
 				1,
 			]]
-			.y
-			.z
-			.x[[
+			.y.z.x[[
 				1,
 			]]
 			.c

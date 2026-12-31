@@ -5,17 +5,17 @@ func one_call_before_an_attribute(target: Node, options: Dictionary) -> void:
 	target.global_position = get_viewport_rectangle_of(
 		target, options.first, options.second
 	).position
-	target.global_position = options.camera.project_position(
-		target.global_position, options.depth
-	).abs()
+	target.global_position = (
+		options.camera.project_position(target.global_position, options.depth).abs()
+	)
 	if (
 		options.camera.project_position(target.global_position, options.depth, options.plane, 1).x
 		> 1
 	):
 		pass
-	target.global_position = options.camera.project_position(
-		target.global_position, options.d
-	).lerp(target, 1)
+	target.global_position = (
+		options.camera.project_position(target.global_position, options.d).lerp(target, 1)
+	)
 	target.global_position = (
 		options.positions_by_name[options.some_long_name_of_a_position_in_here].position
 	)
@@ -37,8 +37,7 @@ func forced_split(target: Node) -> void:
 		}
 	)
 	(
-		target
-		.first(
+		target.first(
 			1,
 			2,
 		)
@@ -64,3 +63,52 @@ func lambda_before_an_attribute(items: Array) -> int:
 			print(item)
 			return item
 	).size()
+
+
+func one_line_per_call(actor: Node, template: String) -> void:
+	var rotation = (
+		actor.skeleton.get_bone_global_pose(actor.bones["hand_left"])
+		.basis.get_rotation_quaternion()
+	)
+	var message = template.replace("{first_name}", str(actor.first_name)).replace(
+		"{last_name}", str(actor.last)
+	)
+	actor.skeleton.get_bone_global_pose(actor.bones["hand_left"]).translated(
+		actor.first_offset, actor.second
+	)
+	var contents = FileAccess.open(
+		"res://a/long/path/to/a/file/that/has/no/space/left.txt", FileAccess.READ, 1
+	).get_as_text()
+	var name = (
+		actor.appearance.get_material()
+		.resource.texture.get_path()
+		.get_file()
+		.get_basename()
+		.to_snake_case()
+	)
+	var folder = (
+		get_script_of(actor.appearance.material)
+		.resource_path.get_base_dir()
+		.path_join(actor.name)
+		.simplify_path()
+	)
+
+
+func call_after_a_string(item: Item, actor: Node) -> void:
+	var short = (
+		"{first} and {second}".replace("{first}", str(actor.first))
+		.replace("{second}", str(actor.second))
+		.to_upper()
+	)
+	var long = (
+		"A long message about {first} and {second} for {name}".replace(
+			"{first}", str(actor.first_item)
+		)
+		.replace("{second}", str(item))
+		.to_upper()
+	)
+	push_error(
+		"[Inventory] The item {item} of {actor} either doesn't exist or has been removed before".format(
+			[item, actor]
+		)
+	)
