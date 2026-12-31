@@ -17,10 +17,7 @@ pub(crate) fn no_elif_return(checker: &mut Checker, statement: &StmtIf) {
             break;
         }
         let keyword = TextRange::at(branch.start(), TextSize::of("elif"));
-        let fix = Fix::safe(vec![Edit {
-            range: keyword,
-            content: "if",
-        }]);
+        let fix = Fix::safe(vec![Edit::replace(keyword, "if")]);
         checker.report_with_fix(
             Rule::NoElifReturn,
             "Unnecessary `elif` after `return`",

@@ -2,6 +2,7 @@
 //! rules are documented in `docs/rules`.
 
 pub(crate) mod annotations;
+pub(crate) mod assert_with_effect;
 pub(crate) mod class_definitions_order;
 pub(crate) mod comparison_with_itself;
 pub(crate) mod duplicated_load;
@@ -24,9 +25,12 @@ pub(crate) mod negated_test;
 pub(crate) mod no_elif_return;
 pub(crate) mod no_else_return;
 pub(crate) mod not_in_loop;
+pub(crate) mod print_call;
 pub(crate) mod returns;
 pub(crate) mod shadowed_class;
+pub(crate) mod signal_as_string;
 pub(crate) mod trailing_whitespace;
+pub(crate) mod unchecked_open;
 pub(crate) mod unnecessary_keys;
 pub(crate) mod unnecessary_pass;
 pub(crate) mod unreachable_code;

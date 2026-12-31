@@ -100,14 +100,17 @@ Off by default.
 
 | Rule                                                          | Finds                                             |     |
 | ------------------------------------------------------------- | ------------------------------------------------- | --- |
+| [`assert-with-effect`](rules/assert-with-effect.md)           | Possible side effects in `assert` conditions      |     |
 | [`class-definitions-order`](rules/class-definitions-order.md) | Class members that aren't in the configured order |     |
 | [`duplicated-load`](rules/duplicated-load.md)                 | Paths that are loaded more than once              |     |
 | [`no-elif-return`](rules/no-elif-return.md)                   | `elif` after branches that return                 | 🛠️  |
 | [`no-else-return`](rules/no-else-return.md)                   | `else` after branches that return                 | 🛠️  |
+| [`signal-as-string`](rules/signal-as-string.md)               | Signal names in strings                           | 🛠️  |
+| [`unchecked-open`](rules/unchecked-open.md)                   | Unchecked results of opening files or directories |     |
 
 ## Restriction
 
-Optional limits a project can enforce.
+Project-specific limits and restrictions.
 
 Off by default.
 
@@ -117,3 +120,4 @@ Off by default.
 | [`max-file-lines`](rules/max-file-lines.md)                       | Scripts with too many lines                 |     |
 | [`max-public-methods`](rules/max-public-methods.md)               | Classes with too many public functions      |     |
 | [`max-returns`](rules/max-returns.md)                             | Functions with too many `return` statements |     |
+| [`print-call`](rules/print-call.md)                               | `print` and similar functions               |     |

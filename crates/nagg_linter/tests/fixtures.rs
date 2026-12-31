@@ -3,7 +3,7 @@
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
-use nagg_linter::{Applicability, RuleSet, Settings, lint, lint_and_fix};
+use nagg_linter::{Applicability, Rule, RuleSet, Settings, lint, lint_and_fix};
 use nagg_source_file::{LineIndex, SourceFile};
 
 fn render_problems(directory: &str) -> String {
@@ -14,13 +14,17 @@ fn render_problems(directory: &str) -> String {
         .collect();
     paths.sort();
 
-    let settings = Settings {
-        rules: RuleSet::all(),
-        ..Settings::default()
-    };
     let mut output = String::new();
     for path in paths {
         let name = path.file_name().unwrap().to_str().unwrap();
+        let mut settings = Settings {
+            rules: RuleSet::all(),
+            ..Settings::default()
+        };
+        // Other fixtures use `print` as a placeholder statement.
+        if name != "print_call.gd" {
+            settings.rules.remove(Rule::PrintCall);
+        }
         let source = SourceFile::from_bytes(std::fs::read(&path).unwrap()).unwrap();
         let line_index = LineIndex::from_source_text(source.text());
         let diagnostics = lint(source.text(), None, &line_index, &settings);

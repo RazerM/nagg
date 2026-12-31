@@ -92,16 +92,20 @@ declare_rules! {
         TrailingWhitespace => "trailing-whitespace",
     }
     Pedantic => "pedantic" {
+        AssertWithEffect => "assert-with-effect",
         ClassDefinitionsOrder => "class-definitions-order",
         DuplicatedLoad => "duplicated-load",
         NoElifReturn => "no-elif-return",
         NoElseReturn => "no-else-return",
+        SignalAsString => "signal-as-string",
+        UncheckedOpen => "unchecked-open",
     }
     Restriction => "restriction" {
         FunctionArgumentsNumber => "function-arguments-number",
         MaxFileLines => "max-file-lines",
         MaxPublicMethods => "max-public-methods",
         MaxReturns => "max-returns",
+        PrintCall => "print-call",
     }
 }
 
