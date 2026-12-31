@@ -59,3 +59,12 @@ var Two     =   2
 var three   =   3
 # nagg: enable[format, class-variable-name]
 var four    =   4
+
+
+func in_lambda(items, other):
+	print(func():
+		# nagg: ignore[format]
+		items.map(func(item):
+			return item
+		).filter(other)
+	, 1)

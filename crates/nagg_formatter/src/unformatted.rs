@@ -5,8 +5,8 @@
 use std::borrow::Cow;
 use std::ops::{Range, RangeInclusive};
 
-use nagg_ast::TextRange;
 use nagg_ast::visitor::string_ranges;
+use nagg_ast::{TextRange, TextSize};
 use nagg_parser::{Parsed, parse};
 use nagg_source_file::LineIndex;
 use nagg_suppression::{
@@ -57,8 +57,8 @@ struct Excluded<'src> {
 }
 
 /// Replaces formatted code with the original for `# nagg: ignore[format]` and
-/// similar comments, and for lines that can't be split. Only the indentation of statements is still formatted, so
-/// that they stay in the block they are in.
+/// similar comments, and for lines that can't be split. Only the indentation of
+/// statements is still formatted, so that they stay in the block they are in.
 pub(crate) fn restore_suppressed_code(
     source: &str,
     parsed: &Parsed,
@@ -125,8 +125,17 @@ pub(crate) fn restore_suppressed_code(
     });
 
     let strings = string_ranges(&parsed.module);
-    let source_lines =
-        indent_like_formatted(&source_script, &formatted_script, &strings, &indent.text());
+    let source_regions: Vec<_> = regions
+        .iter()
+        .map(|(lines, _)| *lines.start()..lines.end() + 1)
+        .collect();
+    let source_lines = indent_like_formatted(
+        &source_script,
+        &formatted_script,
+        &source_regions,
+        &strings,
+        &indent.text(),
+    );
     let formatted_lines: Vec<&str> = formatted.lines().collect();
     let mut output = String::with_capacity(formatted.len());
     let mut next_line = 1;
@@ -148,15 +157,21 @@ pub(crate) fn restore_suppressed_code(
 }
 
 /// The lines of the source, with statements indented like in the formatted
-/// script. The other lines of a statement move along with its first one.
+/// script. The other lines of a statement, including lambdas in it, move along
+/// with its first one.
 fn indent_like_formatted<'src>(
     source: &Script<'src>,
     formatted: &Script,
+    regions: &[Range<usize>],
     strings: &[TextRange],
     indent: &str,
 ) -> Vec<Cow<'src, str>> {
     let mut next_header = 0;
     let mut next_string = 0;
+    let mut next_region = 0;
+    // The end of the last statement that is entirely in a region. The ones that
+    // start before it are in a lambda.
+    let mut statement_end = TextSize::default();
     // In the source and in the formatted script, for every statement so far.
     let mut indentations: Vec<(&str, String)> = Vec::new();
     source
@@ -172,17 +187,44 @@ fn indent_like_formatted<'src>(
                     .line_start(formatted.header_line(next_header));
                 let before = &formatted.text[TextRange::new(line_start, start)];
                 let current = indentation(text);
-                let wanted = if before.trim().is_empty() {
+                let enclosing = indentations
+                    .iter()
+                    .rev()
+                    .find(|(other, _)| other.len() < current.len() && current.starts_with(other));
+                let is_in_lambda = source.headers[next_header].range.start() < statement_end;
+                let wanted = if is_in_lambda && let Some((other, wanted)) = enclosing {
+                    let deeper = &current[other.len()..];
+                    // Godot rejects tabs mixed with spaces.
+                    let is_mixed = deeper
+                        .bytes()
+                        .any(|byte| !indent.as_bytes().contains(&byte));
+                    format!("{wanted}{}", if is_mixed { indent } else { deeper })
+                } else if before.trim().is_empty() {
                     before.to_string()
                 } else {
                     // The formatted statement follows a header on its line.
-                    let enclosing = indentations.iter().rev().find(|(other, _)| {
-                        other.len() < current.len() && current.starts_with(other)
-                    });
                     enclosing.map_or_else(String::new, |(_, wanted)| format!("{wanted}{indent}"))
                 };
                 indentations.push((current, wanted));
+
+                let first = next_header;
                 next_header = first_header_from_line(&source.headers, source.line_index, line + 1);
+                while regions
+                    .get(next_region)
+                    .is_some_and(|lines| lines.end <= line)
+                {
+                    next_region += 1;
+                }
+                if let Some(region) = regions
+                    .get(next_region)
+                    .filter(|region| region.contains(&line))
+                {
+                    statement_end = source.headers[first..next_header]
+                        .iter()
+                        .map(|header| header.range.end())
+                        .filter(|end| source.line_index.line(*end) < region.end)
+                        .fold(statement_end, TextSize::max);
+                }
             }
 
             let start = source.line_index.line_start(line);
@@ -504,6 +546,7 @@ pub(crate) fn restore_unformatted_regions(
     let source_lines = indent_like_formatted(
         &Script::new(source, parsed, line_index),
         &Script::new(&formatted, &formatted_parsed, &formatted_line_index),
+        &source_regions,
         &string_ranges(&parsed.module),
         &indent.text(),
     );
