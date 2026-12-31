@@ -8,6 +8,7 @@ use crate::block::{BlockItem, BlockScope};
 use crate::formatter::{Formatter, Suffix};
 use crate::links::{contains_lambda, is_attribute_chain};
 use crate::list::{Brackets, last_character};
+use crate::number::normalize_number;
 use crate::string::normalize_string;
 
 /// An operand of a chain, after the operator that joins it to the previous one.
@@ -124,7 +125,9 @@ impl Formatter<'_> {
         }
         match expression {
             Expr::Name(name) => self.source_token(name.range),
-            Expr::Number(range) => self.source_token(*range),
+            Expr::Number(range) => {
+                self.token(range.start(), &normalize_number(&self.source[*range]));
+            }
             Expr::String(string) => self.string(string),
             Expr::GetNode(node) => {
                 for part in &node.parts {

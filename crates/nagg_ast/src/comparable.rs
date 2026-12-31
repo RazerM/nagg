@@ -1,8 +1,8 @@
 //! Compares syntax trees while ignoring how they are written.
 //!
 //! Two nodes are equivalent if they only differ in whitespace, comments,
-//! parentheses that don't affect grouping, trailing commas and the quotes of
-//! strings.
+//! parentheses that don't affect grouping, trailing commas, string delimiters
+//! and letter case in numeric literals.
 
 use crate::{
     AccessorKind, Arguments, DictionaryStyle, Expr, ExprString, Identifier, MatchItem, Module,
@@ -147,7 +147,7 @@ impl<'src> Writer<'src> {
     fn expression(&mut self, expression: &Expr) {
         match expression {
             Expr::Name(name) => self.identifier(*name),
-            Expr::Number(range) => self.text(&self.source[*range]),
+            Expr::Number(range) => self.text(&self.source[*range].to_ascii_lowercase()),
             Expr::String(string) => self.string(*string),
             Expr::GetNode(node) => {
                 for part in &node.parts {
@@ -198,7 +198,8 @@ impl<'src> Writer<'src> {
                     && can_have_sign(&self.source[number])
                 {
                     self.text(node.operator.kind.as_str());
-                    self.output.push_str(&self.source[number]);
+                    self.output
+                        .push_str(&self.source[number].to_ascii_lowercase());
                 } else {
                     self.node("unary", |writer| {
                         writer.operator(node.operator.kind);

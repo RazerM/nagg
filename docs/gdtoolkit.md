@@ -35,6 +35,8 @@
   split.
 - Split method and attribute chains have no space after the leading dot
   (`.name()` instead of `. name()`).
+- The letters in numbers are lowercase (`0xFF`, `1e5`), except for hexadecimal
+  digits.
 - Dictionary values start on the same line as their key unless there is a
   comment in between. gdtoolkit puts long values on the next line.
 
