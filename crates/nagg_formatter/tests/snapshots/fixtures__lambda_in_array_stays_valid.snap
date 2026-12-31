@@ -7,8 +7,7 @@ extends SceneTree
 
 func callbacks() -> Dictionary:
     return {
-        "start":
-        [
+        "start": [
             func(node):
                 node.show()
                 node.set_process(true),

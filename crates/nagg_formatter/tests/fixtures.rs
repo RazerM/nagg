@@ -18,8 +18,9 @@ use nagg_formatter::{FormatError, FormatOptions, Indent, format, format_safely};
 /// - `rstrings`: backslashes in raw strings are kept, because they are part of
 ///   the value.
 ///
-/// In the others, there is no space after the dot at the start of a line.
-const INTENTIONAL_DIFFERENCES: [&str; 17] = [
+/// The rest differ because there is no space after a leading dot, or because
+/// dictionary values start on the same line as their key.
+const INTENTIONAL_DIFFERENCES: [&str; 24] = [
     "array_n_dict_expression_comments",
     "attribute_expressions",
     "blockless_class",
@@ -29,12 +30,19 @@ const INTENTIONAL_DIFFERENCES: [&str; 17] = [
     "bug_326_multistatement_lambda_corner_case",
     "bug_334_multiline_lambda",
     "bug_339_multiline_lambda",
+    "bug_417_docstrings_duplicated_into_lambda",
+    "bug_432_comment_duplicated_into_nested_collection",
     "call_expressions",
     "complex_dot_chains",
+    "complex_multistatement_lambdas",
+    "complex_trailing_comma_scenarios",
+    "force_multiline_dict",
     "if_corner_case",
     "long_attribute_expression_corner_case",
+    "long_dict_expressions",
     "multiline_annotations_w_comments",
     "multiline_match_statements",
+    "parentheses_expressions_removal",
     "rstrings",
     "test_corner_cases",
 ];

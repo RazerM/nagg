@@ -77,6 +77,10 @@ impl<'src> Comments<'src> {
             .any(|comment| !self.is_own_line(comment) && self.text(comment).starts_with("##"))
     }
 
+    pub(crate) fn has_any_in(&self, range: TextRange) -> bool {
+        self.first_after(range.start()) < self.first_after(range.end())
+    }
+
     pub(crate) fn has_own_line_in(&self, range: TextRange) -> bool {
         has_any_in(&self.own_line_starts, range)
     }

@@ -339,9 +339,31 @@ impl Formatter<'_> {
         } else if !self.try_flat(entry.range, suffix.width, write_flat) {
             self.standalone_expression(&entry.key, Suffix::of_width(separator_width));
             self.write(separator);
-            self.break_line();
+            if self.has_comments_before_value(entry, value) {
+                self.break_line();
+            } else {
+                self.write(" ");
+            }
             self.standalone_expression(value, suffix);
         }
+    }
+
+    /// Whether there are comments between the key and the value. When redundant
+    /// parentheses around the value will be dropped, comments after the opening
+    /// parenthesis count too.
+    fn has_comments_before_value(&self, entry: &DictionaryEntry, value: &Expr) -> bool {
+        let inner = if self.in_pattern {
+            value
+        } else {
+            value.without_parentheses()
+        };
+        let start = if self.has_comments_around(inner, value.range()) {
+            value.start()
+        } else {
+            inner.start()
+        };
+        self.comments
+            .has_any_in(TextRange::new(entry.key.end(), start))
     }
 
     pub(crate) fn arguments(&mut self, arguments: &nagg_ast::Arguments, suffix: Suffix) {

@@ -35,6 +35,8 @@
   split.
 - Split method and attribute chains have no space after the leading dot
   (`.name()` instead of `. name()`).
+- Dictionary values start on the same line as their key unless there is a
+  comment in between. gdtoolkit puts long values on the next line.
 
 ## `nagg check`
 
@@ -87,7 +89,7 @@ invalid-dedent: Unindent to column 8 after a multiline lambda doesn't match an e
 again.
 
 ```gdscript
-        [
+        "start": [
             func(node):
                 node.show()
                 node.set_process(true),
