@@ -99,6 +99,8 @@ def compare(tools, count, results_dir):
     if not (release / ("nagg.exe" if os.name == "nt" else "nagg")).is_file():
         sys.exit("Run cargo build --locked --release first")
     os.environ["PATH"] = str(release) + os.pathsep + os.environ["PATH"]
+    # Match gdlint, which enables all rules by default.
+    Path("nagg.toml").write_text('[check]\nselect = ["ALL"]\n')
     # Include plugins, even when a tool normally skips addons/ or ignores target/.
     Path("gdstyle.toml").write_text('exclude = [".git"]\n')
     Path("gdck.toml").write_text(

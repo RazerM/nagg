@@ -3,15 +3,15 @@
 Comments turn off [rules](rules.md) or formatting for part of a script:
 
 ```gdscript
-# nagg: ignore[function-arguments-number] The engine calls it like this.
+# nagg: ignore[unused-argument] The engine calls it like this.
 func setup(first, second, third):
 	var Data = load_data()  # nagg: ignore[function-variable-name]
 
-# nagg: disable[max-line-length]
-const LONG = "..."
-# nagg: enable[max-line-length]
+# nagg: disable[constant-name]
+const gravity = 9.8
+# nagg: enable[constant-name]
 
-# nagg: file-ignore[max-public-methods]
+# nagg: file-ignore[function-name]
 ```
 
 | Comment                       | Applies to                                                                  |

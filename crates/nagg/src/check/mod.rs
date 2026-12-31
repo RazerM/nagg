@@ -1,5 +1,6 @@
 mod options;
 mod printer;
+mod selection;
 
 use std::io::{Write, stderr, stdout};
 use std::path::{Path, PathBuf};
@@ -7,11 +8,12 @@ use std::process::ExitCode;
 
 use anyhow::{Context, Result};
 use clap::{Args, ValueEnum};
-use nagg_linter::{Diagnostic, FixResult, Settings, lint, lint_and_fix};
+use nagg_linter::{Diagnostic, FixResult, RuleSelector, Settings, lint, lint_and_fix};
 use nagg_source_file::{LineIndex, SourceFile};
 use rayon::prelude::*;
 
 use self::printer::{Counts, Printer};
+use self::selection::{PerFileIgnores, RuleSelection};
 use crate::config::{ConfigFile, ConfigSource, NaggConfig, default_excluded_directories};
 use crate::files::{describe_io_error, find_scripts, write_atomically};
 use crate::output::{has_color, write_errors, write_text};
@@ -26,12 +28,25 @@ pub(crate) struct Arguments {
     /// Fix problems where possible and only report the rest.
     #[arg(long)]
     fix: bool,
+    /// Rules or categories to turn on instead of the defaults or config.
+    #[arg(long, value_name = "rules", value_delimiter = ',', value_parser = parse_selector)]
+    select: Option<Vec<RuleSelector>>,
+    /// Rules or categories to turn on in addition to the defaults or config.
+    #[arg(long, value_name = "rules", value_delimiter = ',', value_parser = parse_selector)]
+    extend_select: Vec<RuleSelector>,
+    /// Rules or categories to turn off.
+    #[arg(long, value_name = "rules", value_delimiter = ',', value_parser = parse_selector)]
+    ignore: Vec<RuleSelector>,
     /// Show the config file and loaded settings.
     #[arg(short, long)]
     verbose: bool,
     /// Output format for problems.
     #[arg(long, value_enum, default_value_t)]
     output_format: OutputFormat,
+}
+
+fn parse_selector(name: &str) -> Result<RuleSelector, &'static str> {
+    RuleSelector::from_name(name).ok_or("unknown rule or category")
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
@@ -60,6 +75,7 @@ struct Checked {
 pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
     let current_directory = std::env::current_dir().context("Cannot find the current directory")?;
     let mut settings = Settings::default();
+    let mut per_file_ignores = PerFileIgnores::default();
     let mut excluded_directories = default_excluded_directories();
     let config = ConfigSource::find(&current_directory, "gdlintrc");
     if arguments.verbose {
@@ -77,19 +93,31 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         let result = match &source {
             ConfigSource::Nagg(path) => {
                 let config = NaggConfig::read(path)?;
-                options::apply_nagg_config(&config, &mut settings)
-                    .and_then(|()| config.excluded_directories())
+                let directory = path.parent().unwrap_or(&current_directory);
+                options::apply_nagg_config(&config, directory, &mut settings).and_then(|ignores| {
+                    per_file_ignores = ignores;
+                    config.excluded_directories()
+                })
             }
             ConfigSource::Gdtoolkit(path) => {
                 let config = ConfigFile::read(path)?;
-                options::apply(&config, &mut settings).and_then(|()| config.excluded_directories())
+                options::apply_gdlintrc(&config, &mut settings)
+                    .and_then(|()| config.excluded_directories())
             }
         };
         excluded_directories =
             result.with_context(|| format!("Invalid config file '{}'", source.path().display()))?;
     }
+    let selection = RuleSelection {
+        select: arguments.select.clone(),
+        extend_select: arguments.extend_select.clone(),
+        ignore: arguments.ignore.clone(),
+    };
+    selection.apply(&mut settings.rules);
     if arguments.verbose {
-        write_errors(&format!("Loaded config: {settings:#?}\n"))?;
+        write_errors(&format!(
+            "Loaded config: {settings:#?}\nPer-file ignores: {per_file_ignores:#?}\n"
+        ))?;
     }
 
     let scripts = find_scripts(&arguments.paths, &excluded_directories);
@@ -98,7 +126,11 @@ pub(crate) fn run(arguments: &Arguments) -> Result<ExitCode> {
         scripts
             .into_par_iter()
             .map(|path| Outcome {
-                result: check_file(&path, &settings, arguments.fix),
+                result: check_file(
+                    &path,
+                    &per_file_ignores.settings_for(&path, &current_directory, &settings),
+                    arguments.fix,
+                ),
                 path,
             })
             .collect()

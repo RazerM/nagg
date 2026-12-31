@@ -16,7 +16,7 @@ mod suppressions;
 
 pub use diagnostic::{Diagnostic, DiagnosticKind};
 pub use fix::{Edit, Fix, FixResult, lint_and_fix};
-pub use registry::{Rule, RuleSet};
+pub use registry::{Category, Rule, RuleSelector, RuleSet};
 pub use settings::Settings;
 
 use nagg_parser::{ParseError, Parsed};

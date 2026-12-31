@@ -70,9 +70,9 @@ read, and 2 if the arguments or config are invalid.
 
 ### Rules
 
-All rules are on by default. See the
+See the
 [list of rules](https://github.com/RazerM/nagg/blob/main/docs/rules.md) for
-what each one checks and which ones `--fix` can fix.
+what each rule checks, which are on by default and which `--fix` can fix.
 
 ### Configuration
 
@@ -83,7 +83,11 @@ line-length = 120
 exclude = ["addons"]
 
 [check]
-disable = ["max-returns"]
+extend-select = ["max-returns"]
+ignore = ["unused-argument"]
+
+[check.per-file-ignores]
+"tests/**" = ["function-name"]
 
 [format]
 indent-style = "space"
@@ -99,15 +103,15 @@ for all options and defaults. Without a `nagg.toml`, Nagg reads gdtoolkit's
 Comments turn off rules for a part of a script:
 
 ```gdscript
-# nagg: ignore[function-arguments-number] The engine calls it like this.
+# nagg: ignore[unused-argument] The engine calls it like this.
 func setup(first, second, third):
 	var Data = load_data()  # nagg: ignore[function-variable-name]
 
-# nagg: disable[max-line-length]
-const LONG = "..."
-# nagg: enable[max-line-length]
+# nagg: disable[constant-name]
+const gravity = 9.8
+# nagg: enable[constant-name]
 
-# nagg: file-ignore[max-public-methods]
+# nagg: file-ignore[function-name]
 ```
 
 See [comments](https://github.com/RazerM/nagg/blob/main/docs/comments.md)
@@ -133,7 +137,7 @@ To use the hooks in [prek](https://github.com/j178/prek) or pre-commit:
 - Comments stay with the code they are next to.
 - The parser follows Godot, so it accepts valid scripts that gdtoolkit can't
   parse.
-- [Additional rules](https://github.com/RazerM/nagg/blob/main/docs/rules.md#errors)
+- [Additional rules](https://github.com/RazerM/nagg/blob/main/docs/rules.md#correctness)
   find mistakes that Godot reports when it loads a script.
 
 See the

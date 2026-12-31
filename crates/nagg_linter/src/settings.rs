@@ -1,7 +1,7 @@
-//! Rule settings, with the defaults of gdtoolkit.
+//! Linter settings. Individual rule options use gdtoolkit's defaults.
 
 use std::fmt;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use crate::{Rule, RuleSet};
 
@@ -30,7 +30,8 @@ pub const DEFAULT_CLASS_DEFINITIONS_ORDER: [&str; 14] = [
 #[derive(Clone, Debug)]
 pub struct Settings {
     pub rules: RuleSet,
-    pub name_patterns: NamePatterns,
+    /// Shared so cloned settings reuse compiled patterns.
+    pub name_patterns: Arc<NamePatterns>,
     pub class_definitions_order: Vec<String>,
     pub max_returns: usize,
     pub max_public_methods: usize,
@@ -44,8 +45,8 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            rules: RuleSet::all(),
-            name_patterns: NamePatterns::default(),
+            rules: RuleSet::default(),
+            name_patterns: Arc::default(),
             class_definitions_order: DEFAULT_CLASS_DEFINITIONS_ORDER
                 .map(ToString::to_string)
                 .to_vec(),

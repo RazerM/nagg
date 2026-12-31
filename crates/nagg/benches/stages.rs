@@ -3,7 +3,7 @@ use std::path::Path;
 
 use divan::Bencher;
 use nagg_formatter::{FormatOptions, format_parsed};
-use nagg_linter::{Settings, lint_parsed};
+use nagg_linter::{RuleSet, Settings, lint_parsed};
 use nagg_parser::{parse, tokens};
 use nagg_source_file::{LineIndex, SourceFile};
 
@@ -44,7 +44,10 @@ fn linter(bencher: Bencher, path: &str) {
     let source = read(path);
     let parsed = parse(source.text()).unwrap();
     let index = LineIndex::from_source_text(source.text());
-    let settings = Settings::default();
+    let settings = Settings {
+        rules: RuleSet::all(),
+        ..Settings::default()
+    };
     bencher.bench_local(|| lint_parsed(source.text(), black_box(&parsed), &index, &settings));
 }
 

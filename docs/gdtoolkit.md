@@ -40,6 +40,8 @@
 
 ## `nagg check`
 
+- [Some rules](rules.md) are off by default. With a `gdlintrc`, all rules are on
+  except those in its `disable` list.
 - Parse errors count as problems and are included in the GitLab report.
 - Problems are printed to standard output, with a column and the code around
   them. `--output-format concise` prints
@@ -55,8 +57,8 @@
   a branch that always matches.
 - [`unnecessary-pass`](rules/unnecessary-pass.md) accepts `pass` in classes that
   otherwise only have `extends`.
-- The [rules for errors](rules.md#errors) and [for comments](rules.md#comments)
-  are additional.
+- Nagg adds the [`correctness`](rules.md#correctness) rules and the `# nagg:`
+  comment rules.
 
 ## Multiline lambdas inside brackets
 

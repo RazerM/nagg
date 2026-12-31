@@ -8,8 +8,9 @@ line-length = 120
 exclude = ["addons"]
 
 [check]
-disable = ["max-returns"]
-max-public-methods = 30
+extend-select = ["max-returns"]
+ignore = ["unused-argument"]
+max-returns = 3
 
 [format]
 indent-style = "space"
@@ -38,7 +39,8 @@ exclude = ["addons", "generated"]
 #### `line-length`
 
 How many characters a line can have. The formatter splits longer lines where it
-can, and [`max-line-length`](rules/max-line-length.md) reports them.
+can, and [`max-line-length`](rules/max-line-length.md) reports them if that rule
+is on.
 
 **Default**: `100`\
 **Type**: integer
@@ -48,6 +50,74 @@ line-length = 120
 ```
 
 ## `[check]`
+
+### Rules
+
+These options choose which [rules](rules.md) are on. Each takes rule names,
+category names (`correctness`, `suspicious`, `style`, `formatting`, `pedantic`
+or `restriction`), or `ALL`. When both selection and `ignore` match a rule, a
+rule name takes precedence over its category, and a category over `ALL`; on a
+tie, `ignore` wins.
+
+`nagg check` also accepts `--select`, `--extend-select` and `--ignore`. They
+apply after `nagg.toml`: `--extend-select` and `--ignore` adjust the configured
+rules, while `--select` replaces them (other config options, including
+`per-file-ignores`, still apply).
+
+#### `extend-select`
+
+Rules or categories to turn on in addition to the defaults or `select`.
+
+**Default**: `[]`\
+**Type**: list of strings
+
+```toml
+[check]
+extend-select = ["max-line-length", "pedantic"]
+```
+
+#### `ignore`
+
+Rules or categories to turn off.
+
+**Default**: `[]`\
+**Type**: list of strings
+
+```toml
+[check]
+ignore = ["unused-argument"]
+```
+
+#### `per-file-ignores`
+
+Rules or categories to turn off for matching scripts. Patterns are matched
+against paths relative to the directory containing `nagg.toml` (where `*` also
+matches `/`), as well as against the file name alone.
+
+**Default**: `{}`\
+**Type**: table of patterns and lists of strings
+
+```toml
+[check.per-file-ignores]
+"tests/**" = ["unused-argument", "function-name"]
+"*_generated.gd" = ["ALL"]
+```
+
+#### `select`
+
+Rules or categories to turn on instead of the defaults.
+
+**Default**: `["correctness", "suspicious", "style"]`\
+**Type**: list of strings
+
+```toml
+[check]
+select = ["correctness", "suspicious"]
+```
+
+### Rule options
+
+These only take effect when their rule is on.
 
 #### `class-definitions-order`
 
@@ -77,6 +147,7 @@ that your scripts use:
 
 ```toml
 [check]
+extend-select = ["class-definitions-order"]
 class-definitions-order = [
   "tools",
   "classnames",
@@ -95,18 +166,6 @@ class-definitions-order = [
 ]
 ```
 
-#### `disable`
-
-[Rules](rules.md) to turn off.
-
-**Default**: `[]`\
-**Type**: list of strings
-
-```toml
-[check]
-disable = ["max-returns", "unused-argument"]
-```
-
 #### `function-arguments-number`
 
 How many parameters a function can have before
@@ -117,6 +176,7 @@ How many parameters a function can have before
 
 ```toml
 [check]
+extend-select = ["function-arguments-number"]
 function-arguments-number = 5
 ```
 
@@ -130,6 +190,7 @@ How many lines a script can have before
 
 ```toml
 [check]
+extend-select = ["max-file-lines"]
 max-file-lines = 500
 ```
 
@@ -144,6 +205,7 @@ longer lines than the formatter makes.
 
 ```toml
 [check]
+extend-select = ["max-line-length"]
 max-line-length = 120
 ```
 
@@ -157,6 +219,7 @@ How many public functions a class can have before
 
 ```toml
 [check]
+extend-select = ["max-public-methods"]
 max-public-methods = 30
 ```
 
@@ -170,6 +233,7 @@ How many `return` statements a function can have before
 
 ```toml
 [check]
+extend-select = ["max-returns"]
 max-returns = 3
 ```
 
@@ -183,6 +247,7 @@ How many characters a tab counts as in
 
 ```toml
 [check]
+extend-select = ["max-line-length"]
 tab-characters = 4
 ```
 

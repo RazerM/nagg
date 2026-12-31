@@ -1,9 +1,9 @@
-//! Lints the scripts in `tests/fixtures` with the default settings.
+//! Lints the scripts in `tests/fixtures` with all rules.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
-use nagg_linter::{Settings, lint, lint_and_fix};
+use nagg_linter::{RuleSet, Settings, lint, lint_and_fix};
 use nagg_source_file::{LineIndex, SourceFile};
 
 fn render_problems(directory: &str) -> String {
@@ -14,7 +14,10 @@ fn render_problems(directory: &str) -> String {
         .collect();
     paths.sort();
 
-    let settings = Settings::default();
+    let settings = Settings {
+        rules: RuleSet::all(),
+        ..Settings::default()
+    };
     let mut output = String::new();
     for path in paths {
         let name = path.file_name().unwrap().to_str().unwrap();
@@ -61,7 +64,10 @@ fn invalid_scripts_only_report_parse_errors() {
 
 #[test]
 fn fixes() {
-    let settings = Settings::default();
+    let settings = Settings {
+        rules: RuleSet::all(),
+        ..Settings::default()
+    };
     let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/fix");
     for entry in std::fs::read_dir(directory).unwrap() {
         let path = entry.unwrap().path();
