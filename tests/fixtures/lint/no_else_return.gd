@@ -55,3 +55,12 @@ func binding(value: int) -> int:
 				return other
 	else:
 		return 0
+
+
+func wildcard_in_list(value: int) -> int:
+	if value > 0:
+		match value:
+			1, _:
+				return 1
+	else:
+		return 0

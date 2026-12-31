@@ -34,10 +34,9 @@ fn match_always_returns(statement: &StmtMatch) -> bool {
         }
         // A pattern with a guard doesn't match everything.
         has_wildcard |= branch.guard.is_none()
-            && matches!(
-                branch.patterns.as_slice(),
-                [Expr::PatternWildcard(_) | Expr::PatternBinding(_)]
-            );
+            && branch.patterns.iter().any(|pattern| {
+                matches!(pattern, Expr::PatternWildcard(_) | Expr::PatternBinding(_))
+            });
     }
     has_wildcard
 }
