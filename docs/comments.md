@@ -28,7 +28,8 @@ comment inside a statement or at its end applies to the whole statement.
 
 The formatter also leaves a line with several statements as it is, such as
 `func f(): pass`, if a comment or `@warning_ignore` would otherwise only apply to
-one of them.
+one of them. It keeps the elements of a list on separate lines if a comment
+applies to one of them.
 
 [`invalid-suppression-comment`](rules/invalid-suppression-comment.md) and
 [`unused-suppression-comment`](rules/unused-suppression-comment.md) check

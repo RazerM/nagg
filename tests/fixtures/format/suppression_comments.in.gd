@@ -68,3 +68,19 @@ func in_lambda(items, other):
 			return item
 		).filter(other)
 	, 1)
+
+
+func parameters(
+	first, # nagg: ignore[unused-argument]
+	second
+):
+	var List = [1, 2,] # gdlint: ignore=function-variable-name
+
+
+@export_range(0, 1) # gdlint: ignore=max-line-length
+var ranged = 0
+
+
+func lambda_parameter(changed):
+	changed.connect(func(value): # gdlint: ignore=unused-argument
+		pass)

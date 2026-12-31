@@ -14,6 +14,7 @@ use nagg_suppression::{
     statement_headers,
 };
 
+use crate::comments::is_suppression;
 use crate::options::Indent;
 
 const FORMAT: &str = "format";
@@ -291,7 +292,6 @@ fn unsplittable_statements(source: &str, parsed: &Parsed, line_index: &LineIndex
         return Vec::new();
     }
     let headers = headers(&parsed.module, source);
-    let is_suppression = |comment: &str| comment.contains("nagg:") || comment.contains("gdlint:");
     // Whether a comment in the brackets of a statement applies to a line with
     // several elements.
     let has_comment_for_elements = |index: usize| {

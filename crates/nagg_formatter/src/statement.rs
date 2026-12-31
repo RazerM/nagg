@@ -213,7 +213,7 @@ impl Formatter<'_> {
         brackets.is_split |= enumeration.elements.first().is_some_and(|first| {
             let elements = TextRange::new(first.start(), enumeration.body_range.end());
             self.comments.has_documentation_in(elements)
-        });
+        }) || self.comments.has_suppression_in(enumeration.body_range);
         let has_padding = !enumeration.elements.is_empty() && !brackets.is_split;
         let fits_with_padding = has_padding
             && self.try_flat(enumeration.body_range, 0, |formatter| {

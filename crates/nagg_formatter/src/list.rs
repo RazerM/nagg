@@ -53,11 +53,13 @@ impl Formatter<'_> {
     /// A trailing comma asks for the last layout.
     pub(crate) fn list<T: Ranged>(
         &mut self,
-        brackets: Brackets,
+        mut brackets: Brackets,
         elements: &[T],
         suffix: Suffix,
         write_element: impl Fn(&mut Self, &T, Suffix),
     ) {
+        // Such a comment would apply to more elements on a shared line.
+        brackets.is_split |= self.comments.has_suppression_in(brackets.range);
         let write_flat = |formatter: &mut Self| {
             if brackets.is_split && !formatter.is_forced_flat() {
                 formatter.fail();

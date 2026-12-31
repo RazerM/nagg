@@ -1,4 +1,4 @@
-use nagg_ast::{Expr, Ranged, Stmt, StmtAnnotation, TextRange};
+use nagg_ast::{Expr, Ranged, Stmt, StmtAnnotation, TextRange, TextSize};
 
 use crate::block::{BlockItem, BlockScope};
 use crate::formatter::{Formatter, Suffix};
@@ -102,6 +102,14 @@ impl Formatter<'_> {
         }
     }
 
+    /// Whether a documentation comment is on the line of `position`.
+    fn has_documentation(&self, position: TextSize) -> bool {
+        let comment = self.comments.first_after(position);
+        comment < self.comments.len()
+            && self.comments.line(comment) == self.line(position)
+            && self.comments.text(comment).starts_with("##")
+    }
+
     /// Writes an item on a new line, after its annotations. They share its
     /// first line if they fit. Returns the last source line of the item.
     pub(crate) fn annotated_item(
@@ -121,7 +129,15 @@ impl Formatter<'_> {
             if annotation.name.text(self.source) == "abstract");
         let is_function = matches!(item, BlockItem::Statement(Stmt::Function(_)));
         let range = TextRange::new(first_annotation.start(), item.start());
-        if (is_abstract || !is_function) && !self.comments.has_own_line_in(range) {
+        // A comment behind an annotation would cover more or, on the same line as
+        // documentation, hide it from Godot.
+        let has_comment_to_keep = self.comments.has_suppression_in(range)
+            || (self.comments.first_after(range.start()) < self.comments.first_after(range.end())
+                && self.has_documentation(item.start()));
+        if (is_abstract || !is_function)
+            && !self.comments.has_own_line_in(range)
+            && !has_comment_to_keep
+        {
             let checkpoint = self.checkpoint();
             self.start_statement();
             let line = self.output.current_line();

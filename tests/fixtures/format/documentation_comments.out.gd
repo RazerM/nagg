@@ -38,5 +38,7 @@ var other = [
 	1,
 	2,
 ]  # Not in the documentation
+@export_range(0, 100)  # Not in the documentation
+var ranged = 5  ## In tiles.
 var text = """first
 second"""  ## Not in the string.

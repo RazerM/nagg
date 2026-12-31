@@ -18,6 +18,8 @@ var level = [1, 2,]: ## Current level.
 func long_function(first: int, second: int, third: int, fourth: int, fifth: int, sixth: int): ## Adds.
 	pass
 var other = [1, 2,] # Not in the documentation
+@export_range(0, 100) # Not in the documentation
+var ranged = 5 ## In tiles.
 var text = ( ## Not in the string.
 	"""first
 second"""

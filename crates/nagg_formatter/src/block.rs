@@ -136,9 +136,7 @@ impl Formatter<'_> {
             }
 
             previous_line = self.annotated_item(&annotations, item);
-            if scope != BlockScope::Function {
-                self.keep_documentation(item);
-            }
+            self.keep_on_first_line(item, scope);
             annotations.clear();
             previous = Some(item);
         }
@@ -162,20 +160,29 @@ impl Formatter<'_> {
         end_line - 1
     }
 
-    /// Keeps a documentation comment on the first line of a declaration, because
-    /// Godot ignores it on the others.
-    fn keep_documentation(&mut self, item: &BlockItem) {
-        let start = match item {
-            // Comments in an enum are for its elements.
-            BlockItem::Statement(Stmt::Enum(_)) => return,
-            BlockItem::Statement(statement) => statement.start(),
-            _ => return,
+    /// Keeps comments that only count for their own line on the first line of a
+    /// statement: documentation, and gdlint's comments.
+    fn keep_on_first_line(&mut self, item: &BlockItem, scope: BlockScope) {
+        let BlockItem::Statement(statement) = item else {
+            return;
         };
+        let start = statement.start();
         let comment = self.comments.first_after(start);
-        if comment < self.comments.len()
-            && self.comments.line(comment) == self.line(start)
-            && self.comments.text(comment).starts_with("##")
-        {
+        if comment == self.comments.len() || self.comments.line(comment) != self.line(start) {
+            return;
+        }
+        let text = self.comments.text(comment);
+        // Comments in an enum are for its elements.
+        let is_documentation = scope != BlockScope::Function
+            && !matches!(statement, Stmt::Enum(_))
+            && text.starts_with("##");
+        let end = match statement {
+            Stmt::Function(function) => function.header_end,
+            _ => statement.end(),
+        };
+        // Before the end, it can be for a lambda in the statement.
+        let is_gdlint = text.contains("gdlint:") && self.comments.range(comment).start() >= end;
+        if is_documentation || is_gdlint {
             let line = self.output.line_at(start);
             self.output.move_comment(comment, line);
         }
