@@ -265,8 +265,8 @@ impl Formatter<'_> {
         let segments = self.split_into_segments(base, links);
         let checkpoint = self.checkpoint();
         let mut fits = true;
-        self.in_parentheses(range, suffix, |formatter| {
-            if formatter.flat_segments(&segments, range) {
+        self.in_parentheses(range, suffix, |formatter, width| {
+            if formatter.flat_segments(&segments, range, width) {
                 return;
             }
             for (index, segment) in segments.iter().enumerate() {
@@ -274,7 +274,9 @@ impl Formatter<'_> {
                     formatter.break_line();
                     formatter.write(".");
                 }
-                fits &= formatter.try_flat(segment.range(), 0, |formatter| {
+                let is_last = index + 1 == segments.len();
+                let width = if is_last { width } else { 0 };
+                fits &= formatter.try_flat(segment.range(), width, |formatter| {
                     formatter.flat_segment(segment);
                 });
             }
@@ -293,8 +295,8 @@ impl Formatter<'_> {
             }
             return;
         }
-        self.in_parentheses(range, suffix, |formatter| {
-            if formatter.flat_segments(&segments, suffix.split.unwrap_or(range)) {
+        self.in_parentheses(range, suffix, |formatter, width| {
+            if formatter.flat_segments(&segments, suffix.split.unwrap_or(range), width) {
                 return;
             }
             for (index, segment) in segments.iter().enumerate() {
@@ -302,7 +304,9 @@ impl Formatter<'_> {
                     formatter.break_line();
                     formatter.write(".");
                 }
-                formatter.segment(segment, Suffix::default());
+                let is_last = index + 1 == segments.len();
+                let width = if is_last { width } else { 0 };
+                formatter.segment(segment, Suffix::of_width(width));
             }
         });
     }
@@ -340,8 +344,8 @@ impl Formatter<'_> {
         segments
     }
 
-    fn flat_segments(&mut self, segments: &[Segment], range: TextRange) -> bool {
-        self.try_flat(range, 0, |formatter| {
+    fn flat_segments(&mut self, segments: &[Segment], range: TextRange, width: usize) -> bool {
+        self.try_flat(range, width, |formatter| {
             for segment in segments {
                 if segment.base.is_none() {
                     formatter.write(".");

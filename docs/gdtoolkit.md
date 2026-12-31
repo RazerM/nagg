@@ -37,6 +37,8 @@
   (`.name()` instead of `. name()`).
 - Where gdtoolkit wraps a long expression in parentheses, Nagg can often
   break the line inside a call, even if another call or an attribute follows.
+- Nagg can split a call's only argument or an array's only element across lines
+  without adding parentheses.
 - Binary and hexadecimal prefixes and exponent markers are lowercase
   (`0b101`, `0xFF`, `1e5`). Hexadecimal digits keep their original case.
 - Dictionary values start on the same line as their key unless there is a

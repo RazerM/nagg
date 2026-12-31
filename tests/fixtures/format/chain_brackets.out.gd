@@ -131,3 +131,36 @@ func three_calls(tween: Tween, node: Node, is_reversed: bool) -> void:
 	var names = [node.first_child, node.second_child].filter(is_visible_in_the_tree).map(
 		get_display_name_of_a_node
 	)
+
+
+func only_argument(item: Item, actor: Node) -> void:
+	add_child(
+		load("res://interface/inventory/panels/item_details.tscn")
+		.instantiate()
+		.with_item(item)
+		.with_actor(actor)
+	)
+	add_child(
+		load("res://interface/inventory/panels/item_details.tscn")
+		.instantiate()
+		.with_item(item)
+		.with_actor(actor),
+	)
+	add_child(
+		(
+			load("res://interface/inventory/panels/item_details.tscn")
+			.instantiate()
+			.with_item(item)
+			.with_actor(actor)
+		),
+		true
+	)
+	push_error(
+		"[Inventory] The item {item} of %s either doesn't exist or has been removed by %s"
+		% [actor.display_name, item]
+	)
+	var totals = [
+		item.first_amount_in_the_inventory
+		+ item.second_amount_in_the_inventory
+		+ item.third_amount_in_the
+	]

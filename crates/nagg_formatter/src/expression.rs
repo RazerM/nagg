@@ -421,45 +421,52 @@ impl Formatter<'_> {
                 if index > 0 {
                     formatter.write(" ");
                 }
-                formatter.chain_operand(operand);
+                formatter.chain_operand(operand, Suffix::default());
             }
         };
         if self.is_flat() {
             write_flat(self);
         } else if suffix.split.is_some() || !self.try_flat(range, suffix.width, write_flat) {
-            self.in_parentheses(range, suffix, |formatter| {
-                if formatter.try_flat(suffix.split.unwrap_or(range), 0, write_flat) {
+            self.in_parentheses(range, suffix, |formatter, width| {
+                if formatter.try_flat(suffix.split.unwrap_or(range), width, write_flat) {
                     return;
                 }
                 for (index, operand) in operands.iter().enumerate() {
                     if index > 0 {
                         formatter.break_line();
                     }
-                    formatter.chain_operand(operand);
+                    let is_last = index + 1 == operands.len();
+                    let suffix = Suffix::of_width(if is_last { width } else { 0 });
+                    formatter.chain_operand(operand, suffix);
                 }
             });
         }
     }
 
-    fn chain_operand(&mut self, operand: &ChainOperand) {
+    fn chain_operand(&mut self, operand: &ChainOperand, suffix: Suffix) {
         if !operand.operator.is_empty() {
             self.write(operand.operator);
             self.write(" ");
         }
         match operand.operand {
-            Operand::Expression(expression) => self.expression(expression, Suffix::default()),
+            Operand::Expression(expression) => self.expression(expression, suffix),
             Operand::Type(type_hint) => self.type_hint(type_hint),
         }
     }
 
-    /// Writes contents on indented lines. Adds parentheses, unless there are
-    /// brackets right around the contents already.
+    /// Uses the enclosing brackets for line breaks or adds parentheses if needed.
+    /// The width passed to `write_contents` reserves space on the last line
+    /// for any suffix, such as a trailing comma.
     pub(crate) fn in_parentheses(
         &mut self,
         range: TextRange,
         suffix: Suffix,
-        write_contents: impl FnOnce(&mut Self),
+        write_contents: impl FnOnce(&mut Self, usize),
     ) {
+        if suffix.is_enclosed && self.output.is_at_line_start() {
+            write_contents(self, suffix.width);
+            return;
+        }
         let is_enclosed =
             suffix.is_enclosed && self.output.current_line_ends_with_opening_bracket();
         if !is_enclosed {
@@ -467,7 +474,7 @@ impl Formatter<'_> {
         }
         self.indented(|formatter| {
             formatter.break_line();
-            write_contents(formatter);
+            write_contents(formatter, 0);
         });
         // The closing bracket ends a lambda if it is on the lambda's last line.
         if self.can_break_line() {

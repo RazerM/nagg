@@ -104,11 +104,15 @@ impl Formatter<'_> {
                 if index > 0 {
                     formatter.break_line();
                 }
-                if index + 1 < elements.len() || brackets.has_trailing_comma {
-                    write_element(formatter, element, Suffix::of_width(1));
+                let has_comma = index + 1 < elements.len() || brackets.has_trailing_comma;
+                let suffix = Suffix {
+                    width: usize::from(has_comma),
+                    is_enclosed: elements.len() == 1,
+                    ..Suffix::default()
+                };
+                write_element(formatter, element, suffix);
+                if has_comma {
                     formatter.write(",");
-                } else {
-                    write_element(formatter, element, Suffix::default());
                 }
             }
         });
