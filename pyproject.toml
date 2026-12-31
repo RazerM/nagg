@@ -31,10 +31,14 @@ Changelog = "https://github.com/RazerM/nagg/blob/main/CHANGELOG.md"
 [dependency-groups]
 dev = [
     { include-group = "check-sdist" },
+    { include-group = "ruff" },
     { include-group = "towncrier" },
 ]
 check-sdist = [
     "check-sdist>=1.5.0",
+]
+ruff = [
+    "ruff==0.17.8",
 ]
 towncrier = [
     "towncrier>=25.8.0",
@@ -54,6 +58,15 @@ cache-keys = [
     { file = "Cargo.lock" },
     { file = "crates/*/Cargo.toml" },
     { file = "crates/*/src/**/*.rs" },
+]
+
+[tool.ruff.lint]
+extend-select = [
+    "RUF", # ruff
+    "TC006", # flake8-type-checking
+]
+ignore = [
+    "PT031", # makes tests harder to read by moving code out of pytest.warns blocks
 ]
 
 [tool.towncrier]
