@@ -22,6 +22,25 @@ func mutations(others, index):
 			self.items.erase(item)
 			continue
 		break
+	for item in items:
+		items.erase(item)
+		if item > 1:
+			continue
+		break
+	for item in items:
+		for other in others:
+			items.erase(other)
+			match other:
+				1:
+					break
+			return
+	for item in items:
+		items.erase(item)
+		match item:
+			1:
+				return
+			_ when item > 1:
+				break
 
 
 func leaves_loop(others):
@@ -40,6 +59,26 @@ func leaves_loop(others):
 	for item in items:
 		if item == 1:
 			items.erase(item)
+		elif item == 2:
+			continue
+		break
+	for item in items:
+		items.erase(item)
+		if item == 1:
+			return
+		else:
+			break
+	for item in items:
+		items.erase(item)
+		match item:
+			1:
+				return
+			_:
+				break
+	for item in items:
+		for other in others:
+			items.erase(other)
+			break
 		break
 
 

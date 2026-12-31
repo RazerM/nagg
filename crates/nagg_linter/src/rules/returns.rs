@@ -32,11 +32,7 @@ fn statement_ends(statement: &Stmt, is_end: fn(&Stmt) -> bool) -> bool {
 }
 
 fn if_ends(statement: &StmtIf, is_end: fn(&Stmt) -> bool) -> bool {
-    let has_else = statement
-        .branches
-        .last()
-        .is_some_and(|branch| branch.test.is_none());
-    has_else
+    has_else(statement)
         && statement
             .branches
             .iter()
@@ -44,19 +40,27 @@ fn if_ends(statement: &StmtIf, is_end: fn(&Stmt) -> bool) -> bool {
 }
 
 fn match_ends(statement: &StmtMatch, is_end: fn(&Stmt) -> bool) -> bool {
-    let mut has_wildcard = false;
-    for item in &statement.body {
-        let MatchItem::Branch(branch) = item else {
-            continue;
-        };
-        if !always_ends(&branch.body, is_end) {
-            return false;
-        }
+    matches_everything(statement)
+        && statement.body.iter().all(|item| match item {
+            MatchItem::Branch(branch) => always_ends(&branch.body, is_end),
+            _ => true,
+        })
+}
+
+pub(crate) fn has_else(statement: &StmtIf) -> bool {
+    statement
+        .branches
+        .last()
+        .is_some_and(|branch| branch.test.is_none())
+}
+
+/// Whether the `match` always takes a branch.
+pub(crate) fn matches_everything(statement: &StmtMatch) -> bool {
+    statement.body.iter().any(|item| {
         // A pattern with a guard doesn't match everything.
-        has_wildcard |= branch.guard.is_none()
-            && branch.patterns.iter().any(|pattern| {
-                matches!(pattern, Expr::PatternWildcard(_) | Expr::PatternBinding(_))
-            });
-    }
-    has_wildcard
+        matches!(item, MatchItem::Branch(branch) if branch.guard.is_none()
+        && branch.patterns.iter().any(|pattern| {
+            matches!(pattern, Expr::PatternWildcard(_) | Expr::PatternBinding(_))
+        }))
+    })
 }

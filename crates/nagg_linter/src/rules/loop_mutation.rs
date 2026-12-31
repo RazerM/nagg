@@ -1,8 +1,9 @@
 use nagg_ast::comparable::expressions_are_equivalent;
-use nagg_ast::{Expr, MatchItem, Ranged, Stmt, StmtFor, Suite};
+use nagg_ast::{Expr, MatchItem, Ranged, Stmt, StmtFor, StmtWhile, Suite};
 
 use crate::Rule;
 use crate::checker::Checker;
+use crate::rules::returns::{has_else, matches_everything};
 
 /// Methods that can move or remove elements the loop hasn't visited yet.
 const MUTATING_FUNCTIONS: [&str; 7] = [
@@ -18,7 +19,12 @@ const MUTATING_FUNCTIONS: [&str; 7] = [
 pub(crate) fn loop_mutation(checker: &mut Checker, node: &StmtFor) {
     let collection = node.iterable.without_parentheses();
     if checker.is_enabled(Rule::LoopMutation) && is_variable(collection) {
-        check_suite(checker, collection, &node.body, false, false);
+        let can_repeat = CanRepeat {
+            after_end: true,
+            after_break: false,
+            after_continue: true,
+        };
+        check_suite(checker, collection, &node.body, can_repeat);
     }
 }
 
@@ -33,53 +39,65 @@ fn is_variable(expression: &Expr) -> bool {
     }
 }
 
-/// If execution leaves the loop after `suite`, no further iteration can
-/// observe the mutation.
+/// Whether the loop can start another iteration after each way out of a block.
+#[derive(Clone, Copy)]
+struct CanRepeat {
+    after_end: bool,
+    after_break: bool,
+    after_continue: bool,
+}
+
+/// Reports mutations that another iteration can follow. Goes through the
+/// statements in reverse to know what can happen after each of them, and
+/// returns whether another iteration can start after `suite` runs.
 fn check_suite(
     checker: &mut Checker,
     collection: &Expr,
     suite: &Suite,
-    is_in_inner_loop: bool,
-    leaves_loop: bool,
-) {
-    for (index, statement) in suite.body.iter().enumerate() {
-        let leaves_loop = suite.body[index..]
-            .iter()
-            .find_map(|statement| match statement {
-                Stmt::Return(_) => Some(true),
-                Stmt::Break(_) => Some(!is_in_inner_loop),
-                Stmt::Continue(_) => Some(false),
-                _ => None,
-            })
-            .unwrap_or(leaves_loop);
-        let mut check = |suite: &Suite, is_inner_loop: bool| {
-            check_suite(
-                checker,
-                collection,
-                suite,
-                is_in_inner_loop || is_inner_loop,
-                leaves_loop && !is_inner_loop,
-            );
-        };
-        match statement {
+    mut can_repeat: CanRepeat,
+) -> bool {
+    for statement in suite.body.iter().rev() {
+        can_repeat.after_end = match statement {
+            Stmt::Return(_) => false,
+            Stmt::Break(_) => can_repeat.after_break,
+            Stmt::Continue(_) => can_repeat.after_continue,
             Stmt::If(node) => {
+                let mut repeats = !has_else(node) && can_repeat.after_end;
                 for branch in &node.branches {
-                    check(&branch.body, false);
+                    repeats |= check_suite(checker, collection, &branch.body, can_repeat);
                 }
+                repeats
             }
             Stmt::Match(node) => {
+                let mut repeats = !matches_everything(node) && can_repeat.after_end;
                 for item in &node.body {
                     if let MatchItem::Branch(branch) = item {
-                        check(&branch.body, false);
+                        repeats |= check_suite(checker, collection, &branch.body, can_repeat);
                     }
                 }
+                repeats
             }
-            Stmt::For(node) => check(&node.body, true),
-            Stmt::While(node) => check(&node.body, true),
-            Stmt::Expr(node) if !leaves_loop => check_expression(checker, collection, &node.value),
-            _ => {}
-        }
+            Stmt::For(StmtFor { body, .. }) | Stmt::While(StmtWhile { body, .. }) => {
+                let after_inner_loop = can_repeat.after_end;
+                let can_repeat = CanRepeat {
+                    after_end: after_inner_loop,
+                    after_break: after_inner_loop,
+                    after_continue: after_inner_loop,
+                };
+                check_suite(checker, collection, body, can_repeat);
+                // The body of the inner loop may not run.
+                after_inner_loop
+            }
+            Stmt::Expr(node) => {
+                if can_repeat.after_end {
+                    check_expression(checker, collection, &node.value);
+                }
+                can_repeat.after_end
+            }
+            _ => can_repeat.after_end,
+        };
     }
+    can_repeat.after_end
 }
 
 fn check_expression(checker: &mut Checker, collection: &Expr, expression: &Expr) {
