@@ -1,5 +1,5 @@
 use nagg_source_file::LineIndex;
-use text_size::TextRange;
+use text_size::{TextRange, TextSize};
 
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
 use crate::{Settings, lint};
@@ -18,6 +18,13 @@ pub struct Edit {
 impl Edit {
     pub(crate) fn delete(range: TextRange) -> Self {
         Self { range, content: "" }
+    }
+
+    pub(crate) fn insert(position: TextSize, content: &'static str) -> Self {
+        Self {
+            range: TextRange::empty(position),
+            content,
+        }
     }
 }
 
@@ -85,7 +92,7 @@ fn apply_fixes(source: &str, diagnostics: &[Diagnostic]) -> (String, usize) {
     fixes.sort_by_key(|(range, _)| (range.start(), range.end()));
 
     let mut text = String::with_capacity(source.len());
-    let mut position = text_size::TextSize::new(0);
+    let mut position = TextSize::new(0);
     let mut count = 0;
     for (range, fix) in fixes {
         if range.start() < position {

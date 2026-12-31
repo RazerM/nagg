@@ -17,6 +17,8 @@ pub(crate) mod misplaced_extends;
 pub(crate) mod mixed_tabs_and_spaces;
 pub(crate) mod names;
 pub(crate) mod names_in_scope;
+pub(crate) mod needless_bool;
+pub(crate) mod negated_test;
 pub(crate) mod no_elif_return;
 pub(crate) mod no_else_return;
 pub(crate) mod not_in_loop;

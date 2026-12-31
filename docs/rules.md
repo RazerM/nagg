@@ -43,9 +43,13 @@ Naming conventions and idiomatic GDScript.
 
 On by default.
 
-| Rule                                            | Finds                                   |     |
-| ----------------------------------------------- | --------------------------------------- | --- |
-| [`unnecessary-pass`](rules/unnecessary-pass.md) | `pass` in a block with other statements | 🛠️  |
+| Rule                                            | Finds                                               |     |
+| ----------------------------------------------- | --------------------------------------------------- | --- |
+| [`needless-bool`](rules/needless-bool.md)       | `if` that returns `true` or `false` for a condition | 🛠️  |
+| [`negated-equality`](rules/negated-equality.md) | `not a == b` instead of `a != b`                    | 🛠️  |
+| [`negated-in`](rules/negated-in.md)             | `not a in b` instead of `a not in b`                | 🛠️  |
+| [`negated-is`](rules/negated-is.md)             | `not a is B` instead of `a is not B`                | 🛠️  |
+| [`unnecessary-pass`](rules/unnecessary-pass.md) | `pass` in a block with other statements             | 🛠️  |
 
 ### Names
 
