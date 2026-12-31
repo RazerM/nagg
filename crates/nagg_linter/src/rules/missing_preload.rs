@@ -1,9 +1,11 @@
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
+use std::str::Chars;
 
 use ignore::Match;
 use ignore::gitignore::Gitignore;
 use nagg_ast::visitor::{Visitor, walk_expression, walk_module};
-use nagg_ast::{Expr, ExprString, Module};
+use nagg_ast::{Expr, ExprString, Module, StringKind};
 
 use crate::Rule;
 use crate::checker::Checker;
@@ -29,16 +31,18 @@ pub(crate) fn missing_preload(checker: &mut Checker, module: &Module) {
         .ancestors()
         .find(|directory| directory.join("project.godot").is_file());
     for path in preloads.paths {
-        let content = path.content(checker.source);
+        let Some(content) = path_value(path, checker.source) else {
+            continue;
+        };
         let file = if let Some(path) = content.strip_prefix("res://") {
             let Some(project) = project else {
                 continue;
             };
             project.join(path)
-        } else if content.contains("://") || content.contains('\\') {
+        } else if content.contains("://") {
             continue;
         } else {
-            directory.join(content)
+            directory.join(content.as_ref())
         };
         if !file.exists() && !is_ignored(&file) {
             checker.report(
@@ -48,6 +52,61 @@ pub(crate) fn missing_preload(checker: &mut Checker, module: &Module) {
             );
         }
     }
+}
+
+/// Godot treats backslashes in the string value as path separators.
+fn path_value(path: ExprString, source: &str) -> Option<Cow<'_, str>> {
+    let content = path.content(source);
+    if !content.contains('\\') {
+        return Some(Cow::Borrowed(content));
+    }
+    if path.kind == StringKind::Raw {
+        return Some(Cow::Owned(content.replace('\\', "/")));
+    }
+    let mut value = String::with_capacity(content.len());
+    let mut characters = content.chars();
+    while let Some(character) = characters.next() {
+        if character != '\\' {
+            value.push(character);
+            continue;
+        }
+        let escaped = match characters.next()? {
+            '\n' => continue,
+            'a' => '\x07',
+            'b' => '\x08',
+            'f' => '\x0c',
+            'n' => '\n',
+            'r' => '\r',
+            't' => '\t',
+            'v' => '\x0b',
+            kind @ ('u' | 'U') => unicode_escape(&mut characters, kind)?,
+            other => other,
+        };
+        value.push(if escaped == '\\' { '/' } else { escaped });
+    }
+    Some(Cow::Owned(value))
+}
+
+fn unicode_escape(characters: &mut Chars<'_>, kind: char) -> Option<char> {
+    fn read_code(characters: &mut Chars<'_>, kind: char) -> Option<u32> {
+        let digits = if kind == 'u' { 4 } else { 6 };
+        (0..digits).try_fold(0, |code, _| {
+            Some(code * 16 + characters.next()?.to_digit(16)?)
+        })
+    }
+
+    let first = read_code(characters, kind)?;
+    if let Some(character) = char::from_u32(first) {
+        return Some(character);
+    }
+    // Godot also accepts a pair of escaped UTF-16 surrogates.
+    let ('\\', kind @ ('u' | 'U')) = (characters.next()?, characters.next()?) else {
+        return None;
+    };
+    let second = read_code(characters, kind)?;
+    char::decode_utf16([u16::try_from(first).ok()?, u16::try_from(second).ok()?])
+        .next()?
+        .ok()
 }
 
 struct Preloads<'a> {
