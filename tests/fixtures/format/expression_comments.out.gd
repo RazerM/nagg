@@ -30,15 +30,15 @@ func chains(items: Array) -> Array:
 	return (
 		items
 		# Above a call.
-		. filter(func(item): return item)  # Behind a call.
-		. map(func(item): return item)
+		.filter(func(item): return item)  # Behind a call.
+		.map(func(item): return item)
 	)
 
 
 func arguments(items: Array) -> void:
 	(
 		items
-		. append(  # Behind a bracket.
+		.append(  # Behind a bracket.
 			# Above an argument.
 			1
 			# Below the last argument.

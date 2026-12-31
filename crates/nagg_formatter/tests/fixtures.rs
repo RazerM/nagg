@@ -17,14 +17,26 @@ use nagg_formatter::{FormatError, FormatOptions, Indent, format, format_safely};
 ///   long.
 /// - `rstrings`: backslashes in raw strings are kept, because they are part of
 ///   the value.
-const INTENTIONAL_DIFFERENCES: [&str; 7] = [
+///
+/// In the others, there is no space after the dot at the start of a line.
+const INTENTIONAL_DIFFERENCES: [&str; 17] = [
+    "array_n_dict_expression_comments",
+    "attribute_expressions",
     "blockless_class",
     "bug_136_empty_comma_separated_list",
+    "bug_156_trailing_comma_corner_case",
+    "bug_160_multiline_call_chaining",
     "bug_326_multistatement_lambda_corner_case",
+    "bug_334_multiline_lambda",
     "bug_339_multiline_lambda",
+    "call_expressions",
+    "complex_dot_chains",
+    "if_corner_case",
+    "long_attribute_expression_corner_case",
     "multiline_annotations_w_comments",
     "multiline_match_statements",
     "rstrings",
+    "test_corner_cases",
 ];
 
 fn fixtures() -> PathBuf {

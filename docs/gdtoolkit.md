@@ -33,6 +33,8 @@
 - Comments in empty brackets are indented, comments after an annotation's
   opening parenthesis stay on that line, and long calls in `match` patterns are
   split.
+- Split method and attribute chains have no space after the leading dot
+  (`.name()` instead of `. name()`).
 
 ## `nagg check`
 

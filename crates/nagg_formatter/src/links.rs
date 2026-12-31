@@ -175,7 +175,7 @@ impl Formatter<'_> {
             for (index, segment) in segments.iter().enumerate() {
                 if index > 0 {
                     formatter.break_line();
-                    formatter.write(". ");
+                    formatter.write(".");
                 }
                 formatter.segment(segment, Suffix::default());
             }

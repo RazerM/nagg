@@ -1,0 +1,28 @@
+---
+source: crates/nagg_formatter/tests/fixtures.rs
+expression: formatted
+---
+class X:
+	func foo(xxxxxxxxxxx):
+		var x = xxxxxxxxxxx.y.z
+		var y = (
+			xxxxxxxxxxx
+			.yyyyyyyyyyyy
+			.zzzzzzzzzzz
+			.qqqqqqqqqqqqq
+			.wwwwwwwwww
+			.eeeeeeeeeeee
+			.rrrrrrrrrrrrr
+			.tttttt
+		)
+		var z = (
+			xxxxxxxxxxx[[
+				1,
+			]]
+			.y
+			.z
+			.x[[
+				1,
+			]]
+			.c
+		)

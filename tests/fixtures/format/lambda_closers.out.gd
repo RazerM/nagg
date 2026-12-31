@@ -42,7 +42,7 @@ func call_on_lambda() -> Array:
 			(func():
 				print(1)
 				print(2))
-			. call()
+			.call()
 		),
 		1
 	]

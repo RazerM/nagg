@@ -224,24 +224,24 @@ class X:
 				pass
 			(
 				x
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
-				. aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
+				.aaaa
 			):
 				pass
 			Vector3(
