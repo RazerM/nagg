@@ -423,6 +423,30 @@ fn config_of_a_parent_directory_is_used() {
 }
 
 #[test]
+fn gdlintrc_only_turns_on_opt_in_rules_from_gdtoolkit() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("gdlintrc"),
+        "disable:\n  - unnecessary-pass\n",
+    )
+    .unwrap();
+    fs::write(
+        directory.path().join("script.gd"),
+        "func greet():\n\tprint(not 1 in [])  \n\tpass\n",
+    )
+    .unwrap();
+
+    let output = check(directory.path(), &["--output-format=concise", "script.gd"]);
+
+    insta::assert_snapshot!(stdout(&output), @"
+    script.gd:2:8: negated-in: [*] Use `not in` instead of negating `in`
+    script.gd:2:20: trailing-whitespace: [*] Trailing whitespace
+    Found 2 problems.
+    [*] 2 fixable with the `--fix` option.
+    ");
+}
+
+#[test]
 fn invalid_config() {
     let directory = TempDir::new().unwrap();
     fs::write(directory.path().join("gdlintrc"), "max-returns: many\n").unwrap();

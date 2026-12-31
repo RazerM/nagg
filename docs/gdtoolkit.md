@@ -46,8 +46,8 @@
 
 ## `nagg check`
 
-- [Some rules](rules.md) are off by default. With a `gdlintrc`, all rules are on
-  except those in its `disable` list.
+- [Some rules](rules.md) are off by default. With a `gdlintrc`, gdtoolkit's
+  rules are on too, except those in its `disable` list.
 - Parse errors count as problems and are included in the GitLab report.
 - Problems are printed to standard output, with a column and the code around
   them. `--output-format concise` prints
