@@ -123,3 +123,16 @@ func nested_loops():
 		for other in items:
 			items.clear()
 		break
+
+
+func inner_while():
+	for item in items:
+		items.clear()
+		while true:
+			if item:
+				break
+			return
+	for item in items:
+		items.clear()
+		while true:
+			return

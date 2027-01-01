@@ -90,6 +90,12 @@ fn check_suite(
                 }
                 repeats
             }
+            Stmt::While(node)
+                if &checker.source[node.test.without_parentheses().range()] == "true"
+                    && !has_break(&node.body) =>
+            {
+                false
+            }
             Stmt::For(StmtFor { body, .. }) | Stmt::While(StmtWhile { body, .. }) => {
                 let after_inner_loop = can_repeat.after_end;
                 let can_repeat = CanRepeat {
@@ -98,7 +104,6 @@ fn check_suite(
                     after_continue: after_inner_loop,
                 };
                 check_suite(checker, collection, body, can_repeat);
-                // The body of the inner loop may not run.
                 after_inner_loop
             }
             Stmt::Expr(node) => {
@@ -111,6 +116,19 @@ fn check_suite(
         };
     }
     can_repeat.after_end
+}
+
+/// Only a break in this loop can take control past `while true`.
+fn has_break(body: &Suite) -> bool {
+    body.body.iter().any(|statement| match statement {
+        Stmt::Break(_) => true,
+        Stmt::If(node) => node.branches.iter().any(|branch| has_break(&branch.body)),
+        Stmt::Match(node) => node
+            .body
+            .iter()
+            .any(|item| matches!(item, MatchItem::Branch(branch) if has_break(&branch.body))),
+        _ => false,
+    })
 }
 
 fn check_expression(checker: &mut Checker, collection: &Expr, expression: &Expr) {
