@@ -44,6 +44,8 @@ assert_with_effect.gd:3:15-3:22: Move this expression outside `assert` so it run
 assert_with_effect.gd:4:19-4:29: Move this expression outside `assert` so it runs in release builds (assert-with-effect)
 assert_with_effect.gd:5:9-5:31: Move this expression outside `assert` so it runs in release builds (assert-with-effect)
 assert_with_effect.gd:6:9-6:25: Move this expression outside `assert` so it runs in release builds (assert-with-effect)
+assert_with_effect.gd:7:9-7:34: Move this expression outside `assert` so it runs in release builds (assert-with-effect)
+assert_with_effect.gd:8:9-8:23: Move this expression outside `assert` so it runs in release builds (assert-with-effect)
 comparison_with_itself.gd:6:15-6:21: Redundant comparison (comparison-with-itself)
 comparison_with_itself.gd:8:5-8:25: Use `==` instead of negating `!=` (negated-equality)
 comparison_with_itself.gd:8:9-8:25: Redundant comparison (comparison-with-itself)

@@ -4,14 +4,16 @@ use nagg_ast::{Expr, ExprBinary, ExprCall, OperatorKind, Ranged, TextRange, Toke
 use crate::Rule;
 use crate::checker::Checker;
 
-const FUNCTIONS_WITH_EFFECT: [&str; 7] = [
+const FUNCTIONS_WITH_EFFECT: [&str; 9] = [
     "append",
     "erase",
+    "get_or_add",
     "pop_at",
     "pop_back",
     "pop_front",
     "push_back",
     "resize",
+    "set",
 ];
 
 pub(crate) fn assert_with_effect(checker: &mut Checker, call: &ExprCall) {
