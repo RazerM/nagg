@@ -44,12 +44,13 @@ pub(crate) fn missing_preload(checker: &mut Checker, module: &Module) {
         } else {
             resolve_path(directory, &content)
         };
-        if !file.exists() && !is_ignored(&file) {
-            checker.report(
-                Rule::MissingPreload,
-                format!("`{content}` doesn't exist"),
-                path.range,
-            );
+        if !file.is_file() && !is_ignored(&file) {
+            let message = if file.is_dir() {
+                format!("`{content}` is a directory")
+            } else {
+                format!("`{content}` doesn't exist")
+            };
+            checker.report(Rule::MissingPreload, message, path.range);
         }
     }
 }

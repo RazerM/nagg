@@ -275,6 +275,7 @@ const EXTRA_SLASH = preload("res:///enemies/goblin.gd")
 const NORMALIZED = preload("res://missing/../enemies/goblin.gd")
 const GENERATED_RELATIVE = preload("../generated/tree.gd")
 const DOUBLE_SLASH = preload("res://enemies//ghost.gd")
+const DIRECTORY = preload("res://enemies")
 "#,
     )
     .unwrap();
@@ -297,7 +298,8 @@ const DOUBLE_SLASH = preload("res://enemies//ghost.gd")
     game/enemies/goblin.gd:11:25: missing-preload: `res://king's.gd` doesn't exist
     game/enemies/goblin.gd:14:29: missing-preload: `res://enemies/ghost.gd` doesn't exist
     game/enemies/goblin.gd:20:30: missing-preload: `res://enemies//ghost.gd` doesn't exist
-    Found 7 problems.
+    game/enemies/goblin.gd:21:27: missing-preload: `res://enemies` is a directory
+    Found 8 problems.
     ");
 }
 
