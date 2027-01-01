@@ -119,6 +119,7 @@ fn check_expression(checker: &mut Checker, collection: &Expr, expression: &Expr)
         && let name = callee.attribute.text(checker.source)
         && MUTATING_FUNCTIONS.contains(&name)
         && expressions_are_equivalent(&callee.value, collection, checker.source)
+        && checker.reported_mutations.insert(call.range)
     {
         let collection = &checker.source[collection.range()];
         checker.report(

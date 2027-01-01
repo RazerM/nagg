@@ -109,3 +109,17 @@ func reverse_string(text: String):
 func reverse_array(text: Array):
 	for item in text:
 		text.reverse()
+
+
+func nested_loops():
+	for item in items:
+		for other in items:
+			items.clear()
+	for item in items:
+		for other in items:
+			items.clear()
+			break
+	for item in items:
+		for other in items:
+			items.clear()
+		break

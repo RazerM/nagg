@@ -1,4 +1,5 @@
 use std::cell::OnceCell;
+use std::collections::HashSet;
 use std::path::Path;
 
 use nagg_ast::visitor::{Visitor, string_ranges, walk_expression, walk_parameters, walk_statement};
@@ -29,6 +30,8 @@ pub(crate) struct Checker<'a> {
     is_in_loop: bool,
     /// String declarations and any variables that can shadow them.
     bindings: Vec<(Identifier, bool)>,
+    /// A mutation can affect more than one enclosing loop.
+    pub(crate) reported_mutations: HashSet<TextRange>,
     /// Start offsets of operands whose operators bind more tightly than `not`.
     pub(crate) tight_operands: Vec<TextSize>,
     /// Strings that can span several lines, once a rule needs them.
@@ -55,6 +58,7 @@ impl<'a> Checker<'a> {
             is_in_function: false,
             is_in_loop: false,
             bindings: Vec::new(),
+            reported_mutations: HashSet::new(),
             tight_operands: Vec::new(),
             strings: OnceCell::new(),
             diagnostics: Vec::new(),
