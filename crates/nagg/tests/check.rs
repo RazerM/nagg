@@ -251,6 +251,7 @@ fn missing_preload() {
     )
     .unwrap();
     fs::write(project.join(".gitignore"), "!kept.import\n").unwrap();
+    fs::write(project.join("enemies/.gitignore"), "*.import\n").unwrap();
     fs::write(project.join("🌍.gd"), "").unwrap();
     fs::write(
         project.join("enemies/goblin.gd"),
@@ -270,6 +271,10 @@ const RAW = preload(r"res://enemies\goblin.gd")
 const RAW_MISSING = preload(r"res://enemies\ghost.gd")
 const SURROGATES = preload("res://\ud83c\udf0d.gd")
 const LONG_ESCAPE = preload("res://\U01f30d.gd")
+const EXTRA_SLASH = preload("res:///enemies/goblin.gd")
+const NORMALIZED = preload("res://missing/../enemies/goblin.gd")
+const GENERATED_RELATIVE = preload("../generated/tree.gd")
+const DOUBLE_SLASH = preload("res://enemies//ghost.gd")
 "#,
     )
     .unwrap();
@@ -291,7 +296,8 @@ const LONG_ESCAPE = preload("res://\U01f30d.gd")
     game/enemies/goblin.gd:10:29: missing-preload: `res://kept.import` doesn't exist
     game/enemies/goblin.gd:11:25: missing-preload: `res://king's.gd` doesn't exist
     game/enemies/goblin.gd:14:29: missing-preload: `res://enemies/ghost.gd` doesn't exist
-    Found 6 problems.
+    game/enemies/goblin.gd:20:30: missing-preload: `res://enemies//ghost.gd` doesn't exist
+    Found 7 problems.
     ");
 }
 

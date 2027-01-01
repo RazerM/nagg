@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::str::Chars;
 
 use ignore::Match;
@@ -38,11 +38,11 @@ pub(crate) fn missing_preload(checker: &mut Checker, module: &Module) {
             let Some(project) = project else {
                 continue;
             };
-            project.join(path)
+            resolve_path(project, path.trim_start_matches('/'))
         } else if content.contains("://") {
             continue;
         } else {
-            directory.join(content.as_ref())
+            resolve_path(directory, &content)
         };
         if !file.exists() && !is_ignored(&file) {
             checker.report(
@@ -52,6 +52,21 @@ pub(crate) fn missing_preload(checker: &mut Checker, module: &Module) {
             );
         }
     }
+}
+
+/// Godot simplifies paths before looking for a file, even if a directory along
+/// the way doesn't exist. The ignore rules also need a simplified path to strip
+/// the ignore file's directory.
+fn resolve_path(directory: &Path, path: &str) -> PathBuf {
+    let mut file = PathBuf::new();
+    for component in directory.join(path).components() {
+        if component == Component::ParentDir {
+            file.pop();
+        } else {
+            file.push(component);
+        }
+    }
+    file
 }
 
 /// Godot treats backslashes in the string value as path separators.
