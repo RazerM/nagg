@@ -1,5 +1,6 @@
 use nagg_ast::comparable::expressions_are_equivalent;
-use nagg_ast::{Expr, MatchItem, Ranged, Stmt, StmtFor, StmtWhile, Suite};
+use nagg_ast::visitor::{Visitor, walk_expression};
+use nagg_ast::{Expr, MatchItem, Ranged, Stmt, StmtFor, StmtWhile, Suite, TextRange};
 
 use crate::Rule;
 use crate::checker::Checker;
@@ -37,7 +38,22 @@ pub(crate) fn loop_mutation(checker: &mut Checker, node: &StmtFor) {
             after_break: false,
             after_continue: true,
         };
-        check_suite(checker, collection, &node.body, can_repeat);
+        let mut mutations = Mutations {
+            source: checker.source,
+            collection,
+            calls: Vec::new(),
+        };
+        check_suite(&mut mutations, &node.body, can_repeat);
+        for (name, range) in mutations.calls {
+            if checker.reported_mutations.insert(range) {
+                let collection = &checker.source[collection.range()];
+                checker.report(
+                    Rule::LoopMutation,
+                    format!("Avoid `{name}()` while iterating over `{collection}`"),
+                    range,
+                );
+            }
+        }
     }
 }
 
@@ -63,12 +79,7 @@ struct CanRepeat {
 /// Reports mutations that another iteration can follow. Goes through the
 /// statements in reverse to know what can happen after each of them, and
 /// returns whether another iteration can start after `suite` runs.
-fn check_suite(
-    checker: &mut Checker,
-    collection: &Expr,
-    suite: &Suite,
-    mut can_repeat: CanRepeat,
-) -> bool {
+fn check_suite(mutations: &mut Mutations, suite: &Suite, mut can_repeat: CanRepeat) -> bool {
     for statement in suite.body.iter().rev() {
         can_repeat.after_end = match statement {
             Stmt::Return(_) => false,
@@ -76,43 +87,61 @@ fn check_suite(
             Stmt::Continue(_) => can_repeat.after_continue,
             Stmt::If(node) => {
                 let mut repeats = !has_else(node) && can_repeat.after_end;
-                for branch in &node.branches {
-                    repeats |= check_suite(checker, collection, &branch.body, can_repeat);
+                for branch in node.branches.iter().rev() {
+                    repeats |= check_suite(mutations, &branch.body, can_repeat);
+                    if repeats && let Some(test) = &branch.test {
+                        mutations.visit_expression(test);
+                    }
                 }
                 repeats
             }
             Stmt::Match(node) => {
                 let mut repeats = !matches_everything(node) && can_repeat.after_end;
-                for item in &node.body {
+                for item in node.body.iter().rev() {
                     if let MatchItem::Branch(branch) = item {
-                        repeats |= check_suite(checker, collection, &branch.body, can_repeat);
+                        repeats |= check_suite(mutations, &branch.body, can_repeat);
+                        if repeats && let Some(guard) = &branch.guard {
+                            mutations.visit_expression(guard);
+                        }
                     }
+                }
+                if repeats {
+                    mutations.visit_expression(&node.subject);
                 }
                 repeats
             }
             Stmt::While(node)
-                if &checker.source[node.test.without_parentheses().range()] == "true"
+                if &mutations.source[node.test.without_parentheses().range()] == "true"
                     && !has_break(&node.body) =>
             {
                 false
             }
-            Stmt::For(StmtFor { body, .. }) | Stmt::While(StmtWhile { body, .. }) => {
-                let after_inner_loop = can_repeat.after_end;
-                let can_repeat = CanRepeat {
-                    after_end: after_inner_loop,
-                    after_break: after_inner_loop,
-                    after_continue: after_inner_loop,
-                };
-                check_suite(checker, collection, body, can_repeat);
-                after_inner_loop
-            }
-            Stmt::Expr(node) => {
+            Stmt::For(StmtFor {
+                body,
+                iterable: test,
+                ..
+            })
+            | Stmt::While(StmtWhile { body, test, .. }) => {
                 if can_repeat.after_end {
-                    check_expression(checker, collection, &node.value);
+                    mutations.visit_expression(test);
+                    check_suite(
+                        mutations,
+                        body,
+                        CanRepeat {
+                            after_end: true,
+                            after_break: true,
+                            after_continue: true,
+                        },
+                    );
                 }
                 can_repeat.after_end
             }
-            _ => can_repeat.after_end,
+            _ => {
+                if can_repeat.after_end {
+                    mutations.visit_statement(statement);
+                }
+                can_repeat.after_end
+            }
         };
     }
     can_repeat.after_end
@@ -131,19 +160,25 @@ fn has_break(body: &Suite) -> bool {
     })
 }
 
-fn check_expression(checker: &mut Checker, collection: &Expr, expression: &Expr) {
-    if let Expr::Call(call) = expression
-        && let Expr::Attribute(callee) = &call.callee
-        && let name = callee.attribute.text(checker.source)
-        && MUTATING_FUNCTIONS.contains(&name)
-        && expressions_are_equivalent(&callee.value, collection, checker.source)
-        && checker.reported_mutations.insert(call.range)
-    {
-        let collection = &checker.source[collection.range()];
-        checker.report(
-            Rule::LoopMutation,
-            format!("Avoid `{name}()` while iterating over `{collection}`"),
-            call.range,
-        );
+struct Mutations<'a> {
+    source: &'a str,
+    collection: &'a Expr,
+    calls: Vec<(&'a str, TextRange)>,
+}
+
+impl<'ast> Visitor<'ast> for Mutations<'_> {
+    fn visit_expression(&mut self, expression: &'ast Expr) {
+        if matches!(expression, Expr::Lambda(_)) {
+            return;
+        }
+        if let Expr::Call(call) = expression
+            && let Expr::Attribute(callee) = &call.callee
+            && let name = callee.attribute.text(self.source)
+            && MUTATING_FUNCTIONS.contains(&name)
+            && expressions_are_equivalent(&callee.value, self.collection, self.source)
+        {
+            self.calls.push((name, call.range));
+        }
+        walk_expression(self, expression);
     }
 }

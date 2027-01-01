@@ -136,3 +136,21 @@ func inner_while():
 		items.clear()
 		while true:
 			return
+
+
+func call_results():
+	for item in items:
+		if items.resize(2) != OK:
+			break
+	for item in items:
+		var removed = items.pop_back()
+		print(removed)
+	for item in items:
+		if item:
+			continue
+		elif items.resize(2) == OK:
+			return
+		break
+	for item in items:
+		print(items.pop_front())
+		break

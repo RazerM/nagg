@@ -112,6 +112,8 @@ loop_mutation.gd:117:4-117:17: Avoid `clear()` while iterating over `items` (loo
 loop_mutation.gd:120:4-120:17: Avoid `clear()` while iterating over `items` (loop-mutation)
 loop_mutation.gd:124:4-124:17: Avoid `clear()` while iterating over `items` (loop-mutation)
 loop_mutation.gd:130:3-130:16: Avoid `clear()` while iterating over `items` (loop-mutation)
+loop_mutation.gd:143:6-143:21: Avoid `resize()` while iterating over `items` (loop-mutation)
+loop_mutation.gd:146:17-146:33: Avoid `pop_back()` while iterating over `items` (loop-mutation)
 misplaced_extends.gd:3:1-3:13: `extends` can only be used once (misplaced-extends)
 misplaced_extends.gd:3:1-3:13: Definition out of order (class-definitions-order)
 misplaced_extends.gd:4:1-4:18: `class_name` can only be used once (misplaced-extends)
