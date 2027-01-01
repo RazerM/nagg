@@ -1,6 +1,8 @@
 use nagg_ast::comparable::expressions_are_equivalent;
 use nagg_ast::visitor::{Visitor, walk_expression};
-use nagg_ast::{Expr, MatchItem, Ranged, Stmt, StmtFor, StmtWhile, Suite, TextRange};
+use nagg_ast::{
+    Expr, MatchItem, OperatorKind, Ranged, Stmt, StmtFor, StmtWhile, Suite, TextRange, TokenKind,
+};
 
 use crate::Rule;
 use crate::checker::Checker;
@@ -76,10 +78,11 @@ struct CanRepeat {
     after_continue: bool,
 }
 
-/// Reports mutations that another iteration can follow. Goes through the
-/// statements in reverse to know what can happen after each of them, and
-/// returns whether another iteration can start after `suite` runs.
+/// Walks `suite` in reverse to collect mutations that can be followed by
+/// another iteration. Returns whether entering `suite` can lead to another
+/// iteration.
 fn check_suite(mutations: &mut Mutations, suite: &Suite, mut can_repeat: CanRepeat) -> bool {
+    let start = mutations.calls.len();
     for statement in suite.body.iter().rev() {
         can_repeat.after_end = match statement {
             Stmt::Return(_) => false,
@@ -137,6 +140,11 @@ fn check_suite(mutations: &mut Mutations, suite: &Suite, mut can_repeat: CanRepe
                 can_repeat.after_end
             }
             _ => {
+                // Later calls in this block operate on the replacement. The
+                // right-hand side can still mutate the original collection.
+                if mutations.calls.len() > start && mutations.reassigns_collection(statement) {
+                    mutations.calls.truncate(start);
+                }
                 if can_repeat.after_end {
                     mutations.visit_statement(statement);
                 }
@@ -164,6 +172,20 @@ struct Mutations<'a> {
     source: &'a str,
     collection: &'a Expr,
     calls: Vec<(&'a str, TextRange)>,
+}
+
+impl Mutations<'_> {
+    fn reassigns_collection(&self, statement: &Stmt) -> bool {
+        let Stmt::Expr(node) = statement else {
+            return false;
+        };
+        let Expr::Assignment(assignment) = &node.value else {
+            return false;
+        };
+        assignment.operator.kind == OperatorKind::Token(TokenKind::Equal)
+            && expressions_are_equivalent(&assignment.target, self.collection, self.source)
+            && !expressions_are_equivalent(&assignment.value, self.collection, self.source)
+    }
 }
 
 impl<'ast> Visitor<'ast> for Mutations<'_> {

@@ -154,3 +154,18 @@ func call_results():
 	for item in items:
 		print(items.pop_front())
 		break
+
+
+func replacement():
+	for item in items:
+		items = items.duplicate()
+		items.sort()
+	for item in items:
+		if item:
+			items = items.duplicate()
+			items.clear()
+		else:
+			items.sort()
+	for item in items:
+		items = [items.pop_back()]
+		items.clear()
