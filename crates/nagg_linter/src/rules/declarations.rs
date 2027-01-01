@@ -10,38 +10,21 @@ use crate::Rule;
 use crate::checker::Checker;
 
 pub(crate) fn check_declarations(checker: &mut Checker, module: &Module) {
-    if !checker.is_enabled(Rule::DuplicatedName) && !checker.is_enabled(Rule::UnusedVariable) {
+    let rules = [
+        Rule::DuplicatedName,
+        Rule::UnusedArgument,
+        Rule::UnusedVariable,
+    ];
+    if !rules.iter().any(|rule| checker.is_enabled(*rule)) {
         return;
     }
     let mut names = Names {
-        source: checker.source,
+        checker,
         locals: Vec::new(),
         visible: HashMap::new(),
         bindings: Vec::new(),
-        unused: Vec::new(),
-        duplicates: Vec::new(),
     };
     names.visit_class_body(&module.body);
-    if checker.is_enabled(Rule::UnusedVariable) {
-        for variable in names.unused {
-            super::unused_variable::report(checker, variable);
-        }
-    }
-    if !checker.is_enabled(Rule::DuplicatedName) {
-        return;
-    }
-    for duplicate in names.duplicates {
-        let name = duplicate.identifier.text(checker.source);
-        let line = checker.line_index().line(duplicate.first.range.start());
-        checker.report(
-            Rule::DuplicatedName,
-            format!(
-                "`{name}` is already the name of {} on line {line}",
-                duplicate.first.description
-            ),
-            duplicate.identifier.range(),
-        );
-    }
 }
 
 /// A name and what it was declared as.
@@ -51,50 +34,55 @@ struct Declaration {
     description: &'static str,
 }
 
-struct Duplicate {
-    identifier: Identifier,
-    first: Declaration,
-}
-
 struct Local {
     declaration: Declaration,
     shadowed: Option<usize>,
-    unused: bool,
+    /// Cleared on the first use. Some declarations only hide other names.
+    unused: Option<Rule>,
 }
 
-struct Names<'a> {
-    source: &'a str,
+struct Names<'a, 'src> {
+    checker: &'a mut Checker<'src>,
     /// Locals in the current block and its parents, in declaration order.
     locals: Vec<Local>,
     /// Index of the innermost declaration of each name in `locals`.
-    visible: HashMap<&'a str, usize>,
+    visible: HashMap<&'src str, usize>,
     bindings: Vec<Identifier>,
-    unused: Vec<Identifier>,
-    duplicates: Vec<Duplicate>,
 }
 
-impl<'a> Names<'a> {
+impl<'src> Names<'_, 'src> {
+    fn report_duplicate(&mut self, identifier: Identifier, first: Declaration) {
+        if self.checker.is_enabled(Rule::DuplicatedName) {
+            let name = identifier.text(self.checker.source);
+            let line = self.checker.line_index().line(first.range.start());
+            self.checker.report(
+                Rule::DuplicatedName,
+                format!(
+                    "`{name}` is already the name of {} on line {line}",
+                    first.description
+                ),
+                identifier.range(),
+            );
+        }
+    }
+
     /// Adds a local name, and reports it if `self.locals[start..]` has it.
     fn declare_local(
         &mut self,
         identifier: Identifier,
         description: &'static str,
         start: usize,
-        mut unused: bool,
+        mut unused: Option<Rule>,
     ) {
-        let name = identifier.text(self.source);
+        let name = identifier.text(self.checker.source);
         let shadowed = self.visible.insert(name, self.locals.len());
         if let Some(index) = shadowed
             && index >= start
         {
-            let first = &mut self.locals[index];
-            self.duplicates.push(Duplicate {
-                identifier,
-                first: first.declaration,
-            });
+            self.report_duplicate(identifier, self.locals[index].declaration);
             // A reference to a duplicated name is ambiguous.
-            first.unused = false;
-            unused = false;
+            self.locals[index].unused = None;
+            unused = None;
         }
         self.locals.push(Local {
             declaration: Declaration {
@@ -109,21 +97,30 @@ impl<'a> Names<'a> {
     fn leave_scope(&mut self, start: usize) {
         for local in self.locals.drain(start..).rev() {
             let range = local.declaration.range;
-            let name = &self.source[range];
+            let name = &self.checker.source[range];
             if let Some(index) = local.shadowed {
                 self.visible.insert(name, index);
             } else {
                 self.visible.remove(name);
             }
-            if local.unused {
-                self.unused.push(Identifier { range });
+            if let Some(rule) = local.unused
+                && self.checker.is_enabled(rule)
+                && !name.starts_with('_')
+            {
+                let kind = if rule == Rule::UnusedArgument {
+                    "function argument"
+                } else {
+                    "variable"
+                };
+                self.checker
+                    .report(rule, format!("Unused {kind} `{name}`"), range);
             }
         }
     }
 
     fn declare_member(
         &mut self,
-        members: &mut HashMap<&'a str, Declaration>,
+        members: &mut HashMap<&'src str, Declaration>,
         identifier: Identifier,
         description: &'static str,
     ) {
@@ -132,14 +129,14 @@ impl<'a> Names<'a> {
             description,
         };
         let first = *members
-            .entry(identifier.text(self.source))
+            .entry(identifier.text(self.checker.source))
             .or_insert(declaration);
         if first.range != identifier.range {
-            self.duplicates.push(Duplicate { identifier, first });
+            self.report_duplicate(identifier, first);
         }
     }
 
-    fn visit_class_body(&mut self, body: &'a [Stmt]) {
+    fn visit_class_body(&mut self, body: &[Stmt]) {
         let mut members = HashMap::new();
         for statement in body {
             let (identifier, description) = match statement {
@@ -158,13 +155,14 @@ impl<'a> Names<'a> {
                 }
                 Stmt::Signal(node) => {
                     if let Some(parameters) = &node.parameters {
-                        self.visit_parameters(parameters);
+                        self.declare_parameters(parameters, None);
                         self.leave_scope(0);
                     }
                     (node.name, "a signal")
                 }
                 Stmt::Function(node) => {
-                    self.visit_parameters(&node.parameters);
+                    let unused = node.body.as_ref().map(|_| Rule::UnusedArgument);
+                    self.declare_parameters(&node.parameters, unused);
                     if let Some(body) = &node.body {
                         self.visit_suite(body);
                     }
@@ -186,7 +184,7 @@ impl<'a> Names<'a> {
     }
 
     /// The elements of an enum without a name are members of the class.
-    fn visit_enum(&mut self, node: &StmtEnum, members: &mut HashMap<&'a str, Declaration>) {
+    fn visit_enum(&mut self, node: &StmtEnum, members: &mut HashMap<&'src str, Declaration>) {
         if let Some(name) = node.name {
             let mut elements = HashMap::new();
             for element in &node.elements {
@@ -200,21 +198,32 @@ impl<'a> Names<'a> {
         }
     }
 
-    fn visit_property(&mut self, property: &'a Property) {
+    fn visit_property(&mut self, property: &Property) {
         if let PropertyKind::Accessors(accessors) = &property.kind {
             for accessor in accessors {
                 if let Some(parameter) = accessor.parameter {
-                    self.declare_local(parameter, "a parameter", 0, false);
+                    self.declare_local(parameter, "a parameter", 0, None);
                 }
                 self.visit_suite(&accessor.body);
                 self.leave_scope(0);
             }
         }
     }
+
+    /// A lambda parameter can hide an outer name, but only after its default.
+    fn declare_parameters(&mut self, parameters: &Parameters, unused: Option<Rule>) {
+        let start = self.locals.len();
+        for parameter in &parameters.parameters {
+            if let Some(default) = &parameter.default {
+                self.visit_expression(default);
+            }
+            self.declare_local(parameter.name, "a parameter", start, unused);
+        }
+    }
 }
 
 /// Visits the statements in functions.
-impl<'a> Visitor<'a> for Names<'a> {
+impl<'a> Visitor<'a> for Names<'_, '_> {
     fn visit_suite(&mut self, suite: &'a Suite) {
         let start = self.locals.len();
         walk_suite(self, suite);
@@ -227,16 +236,16 @@ impl<'a> Visitor<'a> for Names<'a> {
             // can have a variable of the same name.
             Stmt::Var(node) => {
                 walk_statement(self, statement);
-                self.declare_local(node.name, "a variable", 0, false);
+                self.declare_local(node.name, "a variable", 0, Some(Rule::UnusedVariable));
             }
             Stmt::Const(node) => {
                 walk_statement(self, statement);
-                self.declare_local(node.name, "a constant", 0, false);
+                self.declare_local(node.name, "a constant", 0, None);
             }
             Stmt::For(node) => {
                 self.visit_expression(&node.iterable);
                 let start = self.locals.len();
-                self.declare_local(node.variable, "a loop variable", 0, false);
+                self.declare_local(node.variable, "a loop variable", 0, None);
                 self.visit_suite(&node.body);
                 self.leave_scope(start);
             }
@@ -254,7 +263,12 @@ impl<'a> Visitor<'a> for Names<'a> {
                     // A binding is visible in the guard and body, but even a
                     // name later in the same pattern refers to an outer scope.
                     for index in first_binding..self.bindings.len() {
-                        self.declare_local(self.bindings[index], "a pattern variable", 0, true);
+                        self.declare_local(
+                            self.bindings[index],
+                            "a pattern variable",
+                            0,
+                            Some(Rule::UnusedVariable),
+                        );
                     }
                     self.bindings.truncate(first_binding);
                     if let Some(guard) = &branch.guard {
@@ -268,23 +282,11 @@ impl<'a> Visitor<'a> for Names<'a> {
         }
     }
 
-    /// Adds parameters. The names around a lambda don't matter, because its
-    /// parameters can hide them.
-    fn visit_parameters(&mut self, parameters: &'a Parameters) {
-        let start = self.locals.len();
-        for parameter in &parameters.parameters {
-            if let Some(default) = &parameter.default {
-                self.visit_expression(default);
-            }
-            self.declare_local(parameter.name, "a parameter", start, false);
-        }
-    }
-
     fn visit_expression(&mut self, expression: &'a Expr) {
         match expression {
             Expr::Name(name) => {
-                if let Some(&index) = self.visible.get(name.text(self.source)) {
-                    self.locals[index].unused = false;
+                if let Some(&index) = self.visible.get(name.text(self.checker.source)) {
+                    self.locals[index].unused = None;
                 }
             }
             // A bare call names a function. Calling a local Callable requires
@@ -300,7 +302,7 @@ impl<'a> Visitor<'a> for Names<'a> {
             }
             Expr::Lambda(node) => {
                 let start = self.locals.len();
-                self.visit_parameters(&node.parameters);
+                self.declare_parameters(&node.parameters, None);
                 self.visit_suite(&node.body);
                 self.leave_scope(start);
             }

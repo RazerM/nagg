@@ -34,8 +34,6 @@ pub(crate) mod unchecked_open;
 pub(crate) mod unnecessary_keys;
 pub(crate) mod unnecessary_pass;
 pub(crate) mod unreachable_code;
-pub(crate) mod unused_argument;
-pub(crate) mod unused_variable;
 
 use nagg_parser::Parsed;
 

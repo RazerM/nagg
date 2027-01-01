@@ -54,6 +54,7 @@ duplicated_load_nok_2.gd:5:21-5:24: Duplicate load of `'a'` (duplicated-load)
 duplicated_load_ok_1.gd: no problems
 elif_branch_doesnt_return_nok_1.gd:5:5-5:9: Unnecessary `elif` after `return` (no-elif-return)
 else_branch_doesnt_returns_nok_1.gd:5:5-5:9: Unnecessary `else` after `return` (no-else-return)
+else_branch_doesnt_returns_nok_1.gd:6:13-6:14: Unused variable `x` (unused-variable)
 else_branch_with_nested_if_nok_1.gd:5:5-5:9: Unnecessary `else` after `return` (no-else-return)
 enum_element_name_nok_1.gd:2:8-2:10: Enum element name `X_` is not valid (enum-element-name)
 enum_element_name_nok_2.gd:2:8-2:12: Enum element name `_XXX` is not valid (enum-element-name)
@@ -308,6 +309,6 @@ unused_variable_ok_2.gd: no problems
 unused_variable_ok_3.gd: no problems
 unused_variable_ok_4.gd: no problems
 unused_variable_ok_5.gd: no problems
-unused_variable_ok_6.gd: no problems
+unused_variable_ok_6.gd:4:13-4:14: Unused variable `x` (unused-variable)
 unused_variable_with_underscore_ok_1.gd: no problems
 var_avoids_error_ok_1.gd: no problems

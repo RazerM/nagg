@@ -2,8 +2,8 @@
 
 ## What it does
 
-Checks for function parameters whose name isn't used in the function. Names that
-start with an underscore are ignored.
+Checks for unused function parameters. Lambda parameters and names that start
+with an underscore are ignored.
 
 ## Why is this bad?
 
