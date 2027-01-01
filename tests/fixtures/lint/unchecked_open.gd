@@ -54,3 +54,18 @@ func last_open(path):
 	print(guarded.get_line() if guarded and path else "")
 	var inverted = FileAccess.open(path, FileAccess.READ)
 	print(inverted.get_line() if inverted == null or path else "")
+
+
+func reads(path):
+	var data = FileAccess.open(path, FileAccess.READ)
+	data = data.get_as_text()
+	var other = FileAccess.open(path, FileAccess.READ)
+	print((other).get_line())
+	var file = FileAccess.open(path, FileAccess.READ)
+	return { file = file.get_line() }
+
+
+func reassigned(path, replacement):
+	var file = FileAccess.open(path, FileAccess.READ)
+	file = replacement
+	return file.get_line()

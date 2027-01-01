@@ -1,5 +1,7 @@
 use nagg_ast::visitor::{Visitor, walk_expression};
-use nagg_ast::{Expr, ExprAttribute, ExprCall, OperatorKind, Precedence, Stmt, TokenKind};
+use nagg_ast::{
+    DictionaryStyle, Expr, ExprAttribute, ExprCall, OperatorKind, Precedence, Stmt, TokenKind,
+};
 
 use crate::Rule;
 use crate::checker::Checker;
@@ -162,12 +164,20 @@ impl<'ast> Visitor<'ast> for FirstUse<'_> {
             Expr::Name(name) if name.text(self.source) == self.name => {
                 self.found = Some(Use::Other);
             }
-            Expr::Attribute(attribute) => {
-                if let Expr::Name(name) = &attribute.value
-                    && name.text(self.source) == self.name
-                {
-                    self.found = Some(Use::Attribute);
+            Expr::Attribute(attribute) if self.is_variable(&attribute.value) => {
+                self.found = Some(Use::Attribute);
+            }
+            Expr::Assignment(assignment) if self.is_variable(&assignment.target) => {
+                self.visit_expression(&assignment.value);
+                self.found.get_or_insert(Use::Other);
+                return;
+            }
+            // In `{file = file.get_line()}`, only the value reads the variable.
+            Expr::Dictionary(node) if node.style == DictionaryStyle::Equal => {
+                for value in node.entries.iter().filter_map(|entry| entry.value.as_ref()) {
+                    self.visit_expression(value);
                 }
+                return;
             }
             Expr::Call(call) if self.is_open_error(call) => self.found = Some(Use::Other),
             Expr::Call(_) => {
