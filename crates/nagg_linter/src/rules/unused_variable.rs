@@ -19,14 +19,20 @@ pub(crate) fn unused_variable(checker: &mut Checker, scope: TextRange, body: &Su
     }
     checker.names.remove_used(scope, &mut unused);
     for variable in &variables {
-        let name = variable.text(source);
-        if unused.contains_key(name) && !name.starts_with('_') {
-            checker.report(
-                Rule::UnusedVariable,
-                format!("Unused variable `{name}`"),
-                variable.range(),
-            );
+        if unused.contains_key(variable.text(source)) {
+            report(checker, *variable);
         }
+    }
+}
+
+pub(crate) fn report(checker: &mut Checker, variable: Identifier) {
+    let name = variable.text(checker.source);
+    if !name.starts_with('_') {
+        checker.report(
+            Rule::UnusedVariable,
+            format!("Unused variable `{name}`"),
+            variable.range(),
+        );
     }
 }
 

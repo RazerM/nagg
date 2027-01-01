@@ -158,7 +158,7 @@ impl<'a> Checker<'a> {
             self.names = NameOccurrences::from_module(module, self.source);
         }
         rules::duplicated_load::duplicated_load(self, module);
-        rules::duplicated_name::duplicated_name(self, module);
+        rules::declarations::check_declarations(self, module);
         rules::annotations::annotations(self, module);
         rules::misplaced_extends::script_extends(self, module);
         rules::max_public_methods::max_public_methods(self, None, &module.body);

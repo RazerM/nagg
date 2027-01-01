@@ -3,7 +3,8 @@
 ## What it does
 
 Checks for local variables whose name isn't used in the same function, lambda or
-accessor. Names that start with an underscore are ignored.
+accessor, and for variables in `match` patterns that aren't used in their branch.
+Names that start with an underscore are ignored.
 
 ## Why is this bad?
 
