@@ -41,6 +41,11 @@ func mutations(others, index):
 				return
 			_ when item > 1:
 				break
+	for item in items:
+		if item == 1:
+			items.clear()
+		elif item == 2:
+			items.sort()
 
 
 func leaves_loop(others):
@@ -91,3 +96,16 @@ func other_collections(others):
 	for item in items:
 		var remove = func(): items.erase(item)
 		remove.call_deferred()
+
+
+func reverse_string(text: String):
+	for character in text:
+		text.reverse()
+	var letters := "abc"
+	for character in letters:
+		print(letters.insert(0, character))
+
+
+func reverse_array(text: Array):
+	for item in text:
+		text.reverse()

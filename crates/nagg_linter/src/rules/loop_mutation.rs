@@ -6,7 +6,9 @@ use crate::checker::Checker;
 use crate::rules::returns::{has_else, matches_everything};
 
 /// Methods that can move or remove elements the loop hasn't visited yet.
-const MUTATING_FUNCTIONS: [&str; 7] = [
+const MUTATING_FUNCTIONS: [&str; 14] = [
+    "assign",
+    "clear",
     "erase",
     "insert",
     "pop_at",
@@ -14,11 +16,22 @@ const MUTATING_FUNCTIONS: [&str; 7] = [
     "pop_front",
     "push_front",
     "remove_at",
+    "resize",
+    "reverse",
+    "shuffle",
+    "sort",
+    "sort_custom",
 ];
 
 pub(crate) fn loop_mutation(checker: &mut Checker, node: &StmtFor) {
     let collection = node.iterable.without_parentheses();
     if checker.is_enabled(Rule::LoopMutation) && is_variable(collection) {
+        // Strings are iterable, but methods such as reverse() return a copy.
+        if let Expr::Name(name) = collection
+            && checker.is_string_variable(name.text(checker.source))
+        {
+            return;
+        }
         let can_repeat = CanRepeat {
             after_end: true,
             after_break: false,
