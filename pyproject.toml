@@ -51,6 +51,20 @@ strip = true
 locked = true
 sdist-generator = "git"
 
+[tool.cibuildwheel]
+# The wheels contain no Python code, so one works for every version.
+build = "cp312-*"
+# Windows runners build 32-bit wheels as well by default.
+archs = "auto64"
+build-frontend = { name = "uv", args = ["--build-constraint=.github/requirements/build-requirements.txt", "--require-hashes"] }
+test-command = "nagg --version"
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux2014"
+manylinux-aarch64-image = "manylinux2014"
+before-all = "curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain stable --profile minimal -y"
+environment = { PATH = "$PATH:$HOME/.cargo/bin" }
+
 [tool.uv]
 cache-keys = [
     { file = "pyproject.toml" },
