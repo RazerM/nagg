@@ -85,7 +85,7 @@ jobs:
         run: |
           awk -v version="$GITHUB_REF_NAME" '
             index($0, "## [" version "]") == 1 { found = 1; next }
-            found && /^## \[/ { exit }
+            found && /^## / { exit }
             found { print }
             END { if (!found) exit 1 }
           ' CHANGELOG.md > release-notes.md
