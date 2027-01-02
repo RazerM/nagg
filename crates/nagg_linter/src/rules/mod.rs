@@ -5,8 +5,8 @@ pub(crate) mod annotations;
 pub(crate) mod assert_with_effect;
 pub(crate) mod class_definitions_order;
 pub(crate) mod comparison_with_itself;
+pub(crate) mod declarations;
 pub(crate) mod duplicated_load;
-pub(crate) mod duplicated_name;
 pub(crate) mod expression_not_assigned;
 pub(crate) mod function_arguments_number;
 pub(crate) mod inconsistent_indentation;
@@ -34,8 +34,6 @@ pub(crate) mod unchecked_open;
 pub(crate) mod unnecessary_keys;
 pub(crate) mod unnecessary_pass;
 pub(crate) mod unreachable_code;
-pub(crate) mod unused_argument;
-pub(crate) mod unused_variable;
 
 use nagg_parser::Parsed;
 

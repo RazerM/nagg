@@ -4,7 +4,7 @@ use std::path::Path;
 
 use nagg_ast::visitor::{Visitor, string_ranges, walk_expression, walk_parameters, walk_statement};
 use nagg_ast::{
-    Expr, Identifier, Module, Parameter, Parameters, PropertyKind, Ranged, Stmt, Suite, TextRange,
+    Expr, Identifier, Module, Parameter, Parameters, PropertyKind, Stmt, Suite, TextRange,
     TextSize, TypeAnnotation,
 };
 use nagg_source_file::LineIndex;
@@ -20,7 +20,7 @@ pub(crate) struct Checker<'a> {
     pub(crate) settings: &'a Settings,
     module: &'a Module,
     line_index: &'a LineIndex,
-    /// Every name in the script, for rules that look for uses.
+    /// Names that could make a signal-as-string fix ambiguous.
     pub(crate) names: NameOccurrences<'a>,
     /// Range of the enclosing function declaration, including its parameters.
     pub(crate) function: Option<TextRange>,
@@ -149,16 +149,11 @@ impl<'a> Checker<'a> {
 
     pub(crate) fn check_module(&mut self) {
         let module = self.module;
-        let needs_names = [
-            Rule::SignalAsString,
-            Rule::UnusedArgument,
-            Rule::UnusedVariable,
-        ];
-        if needs_names.iter().any(|rule| self.is_enabled(*rule)) {
+        if self.is_enabled(Rule::SignalAsString) {
             self.names = NameOccurrences::from_module(module, self.source);
         }
         rules::duplicated_load::duplicated_load(self, module);
-        rules::duplicated_name::duplicated_name(self, module);
+        rules::declarations::check_declarations(self, module);
         rules::annotations::annotations(self, module);
         rules::misplaced_extends::script_extends(self, module);
         rules::max_public_methods::max_public_methods(self, None, &module.body);
@@ -182,8 +177,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Visits the body of something that has its own variables.
-    fn visit_scope(&mut self, range: TextRange, parameters: &[Parameter], body: &'a Suite) {
-        rules::unused_variable::unused_variable(self, range, body);
+    fn visit_scope(&mut self, parameters: &[Parameter], body: &'a Suite) {
         let outer = self.bindings.len();
         for parameter in parameters {
             self.bind(
@@ -271,7 +265,7 @@ impl<'a> Visitor<'a> for Checker<'a> {
                     && let PropertyKind::Accessors(accessors) = &property.kind
                 {
                     for accessor in accessors {
-                        self.visit_scope(accessor.range, &[], &accessor.body);
+                        self.visit_scope(&[], &accessor.body);
                     }
                 }
                 return;
@@ -279,11 +273,10 @@ impl<'a> Visitor<'a> for Checker<'a> {
             Stmt::Function(node) => {
                 rules::function_arguments_number::function_arguments_number(self, node);
                 rules::max_returns::max_returns(self, node);
-                rules::unused_argument::unused_argument(self, node);
                 self.function = Some(node.range);
                 self.visit_parameters(&node.parameters);
                 if let Some(body) = &node.body {
-                    self.visit_scope(node.range, &node.parameters.parameters, body);
+                    self.visit_scope(&node.parameters.parameters, body);
                 }
                 self.function = None;
                 return;
@@ -314,7 +307,7 @@ impl<'a> Visitor<'a> for Checker<'a> {
             }
             Expr::Lambda(node) => {
                 self.visit_parameters(&node.parameters);
-                self.visit_scope(node.range(), &node.parameters.parameters, &node.body);
+                self.visit_scope(&node.parameters.parameters, &node.body);
                 return;
             }
             _ => {}

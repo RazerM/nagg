@@ -38,7 +38,7 @@ pub(crate) fn signal_as_string(checker: &mut Checker, call: &ExprCall) {
     let is_ambiguous = matches!(call.callee, Expr::Name(_))
         && checker
             .function
-            .is_some_and(|function| checker.names.count(function, signal) > 0);
+            .is_some_and(|function| checker.names.contains(function, signal));
     let has_line_break = source[replaced].contains(['#', '\n']);
     let fix = (!is_ambiguous && !has_line_break).then(|| {
         let content = format!("{signal}.{signal_function}(");

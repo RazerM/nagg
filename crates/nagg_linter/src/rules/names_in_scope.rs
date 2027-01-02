@@ -1,15 +1,10 @@
-//! Every name in a script, for finding declarations without uses.
-
-use std::collections::HashMap;
+//! Names that might hide a signal when replacing a string with an identifier.
 
 use nagg_ast::visitor::{Visitor, walk_expression, walk_module, walk_statement};
 use nagg_ast::{DictionaryStyle, Expr, Identifier, Module, Parameters, PropertyKind, Stmt};
 use text_size::{TextRange, TextSize};
 
-/// Names sorted by where they are. Types aren't included.
-///
-/// Unrelated declarations with the same name count as well, so a declaration can
-/// only be reported as unused if its name isn't declared again in the scope.
+/// The signal fix checks the whole function, including sibling blocks.
 #[derive(Default)]
 pub(crate) struct NameOccurrences<'src> {
     names: Vec<(TextSize, &'src str)>,
@@ -28,40 +23,14 @@ impl<'src> NameOccurrences<'src> {
         }
     }
 
-    pub(crate) fn count(&self, range: TextRange, name: &str) -> usize {
-        self.in_range(range)
-            .filter(|(_, other)| *other == name)
-            .count()
-    }
-
-    fn in_range(&self, range: TextRange) -> impl Iterator<Item = &(TextSize, &'src str)> {
+    pub(crate) fn contains(&self, range: TextRange, name: &str) -> bool {
         let start = self
             .names
             .partition_point(|(start, _)| *start < range.start());
         self.names[start..]
             .iter()
-            .take_while(move |(start, _)| *start < range.end())
-    }
-
-    /// Counts down how often each name is declared for its occurrences in
-    /// `range`, and removes the names that occur more often.
-    pub(crate) fn remove_used(
-        &self,
-        range: TextRange,
-        declarations: &mut HashMap<&'src str, usize>,
-    ) {
-        if declarations.is_empty() {
-            return;
-        }
-        for (_, name) in self.in_range(range) {
-            match declarations.get_mut(name) {
-                Some(0) => {
-                    declarations.remove(name);
-                }
-                Some(count) => *count -= 1,
-                None => {}
-            }
-        }
+            .take_while(|(start, _)| *start < range.end())
+            .any(|(_, other)| *other == name)
     }
 }
 

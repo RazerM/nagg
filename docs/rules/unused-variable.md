@@ -2,8 +2,8 @@
 
 ## What it does
 
-Checks for local variables whose name isn't used in the same function, lambda or
-accessor. Names that start with an underscore are ignored.
+Checks for unused local variables, including variables bound in `match`
+patterns. Names that start with an underscore are ignored.
 
 ## Why is this bad?
 
