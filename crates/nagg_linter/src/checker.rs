@@ -1,8 +1,12 @@
 use std::cell::OnceCell;
+use std::collections::HashSet;
 use std::path::Path;
 
 use nagg_ast::visitor::{Visitor, string_ranges, walk_expression, walk_parameters, walk_statement};
-use nagg_ast::{Expr, Module, Parameters, PropertyKind, Ranged, Stmt, Suite, TextRange, TextSize};
+use nagg_ast::{
+    Expr, Identifier, Module, Parameter, Parameters, PropertyKind, Ranged, Stmt, Suite, TextRange,
+    TextSize, TypeAnnotation,
+};
 use nagg_source_file::LineIndex;
 
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
@@ -24,6 +28,10 @@ pub(crate) struct Checker<'a> {
     is_in_function: bool,
     /// Whether the visitor is in the body of a loop in the same function.
     is_in_loop: bool,
+    /// String declarations and any variables that can shadow them.
+    bindings: Vec<(Identifier, bool)>,
+    /// A mutation can affect more than one enclosing loop.
+    pub(crate) reported_mutations: HashSet<TextRange>,
     /// Start offsets of operands whose operators bind more tightly than `not`.
     pub(crate) tight_operands: Vec<TextSize>,
     /// Strings that can span several lines, once a rule needs them.
@@ -49,6 +57,8 @@ impl<'a> Checker<'a> {
             function: None,
             is_in_function: false,
             is_in_loop: false,
+            bindings: Vec::new(),
+            reported_mutations: HashSet::new(),
             tight_operands: Vec::new(),
             strings: OnceCell::new(),
             diagnostics: Vec::new(),
@@ -61,6 +71,30 @@ impl<'a> Checker<'a> {
 
     pub(crate) fn is_enabled(&self, rule: Rule) -> bool {
         self.settings.is_enabled(rule)
+    }
+
+    fn bind(&mut self, name: Identifier, annotation: Option<TypeAnnotation>, value: Option<&Expr>) {
+        if !self.is_enabled(Rule::LoopMutation) {
+            return;
+        }
+        let is_string = match annotation {
+            Some(TypeAnnotation::Explicit(hint)) => &self.source[hint.range] == "String",
+            Some(TypeAnnotation::Inferred) => {
+                matches!(value.map(Expr::without_parentheses), Some(Expr::String(_)))
+            }
+            None => false,
+        };
+        if is_string || !self.bindings.is_empty() {
+            self.bindings.push((name, is_string));
+        }
+    }
+
+    pub(crate) fn is_string_variable(&self, name: &str) -> bool {
+        self.bindings
+            .iter()
+            .rev()
+            .find(|(identifier, _)| identifier.text(self.source) == name)
+            .is_some_and(|(_, is_string)| *is_string)
     }
 
     pub(crate) fn report(&mut self, rule: Rule, message: impl Into<String>, range: TextRange) {
@@ -148,11 +182,20 @@ impl<'a> Checker<'a> {
     }
 
     /// Visits the body of something that has its own variables.
-    fn visit_scope(&mut self, range: TextRange, body: &'a Suite) {
+    fn visit_scope(&mut self, range: TextRange, parameters: &[Parameter], body: &'a Suite) {
         rules::unused_variable::unused_variable(self, range, body);
+        let outer = self.bindings.len();
+        for parameter in parameters {
+            self.bind(
+                parameter.name,
+                parameter.annotation,
+                parameter.default.as_ref(),
+            );
+        }
         let was_in_function = std::mem::replace(&mut self.is_in_function, true);
         let was_in_loop = std::mem::replace(&mut self.is_in_loop, false);
         self.visit_suite(body);
+        self.bindings.truncate(outer);
         self.is_in_function = was_in_function;
         self.is_in_loop = was_in_loop;
     }
@@ -172,10 +215,12 @@ pub(crate) fn is_in_string(strings: &[TextRange], offset: TextSize) -> bool {
 
 impl<'a> Visitor<'a> for Checker<'a> {
     fn visit_suite(&mut self, suite: &'a Suite) {
+        let outer = self.bindings.len();
         self.check_body(&suite.body);
         for statement in &suite.body {
             self.visit_statement(statement);
         }
+        self.bindings.truncate(outer);
     }
 
     fn visit_statement(&mut self, statement: &'a Stmt) {
@@ -195,7 +240,14 @@ impl<'a> Visitor<'a> for Checker<'a> {
             Stmt::For(node) => {
                 rules::loop_mutation::loop_mutation(self, node);
                 self.visit_expression(&node.iterable);
+                let outer = self.bindings.len();
+                self.bind(
+                    node.variable,
+                    node.type_hint.map(TypeAnnotation::Explicit),
+                    None,
+                );
                 self.visit_loop_body(&node.body);
+                self.bindings.truncate(outer);
                 return;
             }
             Stmt::If(node) => rules::no_elif_return::no_elif_return(self, node),
@@ -214,11 +266,12 @@ impl<'a> Visitor<'a> for Checker<'a> {
                 if let Some(value) = &node.value {
                     self.visit_expression(value);
                 }
+                self.bind(node.name, node.annotation, node.value.as_ref());
                 if let Some(property) = &node.property
                     && let PropertyKind::Accessors(accessors) = &property.kind
                 {
                     for accessor in accessors {
-                        self.visit_scope(accessor.range, &accessor.body);
+                        self.visit_scope(accessor.range, &[], &accessor.body);
                     }
                 }
                 return;
@@ -230,7 +283,7 @@ impl<'a> Visitor<'a> for Checker<'a> {
                 self.function = Some(node.range);
                 self.visit_parameters(&node.parameters);
                 if let Some(body) = &node.body {
-                    self.visit_scope(node.range, body);
+                    self.visit_scope(node.range, &node.parameters.parameters, body);
                 }
                 self.function = None;
                 return;
@@ -261,7 +314,7 @@ impl<'a> Visitor<'a> for Checker<'a> {
             }
             Expr::Lambda(node) => {
                 self.visit_parameters(&node.parameters);
-                self.visit_scope(node.range(), &node.body);
+                self.visit_scope(node.range(), &node.parameters.parameters, &node.body);
                 return;
             }
             _ => {}

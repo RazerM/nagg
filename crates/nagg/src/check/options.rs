@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
 use nagg_linter::settings::{NamePattern, NamePatterns};
-use nagg_linter::{Rule, RuleSelector, RuleSet, Settings};
+use nagg_linter::{Rule, RuleSelector, Settings};
 
 use super::selection::{PerFileIgnores, RuleSelection};
 use crate::config::{ConfigFile, NaggConfig};
@@ -17,6 +17,21 @@ const OPTIONS: [&str; 7] = [
     "max-public-methods",
     "max-returns",
     "tab-characters",
+];
+
+/// Rules gdtoolkit turns on that are off by default in Nagg.
+const GDTOOLKIT_RULES: [Rule; 11] = [
+    Rule::MaxLineLength,
+    Rule::MixedTabsAndSpaces,
+    Rule::TrailingWhitespace,
+    Rule::ClassDefinitionsOrder,
+    Rule::DuplicatedLoad,
+    Rule::NoElifReturn,
+    Rule::NoElseReturn,
+    Rule::FunctionArgumentsNumber,
+    Rule::MaxFileLines,
+    Rule::MaxPublicMethods,
+    Rule::MaxReturns,
 ];
 
 /// Applies linter options from `nagg.toml`. `directory` is the directory
@@ -72,11 +87,13 @@ fn selectors(config: &ConfigFile, option: &str) -> Result<Option<Vec<RuleSelecto
         .map(Some)
 }
 
-/// Applies options from a `gdlintrc`. All rules are turned on unless listed in
-/// `disable`, matching gdtoolkit. Unknown options and rules are ignored so a
-/// config from another gdtoolkit version still works.
+/// Applies options from a `gdlintrc`. The default rules and gdtoolkit's rules
+/// are on unless listed in `disable`. Unknown options and rules are ignored so
+/// a config from another gdtoolkit version still works.
 pub(super) fn apply_gdlintrc(config: &ConfigFile, settings: &mut Settings) -> Result<()> {
-    settings.rules = RuleSet::all();
+    for rule in GDTOOLKIT_RULES {
+        settings.rules.insert(rule);
+    }
     for name in config.strings("disable")?.unwrap_or_default() {
         if let Some(rule) = Rule::from_name(&name) {
             settings.rules.remove(rule);

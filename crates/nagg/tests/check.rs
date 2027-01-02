@@ -251,6 +251,8 @@ fn missing_preload() {
     )
     .unwrap();
     fs::write(project.join(".gitignore"), "!kept.import\n").unwrap();
+    fs::write(project.join("enemies/.gitignore"), "*.import\n").unwrap();
+    fs::write(project.join("🌍.gd"), "").unwrap();
     fs::write(
         project.join("enemies/goblin.gd"),
         r#"const SAME_DIRECTORY = preload("goblin.gd")
@@ -263,6 +265,17 @@ const LOADED = load("res://missing.gd")
 const MISSING = preload("res://goblin.gd")
 const MISSING_RELATIVE = preload("orc.gd")
 const NOT_IGNORED = preload("res://kept.import")
+const ESCAPED = preload('res://king\'s.gd')
+const UNICODE = preload("res://enemies/\u0067oblin.gd")
+const RAW = preload(r"res://enemies\goblin.gd")
+const RAW_MISSING = preload(r"res://enemies\ghost.gd")
+const SURROGATES = preload("res://\ud83c\udf0d.gd")
+const LONG_ESCAPE = preload("res://\U01f30d.gd")
+const EXTRA_SLASH = preload("res:///enemies/goblin.gd")
+const NORMALIZED = preload("res://missing/../enemies/goblin.gd")
+const GENERATED_RELATIVE = preload("../generated/tree.gd")
+const DOUBLE_SLASH = preload("res://enemies//ghost.gd")
+const DIRECTORY = preload("res://enemies")
 "#,
     )
     .unwrap();
@@ -282,7 +295,11 @@ const NOT_IGNORED = preload("res://kept.import")
     game/enemies/goblin.gd:8:25: missing-preload: `res://goblin.gd` doesn't exist
     game/enemies/goblin.gd:9:34: missing-preload: `orc.gd` doesn't exist
     game/enemies/goblin.gd:10:29: missing-preload: `res://kept.import` doesn't exist
-    Found 4 problems.
+    game/enemies/goblin.gd:11:25: missing-preload: `res://king's.gd` doesn't exist
+    game/enemies/goblin.gd:14:29: missing-preload: `res://enemies/ghost.gd` doesn't exist
+    game/enemies/goblin.gd:20:30: missing-preload: `res://enemies//ghost.gd` doesn't exist
+    game/enemies/goblin.gd:21:27: missing-preload: `res://enemies` is a directory
+    Found 8 problems.
     ");
 }
 
@@ -419,6 +436,30 @@ fn config_of_a_parent_directory_is_used() {
       |     ^^
 
     Found 2 problems.
+    ");
+}
+
+#[test]
+fn gdlintrc_only_turns_on_opt_in_rules_from_gdtoolkit() {
+    let directory = TempDir::new().unwrap();
+    fs::write(
+        directory.path().join("gdlintrc"),
+        "disable:\n  - unnecessary-pass\n",
+    )
+    .unwrap();
+    fs::write(
+        directory.path().join("script.gd"),
+        "func greet():\n\tprint(not 1 in [])  \n\tpass\n",
+    )
+    .unwrap();
+
+    let output = check(directory.path(), &["--output-format=concise", "script.gd"]);
+
+    insta::assert_snapshot!(stdout(&output), @"
+    script.gd:2:8: negated-in: [*] Use `not in` instead of negating `in`
+    script.gd:2:20: trailing-whitespace: [*] Trailing whitespace
+    Found 2 problems.
+    [*] 2 fixable with the `--fix` option.
     ");
 }
 
